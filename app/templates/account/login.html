@@ -1,0 +1,31 @@
+{% extends "account/base.html" %}
+
+{% load i18n django_bootstrap5 %}
+
+
+{% block head_title %}{% trans "Sign In" %}{% endblock %}
+
+{% block inner %}
+
+<h1>Вход в систему</h1>
+
+
+<form class="login" method="POST" action="{% url 'account_login' %}">
+  {% csrf_token %}
+  {% bootstrap_field form.username %}
+  {% bootstrap_field form.shop %}
+  {% bootstrap_field form.password %}
+  <div class="row">
+  <div class="col-sm-6">
+  <button class="primaryAction btn btn-primary" type="submit">Вход</button>
+  </div>
+  <div class="col-sm-6 text-right">
+    <a href="{% url 'sms-password' %}" class="btn btn-info" data-baseurl="" id="sms-button">Получить SMS с паролем</a>
+  </div>
+
+  </div>
+
+</form>
+
+{% endblock %}
+
