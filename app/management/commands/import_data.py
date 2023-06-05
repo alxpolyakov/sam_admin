@@ -1,6 +1,7 @@
 from django.core.management.base import BaseCommand
 from django.db import connections
 from ...models import User, Firm, Position, City, Shop, KeyType
+from django.db.models import Max
 
 
 class Command(BaseCommand):
@@ -54,8 +55,9 @@ class Command(BaseCommand):
             KeyType.objects.update_or_create(
                 id=r[0], defaults={'name': r[1], 'is_active': bool(r[2]),
                                    'percent': r[3]})
-        st = KeyType.objects.update_or_create(name='Услуги',
-            defaults={'is_active': True, 'percent': 50}
+        max_id = KeyType.objects.aggregate(mid=Max('id'))['mid'] + 1
+        st = KeyType.objects.update_or_create(name='Услуги', id=max_id,
+                                              defaults={'is_active': True, 'percent': 50}
                                          )[0]
         services_id = st.id
 
@@ -88,7 +90,27 @@ class Command(BaseCommand):
                 r[3],  # price,
                 'D'    # скидка
             ])
+        pg_cursor = connections['default'].cursor()
         if len(product_data) > 0:
+            sql = 'INSERT INTO app_product (id, group_id, sku, stock_qty, ' \
+                  'stock_reserve, is_active, stock_only) VALUES {} ON CONFLICT DO NOTHING'
+            fmt = ', '.join(['(%s, %s, %s, %s, %s, %s, %s)'] * len(product_data))
+            sql = sql.format(fmt)
+            values = []
+            for x in product_data:
+                values += x
+            pg_cursor.execute(sql, values)
+        if len(price_data) > 0:
+            sql = 'INSERT INTO app_productprice (product_id, price, type) VALUES ' \
+                  '{}  ON CONFLICT DO NOTHING'
+            fmt = ', '.join(['(%s, %s, %s)'] * len(price_data))
+            sql = sql.format(fmt)
+            values = []
+            for x in price_data:
+                values += x
+            pg_cursor.execute(sql, values)
+            pg_cursor.close()
+
 
 
 

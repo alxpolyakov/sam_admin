@@ -6,4 +6,4 @@ django-extensions==3.2.1
 django-bootstrap5==23.1
 django-compressor==4.3.1
 django_webpack_loader==0.6.0
-
+gevent==22.10.2

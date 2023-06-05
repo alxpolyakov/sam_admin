@@ -89,8 +89,8 @@ DATABASES = {
             'USER': 'alx',
             'CONN_MAX_AGE': 0,
             'PASSWORD': '112211',
-            'HOST': '127.0.0.1',
-            'PORT': '5433',
+            'HOST': '10.9.0.1',
+            'PORT': '5432',
         },
         'old': {
             'ENGINE': 'django.db.backends.mysql',

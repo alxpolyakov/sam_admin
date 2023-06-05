@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import User, Firm, Position, Shop, KeyType
+from .models import User, Firm, Position, Shop, KeyType, Product, ProductPrice
 from django.contrib.auth.admin import UserAdmin
 # Register your models here.
 
@@ -33,3 +33,11 @@ class KeyTypeAdmin(admin.ModelAdmin):
     list_editable = ('name', 'is_active', 'percent',)
 
 
+class ProductPriceInline(admin.TabularInline):
+    model = ProductPrice
+
+
+@admin.register(Product)
+class ProductAdmin(admin.ModelAdmin):
+    list_display = ('sku', 'is_active', 'stock_qty', 'stock_reserve', 'stock_only')
+    inlines = [ProductPriceInline]

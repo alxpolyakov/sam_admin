@@ -119,8 +119,8 @@ class Product(models.Model):
                               related_name='products')
     sku = models.CharField(max_length=255, verbose_name='Артикул')
     is_active = models.BooleanField(default=False, verbose_name="Активен")
-    stock_qty = models.PositiveSmallIntegerField(null=True)
-    stock_reserve = models.PositiveSmallIntegerField(null=True)
+    stock_qty = models.IntegerField(null=True)
+    stock_reserve = models.IntegerField(null=True)
     stock_only = models.BooleanField(default=False)
 
 
