@@ -1,0 +1,32 @@
+from .models import Shop, KeyType, Product
+from .serializers import ShopSerializer, KeyTypeSerializer, ProductSerializer
+import json
+from django.db.models import Count, Q, Sum
+
+
+def common_datas(request):
+    shops_qs = Shop.objects.all()
+    shops_ser = ShopSerializer(shops_qs, many=True)
+    current_shop = Shop.objects.get(id=request.session.get('shop_id', 1))
+    current_shop_ser = ShopSerializer(instance=current_shop)
+    key_types_qs = KeyType.objects.all()
+    key_types_ser = KeyTypeSerializer(key_types_qs, many=True,
+                                      context=dict(request=request, shop=current_shop))
+    products_qs = Product.objects.filter(is_active=True).annotate(
+        shop_qty=Sum('shop_stock__in_stock', filter=Q(shop_stock__shop_id=current_shop.id))
+    ).filter(shop_qty__gt=0)
+    products_ser = ProductSerializer(products_qs, many=True, context={'request': request})
+
+    # all_products_qs = Product.objects.filter(is_active=True).annotate(
+    #     shop_qty=Count('shopstock__in_stock', filter=Q(shopstock__shop_id=current_shop.id))
+    # )
+    # all_products_ser = ProductSerializer(all_products_qs, many=True, context={'request': request})
+
+    res = {
+        'current_shop': json.loads(json.dumps(current_shop_ser.data)),
+        'shops': json.loads(json.dumps(shops_ser.data)),
+        'key_types': json.loads(json.dumps(key_types_ser.data)),
+        'shop_products': json.loads(json.dumps(products_ser.data, default=str)),
+        'all_products': []
+            }
+    return res

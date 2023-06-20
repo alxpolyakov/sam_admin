@@ -1,6 +1,6 @@
 from django.contrib.auth.decorators import login_required
 from django.utils.decorators import method_decorator
-from django.contrib.auth.views import LoginView
+from django.contrib.auth.views import LoginView, LogoutView
 from django.views.generic import TemplateView, RedirectView
 from .forms import AuthenticationForm
 from django.urls import reverse
@@ -44,8 +44,13 @@ class LoginView(LoginView):
         data = super().get_context_data(**kwargs)
         return data
 
-    # def form_valid(self):
+    def form_valid(self, form):
+        self.request.session['shop_id'] = self.request.COOKIES.get('shop_id', None)
+        return super(LoginView, self).form_valid(form)
 
+
+class LogoutView(LogoutView):
+    pass
 
 class SMSRedirectView(RedirectView):
     def get_redirect_url(self, *args, **kwargs):

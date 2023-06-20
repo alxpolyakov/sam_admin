@@ -42,11 +42,15 @@ INSTALLED_APPS = [
     'compressor',
     'django_bootstrap5',
     'webpack_loader',
+    'rest_framework',
+    'debug_toolbar',
 
-    'app'
+    'app',
+    'api'
 ]
 
 MIDDLEWARE = [
+    "debug_toolbar.middleware.DebugToolbarMiddleware",
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
@@ -55,7 +59,7 @@ MIDDLEWARE = [
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
-
+INTERNAL_IPS = ["127.0.0.1"]
 ROOT_URLCONF = 'sam_masters.urls'
 
 TEMPLATES = [
@@ -69,6 +73,7 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                'app.context_processors.common_datas',
             ],
         },
     },
@@ -157,3 +162,9 @@ WEBPACK_LOADER = {
         "IGNORE": [r".+\.hot-update.js", r".+\.map"],
     }
 }
+
+
+try:
+    from .local_settings import *
+except ImportError:
+    pass

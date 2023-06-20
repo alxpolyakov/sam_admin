@@ -1,4 +1,6 @@
 {% extends "base.html" %}
+{% load render_bundle from webpack_loader %}
+
 {% block title %}{% block head_title %}{% endblock head_title %}{% endblock title %}
 
 {% block content %}
@@ -7,4 +9,8 @@
     {% block inner %}{% endblock %}
   </div>
 </div>
+{% endblock %}
+{% block extra_js %}
+  {% render_bundle 'chunk-common' %}
+  {% render_bundle 'main' %}
 {% endblock %}

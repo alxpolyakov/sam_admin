@@ -1,5 +1,5 @@
 from django.db import models
-
+from django.utils.timezone import now
 from django.contrib.auth.models import AbstractUser
 
 
@@ -114,6 +114,15 @@ class ShopPassword(models.Model):
         unique_together = ['shop', 'date']
 
 
+GOOD = 'G'
+SERVICE = 'S'
+
+PRODUCT_TYPE_CHOICES = (
+    (GOOD, 'Товар',),
+    (SERVICE, 'Услуга',)
+)
+
+
 class Product(models.Model):
     group = models.ForeignKey(KeyType, verbose_name="Группа", on_delete=models.CASCADE,
                               related_name='products')
@@ -122,6 +131,13 @@ class Product(models.Model):
     stock_qty = models.IntegerField(null=True)
     stock_reserve = models.IntegerField(null=True)
     stock_only = models.BooleanField(default=False)
+    prices = models.JSONField(null=True, blank=True)
+    type = models.CharField(max_length=1, db_index=True,
+                            choices=PRODUCT_TYPE_CHOICES, default=GOOD)
+    worker_percent = models.PositiveSmallIntegerField(null=True, verbose_name="% сотрудника")
+
+    def __str__(self):
+        return self.sku
 
 
 PRICE_TYPE_CHOICES = (
@@ -132,7 +148,7 @@ PRICE_TYPE_CHOICES = (
 
 
 class ProductPrice(models.Model):
-    product = models.ForeignKey(Product, on_delete=models.CASCADE)
+    product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name='db_prices')
     type = models.CharField(max_length=3, choices=PRICE_TYPE_CHOICES)
     price = models.DecimalField(decimal_places=2, max_digits=10)
 
@@ -142,8 +158,58 @@ class ProductPrice(models.Model):
 
 class ShopStock(models.Model):
     shop = models.ForeignKey(Shop, on_delete=models.CASCADE)
-    product = models.ForeignKey(Product, on_delete=models.CASCADE)
-    in_stock = models.PositiveSmallIntegerField()
+    product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name='shop_stock')
+    in_stock = models.IntegerField()
 
     class Meta:
         unique_together = ('shop', 'product',)
+
+
+class OrgClient(models.Model):
+    code_1c = models.IntegerField()
+    name = models.CharField(max_length=511)
+    unp = models.CharField(max_length=32)
+    address_legal = models.CharField(max_length=255, blank=True, null=True)
+    address_postal = models.CharField(max_length=255, blank=True, null=True)
+    phone = models.CharField(max_length=511)
+    email = models.CharField(max_length=255)
+
+
+CACHE = 'N'
+BANK = 'B'
+CARD = 'K'
+
+PAYMENT_TYPE_CHOICES = (
+    (CACHE, 'Нал',),
+    (BANK, 'Безнал',),
+    (CARD, 'Карта',),
+)
+
+
+class Order(models.Model):
+    client = models.ForeignKey(OrgClient, null=True, on_delete=models.SET_NULL)
+    payment_type = models.CharField(max_length=1, choices=PAYMENT_TYPE_CHOICES)
+    ts = models.DateTimeField(default=now)
+    total = models.DecimalField(decimal_places=2, max_digits=10)
+    shop = models.ForeignKey(Shop, on_delete=models.SET_NULL, null=True)
+    user = models.ForeignKey(User, on_delete=models.SET_NULL, null=True)
+
+    class Meta:
+        verbose_name = 'Заказ'
+        verbose_name_plural = 'Заказы'
+
+
+class OrderItem(models.Model):
+    order = models.ForeignKey(Order, on_delete=models.CASCADE)
+    product = models.ForeignKey(Product, on_delete=models.CASCADE)
+    price_type = models.CharField(max_length=2, choices=PRICE_TYPE_CHOICES)
+    price = models.DecimalField(decimal_places=2, max_digits=10)
+    db_price = models.ForeignKey(ProductPrice, blank=True, null=True,
+                                 on_delete=models.SET_NULL)
+    quantity = models.PositiveSmallIntegerField()
+    sub_total = models.DecimalField(decimal_places=2, max_digits=10, null=True)
+    worker_sub_total = models.DecimalField(decimal_places=2, max_digits=10, null=True)
+
+
+
+

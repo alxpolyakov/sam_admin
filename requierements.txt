@@ -7,3 +7,4 @@ django-bootstrap5==23.1
 django-compressor==4.3.1
 django_webpack_loader==0.6.0
 gevent==22.10.2
+django-rest-framework-0.1.0

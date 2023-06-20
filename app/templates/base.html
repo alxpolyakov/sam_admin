@@ -9,11 +9,16 @@
     <link rel="icon" href="{% static 'images/favicons/favicon.ico' %}">
     {% block css %}
     <!-- Latest compiled and minified Bootstrap CSS -->
-    {% bootstrap_css %}
     {% compress css %}
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link href="{% static 'css/project.css' %}" rel="stylesheet">
+
     {% endcompress %}
     {% endblock %}
+    {{ current_shop|json_script:"current-shop" }}
+    {{ shops|json_script:"all-shops" }}
+    {{ key_types|json_script:"key-types" }}
+
   </head>
 
   <body>
@@ -29,6 +34,18 @@
           <ul class="navbar-nav mr-auto">
             <li class="nav-item active">
               <a class="nav-link" href="{% url 'home' %}">Home <span class="sr-only">(current)</span></a>
+            </li>
+          </ul>
+          <ul class="nav navbar-nav navbar-right">
+            <li>
+              <form class="form-inline" method="post" action="{% url 'account_logout' %}">
+                {% csrf_token %}
+                <button class="btn btn-secondary">
+                  <i class="fa fa-power-off" aria-hidden="true"></i>
+
+                </button>
+
+              </form>
             </li>
           </ul>
         </div>
@@ -49,13 +66,9 @@
 
     {% block modal %}{% endblock modal %}
     {% block javascript %}
-
-      {% bootstrap_javascript %}
-
       {% compress js %}
       <script src="{% static 'js-cookie/js-cookie.min.js' %}"></script>
       <script src="{% static 'js/project.js' %}"></script>
-
       {% endcompress %}
     {% endblock javascript %}
     {% block extra_js %}

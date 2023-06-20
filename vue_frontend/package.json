@@ -8,7 +8,10 @@
     "lint": "vue-cli-service lint"
   },
   "dependencies": {
+    "@vue-bootstrap-components/vue-bootstrap-autocomplete": "^2.15.3",
     "axios": "^0.19.2",
+    "bootstrap": "^4.6.1",
+    "bootstrap-vue": "^2.23.1",
     "core-js": "^3.6.5",
     "node-sass": "6.0",
     "sass": "^1.62.1",

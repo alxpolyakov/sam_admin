@@ -1,5 +1,6 @@
 from django.contrib import admin
-from .models import User, Firm, Position, Shop, KeyType, Product, ProductPrice
+from .models import User, Firm, Position, Shop, KeyType, Product, ProductPrice, Order, OrderItem
+from .models import PRICE_TYPE_CHOICES
 from django.contrib.auth.admin import UserAdmin
 # Register your models here.
 
@@ -39,5 +40,32 @@ class ProductPriceInline(admin.TabularInline):
 
 @admin.register(Product)
 class ProductAdmin(admin.ModelAdmin):
-    list_display = ('sku', 'is_active', 'stock_qty', 'stock_reserve', 'stock_only')
+    list_display = ('sku', 'is_active', 'stock_qty',
+                    'type', 'worker_percent',
+                    'stock_reserve', 'stock_only')
     inlines = [ProductPriceInline]
+
+    def save_related(self, request, form, formsets, change):
+        res = super().save_related(request, form, formsets, change)
+        print(form.instance, change)
+        _val = {}
+        keys = list(dict(PRICE_TYPE_CHOICES).keys())
+        for x in form.instance.db_prices.all():
+            _val[x.type] = str(x.price)
+        val = {k: _val.get(k, None) for k in keys}
+
+        form.instance.prices = val
+        form.instance.save()
+        return res
+
+
+class OrderItemInline(admin.TabularInline):
+    model = OrderItem
+    exclude = ['db_price']
+
+
+@admin.register(Order)
+class OrderAdmin(admin.ModelAdmin):
+    list_display = ['shop', 'user', 'total', 'ts', 'id']
+    list_filter = ['shop', 'user']
+    inlines = [OrderItemInline]
