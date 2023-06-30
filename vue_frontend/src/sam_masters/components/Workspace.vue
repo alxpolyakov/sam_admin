@@ -6,7 +6,7 @@
         <button class="btn btn-outline-secondary mr-2 mt-1"
                 :class="c!==currentCategory ? 'btn-default': 'btn-success'"
                 v-for="(c, idx) in excl_empty"
-                v-bind:key="idx" v-text="c.name + '-' + idx"
+                v-bind:key="idx" v-text="c.name"
                 @click="setCategory(c)"
         ></button>
     </div>
@@ -22,7 +22,11 @@
       <input placeholder="Укажите название или УНП юридического лица" class="form-control">
     </div>
   </div>
-  <div class="row">
+  <p>
+    <button class="btn-sm btn btn-outline-secondary" @click="showOrder=!showOrder">Заказ</button>
+    <button class="btn-sm btn btn-outline-secondary" @click="showReport=!showReport">Отчет</button>
+  </p>
+  <div class="row" v-if="showOrder">
         <div class="form-group">
       <div class="form-check-inline">
         <label class="form-check-label">
@@ -43,9 +47,8 @@
                  class="form-check-input" value="K">Карточка</label>
       </div>
     </div>
-
   </div>
-  <div class="row">
+  <div class="row" v-if="showOrder">
     <div class="col-12" >
       <table class="table table-condensed">
         <thead>
@@ -108,9 +111,82 @@
     </div>
 
   </div>
-  <div class="row">
+  <div class="row" v-if="showOrder">
     <div class="col-12 text-right">
       <button class="btn btn-primary btn-lg" @click="saveOrder()">Сохранить</button>
+    </div>
+  </div>
+  <div class="row " v-if="showReport">
+    <div class="col-2 form-group">
+      <input type="date" class="form-control" v-model="dateFrom">
+    </div>
+    <div class="col-2 form-group">
+      <input type="date" class="form-control" v-model="dateTo">
+    </div>
+    <div class="col-2">
+      <button class="btn-sm btn btn-secondary" @click="getReport()">
+        Обновить
+      </button>
+    </div>
+  </div>
+  <div class="row" v-if="showReport && report">
+    <div class="col-12">
+      <table class="table table-condensed table-sm">
+        <thead>
+          <tr>
+            <th>№</th>
+            <th>Дата</th>
+            <th>Наименование</th>
+            <th>Тип</th>
+            <th>Кол-во</th>
+            <th>Цена</th>
+            <th>Сумма</th>
+          </tr>
+        </thead>
+        <tbody v-if="report.items.length > 0">
+          <tr v-for="(item, idx) in report.items" :key="idx">
+            <td>{{idx}}</td>
+            <td>{{item.ts}}</td>
+            <td>{{item.sku}}</td>
+            <td><span v-if="item.type==='G'">Товар</span><span v-else>Услуга</span></td>
+            <td>{{item.quantity}}</td>
+            <td>{{item.price}}</td>
+            <td>{{item.sub_total}}</td>
+
+          </tr>
+        </tbody>
+        <tbody v-if="report.items.length === 0">
+          <tr>
+            <td colspan="6">Нет продаж</td>
+          </tr>
+        </tbody>
+        <tfoot>
+          <tr>
+            <td colspan="5">Итого</td>
+            <td>{{report.total}}</td>
+          </tr>
+          <tr>
+            <td colspan="5">Итого нал</td>
+            <td>{{report.cacheTotal}}</td>
+          </tr>
+          <tr>
+            <td colspan="5">Итого карта</td>
+            <td>{{report.cardTotal}}</td>
+          </tr>
+          <tr>
+            <td colspan="5">Итого безнал</td>
+            <td>{{report.bankTotal}}</td>
+          </tr>
+          <tr>
+            <td colspan="5">Итого услуги</td>
+            <td>{{report.serviceTotal}}</td>
+          </tr>
+          <tr>
+            <td colspan="5">Итого товары</td>
+            <td>{{report.goodsTotal}}</td>
+          </tr>
+        </tfoot>
+      </table>
     </div>
   </div>
 </div>
@@ -124,6 +200,7 @@ const productX = {}
 const axios = require('axios')
 axios.defaults.xsrfHeaderName = "X-CSRFToken";
 axios.defaults.xsrfCookieName = 'csrftoken';
+const moment = require('moment');
 
 const priceTypes = [
           {value: 'S', label: 'Стандарт'},
@@ -150,6 +227,11 @@ const priceTypes = [
           items: []
         },
         priceTypes: priceTypes,
+        showOrder: false,
+        dateFrom: null,
+        dateTo: null,
+        showReport: false,
+        report: null
       }
     },
     mounted() {
@@ -214,9 +296,18 @@ const priceTypes = [
             // }
           }
         })
-
-
       },
+      getReport: function () {
+        let self = this;
+        let dateFrom = moment(self.dateFrom).format('YYYY-MM-DD');
+        let dateTo = moment(self.dateTo).format('YYYY-MM-DD');
+        axios.get(`/api/shop/report/?dateFrom=${dateFrom}&dateTo=${dateTo}`).then(function (resp) {
+          console.log(resp.data)
+          self.report = resp.data
+        }).catch(function (err) {
+          console.log(err)
+        })
+      }
     },
     computed : {
       excl_empty: function () {

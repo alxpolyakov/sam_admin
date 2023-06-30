@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import User, Firm, Position, Shop, KeyType, Product, ProductPrice, Order, OrderItem
+from .models import User, Firm, Position, Shop, KeyType, Product, ProductPrice, Order, OrderItem, OrgClient
 from .models import PRICE_TYPE_CHOICES
 from django.contrib.auth.admin import UserAdmin
 # Register your models here.
@@ -43,6 +43,7 @@ class ProductAdmin(admin.ModelAdmin):
     list_display = ('sku', 'is_active', 'stock_qty',
                     'type', 'worker_percent',
                     'stock_reserve', 'stock_only')
+    list_filter = ['is_active', 'stock_only', 'type']
     inlines = [ProductPriceInline]
 
     def save_related(self, request, form, formsets, change):
@@ -69,3 +70,8 @@ class OrderAdmin(admin.ModelAdmin):
     list_display = ['shop', 'user', 'total', 'ts', 'id']
     list_filter = ['shop', 'user']
     inlines = [OrderItemInline]
+
+
+@admin.register(OrgClient)
+class OrgClientAdmin(admin.ModelAdmin):
+    list_display = ['name', 'unp', ]

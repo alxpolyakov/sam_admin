@@ -13,6 +13,8 @@
     "bootstrap": "^4.6.1",
     "bootstrap-vue": "^2.23.1",
     "core-js": "^3.6.5",
+    "moment": "^2.29.4",
+    "momentjs": "^2.0.0",
     "node-sass": "6.0",
     "sass": "^1.62.1",
     "vue": "^2.6.11",

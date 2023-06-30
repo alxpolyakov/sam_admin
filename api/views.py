@@ -1,11 +1,12 @@
 from rest_framework.generics import ListAPIView
 from rest_framework.views import APIView
 from rest_framework.response import Response
-from app.serializers import ProductSerializer
+from app.serializers import ProductSerializer, OrderItemSerializer
 from app.models import Product, Order, OrderItem
 from django.utils.timezone import now
 from django.db.models import Sum, Q
 from decimal import Decimal
+
 
 
 class CategoryProductsListAPIView(ListAPIView):
@@ -59,6 +60,41 @@ class OrderCreateView(APIView):
                 sub_total=sub_total, worker_sub_total=sub_total*product.worker_percent/100
             )
         return Response({'order': _order.id})
+
+
+class ReportView(APIView):
+    def get(self, request, *args, **kwargs):
+        date_from = request.GET.get('dateFrom', now().date())
+        date_to = request.GET.get('dateTo', now().date())
+        qs = OrderItem.objects.filter(
+            order__ts__gte=date_from, order__ts__lte=date_to,
+            order__user=request.user, order__shop_id=request.session.get('shop_id')
+                                      ).select_related('order', 'product')
+        ser = OrderItemSerializer(qs, many=True)
+        res = {
+            'items': ser.data,
+            'workerTotal': 0,
+            'cacheTotal': 0,
+            'cardTotal': 0,
+            'bankTotal': 0,
+            'total': 0,
+            'serviceTotal': 0,
+            'goodsTotal': 0
+               }
+        for item in qs:
+            res['total'] += item.sub_total
+            if item.product.type == 'G':
+                res['goodsTotal'] += item.sub_total
+            else:
+                res['serviceTotal'] += item.sub_total
+            if item.order.payment_type == 'N':
+                res['cacheTotal'] += item.sub_total
+            elif item.order.payment_type == 'B':
+                res['bankTotal'] += item.sub_total
+            elif item.order.payment_type == 'K':
+                res['cardTotal'] += item.sub_total
+        return Response(res)
+
 
 
 """

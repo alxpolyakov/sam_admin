@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import KeyType, Product, ProductPrice, Shop, ShopStock
+from .models import KeyType, Product, ProductPrice, Shop, ShopStock, OrderItem
 from django.db.models import Count, Q, F, Sum
 
 
@@ -47,3 +47,19 @@ class ShopSerializer(serializers.ModelSerializer):
     class Meta:
         model = Shop
         fields = ['id', 'name', 'phone', 'time_on', 'time_off']
+
+
+class OrderItemSerializer(serializers.ModelSerializer):
+    name = serializers.SerializerMethodField('get_name')
+    ts = serializers.SerializerMethodField('get_ts')
+    def get_name(self, obj):
+        return obj.product.sku
+    def get_ts(self, obj):
+        return obj.order.ts
+
+    def get_type(self, obj):
+        return obj.product.type
+    class Meta:
+        model = OrderItem
+        fields = ['id', 'order_id', 'price_type', 'price', 'name',
+                  'quantity', 'sub_total', 'worker_sub_total', 'ts']
