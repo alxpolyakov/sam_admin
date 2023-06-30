@@ -23,3 +23,6 @@ class AuthenticationForm(AuthenticationForm):
     # def clean_shop(self):
 
 
+class ShopSelectForm(forms.Form):
+    shop = forms.ModelChoiceField(queryset=Shop.objects.order_by('sort'),
+                                  label='Выберите магазин')

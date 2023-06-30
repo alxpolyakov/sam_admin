@@ -131,6 +131,18 @@ class Product(models.Model):
     stock_qty = models.IntegerField(null=True)
     stock_reserve = models.IntegerField(null=True)
     stock_only = models.BooleanField(default=False)
+    price1 = models.DecimalField(max_digits=10, decimal_places=2, default=0,
+                                 verbose_name="Цена1")
+    price2 = models.DecimalField(max_digits=10, decimal_places=2, default=0,
+                                 verbose_name="Цена2")
+    price1_d = models.DecimalField(max_digits=10, decimal_places=2, default=0,
+                                 verbose_name="Цена1 скидка")
+    price2_d = models.DecimalField(max_digits=10, decimal_places=2, default=0,
+                                 verbose_name="Цена2 скидка")
+    price1_d2 = models.DecimalField(max_digits=10, decimal_places=2, default=0,
+                                 verbose_name="Цена1 скидка2")
+    price2_d2 = models.DecimalField(max_digits=10, decimal_places=2, default=0,
+                                 verbose_name="Цена2 скидка2")
     prices = models.JSONField(null=True, blank=True)
     type = models.CharField(max_length=1, db_index=True,
                             choices=PRODUCT_TYPE_CHOICES, default=GOOD)
@@ -190,7 +202,8 @@ class Order(models.Model):
     client = models.ForeignKey(OrgClient, null=True, on_delete=models.SET_NULL)
     payment_type = models.CharField(max_length=1, choices=PAYMENT_TYPE_CHOICES)
     ts = models.DateTimeField(default=now)
-    total = models.DecimalField(decimal_places=2, max_digits=10)
+    total1 = models.DecimalField(decimal_places=2, max_digits=10)
+    total2 = models.DecimalField(decimal_places=2, max_digits=10, default=0)
     shop = models.ForeignKey(Shop, on_delete=models.SET_NULL, null=True)
     user = models.ForeignKey(User, on_delete=models.SET_NULL, null=True)
 
@@ -203,11 +216,11 @@ class OrderItem(models.Model):
     order = models.ForeignKey(Order, on_delete=models.CASCADE)
     product = models.ForeignKey(Product, on_delete=models.CASCADE)
     price_type = models.CharField(max_length=2, choices=PRICE_TYPE_CHOICES)
-    price = models.DecimalField(decimal_places=2, max_digits=10)
-    db_price = models.ForeignKey(ProductPrice, blank=True, null=True,
-                                 on_delete=models.SET_NULL)
+    price1 = models.DecimalField(decimal_places=2, max_digits=10)
+    price2 = models.DecimalField(decimal_places=2, max_digits=10, default=0)
     quantity = models.PositiveSmallIntegerField()
-    sub_total = models.DecimalField(decimal_places=2, max_digits=10, null=True)
+    sub_total1 = models.DecimalField(decimal_places=2, max_digits=10, default=0)
+    sub_total2 = models.DecimalField(decimal_places=2, max_digits=10, default=0)
     worker_sub_total = models.DecimalField(decimal_places=2, max_digits=10, null=True)
 
 

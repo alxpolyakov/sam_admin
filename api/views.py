@@ -30,7 +30,8 @@ class OrderCreateView(APIView):
         if order.get('payment_type', None) is None:
             return Response({'errors': ['payment_type']}, status=400)
         items_ok = False
-        total = 0
+        total_1 = 0
+        total_2 = 0
         items = {}
         for x in order['items']:
             if int(x['qty']) > 0:
@@ -38,26 +39,43 @@ class OrderCreateView(APIView):
             product_id = x['product']
             product = Product.objects.get(id=product_id)
             price_type = x['priceType']
-            price = Decimal(product.prices[price_type])
-            total += int(x['qty']) * price
+            if price_type == 'S':
+                price1 = product.price1
+                price2 = product.price2
+            elif price_type == 'D':
+                price1 = product.price1_d
+                price2 = product.price2_d
+            elif price_type == 'D2':
+                price1 = product.price1_d2
+                price2 = product.price2_d2
+            x['price1'] = price1
+            x['price2'] = price2
+            # price = Decimal(product.prices[price_type])
+            total_1 += int(x['qty']) * price1
+            total_2 += int(x['qty']) * price2
             x['product'] = product
+            x['sub_total1'] = int(x['qty']) * price1
+            x['sub_total2'] = int(x['qty']) * price2
 
         if not items_ok:
             return Response({'errors': ['items']}, status=400)
 
         _order = Order.objects.create(
             user=request.user, shop_id=request.session.get('shop_id'),
-            total=total,
+            total1=total_1, total2=total_2,
             payment_type=order.get('payment_type', None),
             ts=now()
         )
         for x in order['items']:
-            sub_total = Decimal(x['product'].prices[price_type])*int(x['qty'])
+            sub_total1 = x['sub_total1']
+            sub_total2 = x['sub_total2']
 
             OrderItem.objects.create(
                 product=x['product'], order=_order, price_type=x['priceType'],
-                price=x['product'].prices[price_type], quantity=int(x['qty']),
-                sub_total=sub_total, worker_sub_total=sub_total*product.worker_percent/100
+                price1=x['price1'], quantity=int(x['qty']),
+                price2=x['price2'],
+                sub_total1=sub_total1, sub_total2=sub_total2,
+                worker_sub_total=(sub_total1 + sub_total2)*product.worker_percent/100
             )
         return Response({'order': _order.id})
 
@@ -77,22 +95,23 @@ class ReportView(APIView):
             'cacheTotal': 0,
             'cardTotal': 0,
             'bankTotal': 0,
-            'total': 0,
+            'total1': 0,
+            'total2': 0,
             'serviceTotal': 0,
             'goodsTotal': 0
                }
+        print(qs)
         for item in qs:
-            res['total'] += item.sub_total
-            if item.product.type == 'G':
-                res['goodsTotal'] += item.sub_total
-            else:
-                res['serviceTotal'] += item.sub_total
+            res['total1'] += item.sub_total1
+            res['total2'] += item.sub_total2
+            res['goodsTotal'] += item.sub_total1
+            res['serviceTotal'] += item.sub_total2
             if item.order.payment_type == 'N':
-                res['cacheTotal'] += item.sub_total
+                res['cacheTotal'] += item.sub_total1 + item.sub_total2
             elif item.order.payment_type == 'B':
-                res['bankTotal'] += item.sub_total
+                res['bankTotal'] += item.sub_total1 + item.sub_total2
             elif item.order.payment_type == 'K':
-                res['cardTotal'] += item.sub_total
+                res['cardTotal'] += item.sub_total1 + item.sub_total2
         return Response(res)
 
 

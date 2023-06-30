@@ -40,7 +40,7 @@ INSTALLED_APPS = [
 
     'django_extensions',
     'compressor',
-    'django_bootstrap5',
+    'bootstrap4',
     'webpack_loader',
     'rest_framework',
     'debug_toolbar',

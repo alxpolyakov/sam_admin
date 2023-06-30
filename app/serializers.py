@@ -21,7 +21,11 @@ class ProductSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Product
-        fields = ['id', 'sku', 'shop_stock', 'prices', 'is_active']
+        fields = ['id', 'sku', 'shop_stock', 'price1',
+                  'price2',
+                  'price1_d', 'price2_d',
+                  'price1_d2', 'price2_d2',
+                  'is_active']
 
 
 class KeyTypeSerializer(serializers.ModelSerializer):
@@ -61,5 +65,6 @@ class OrderItemSerializer(serializers.ModelSerializer):
         return obj.product.type
     class Meta:
         model = OrderItem
-        fields = ['id', 'order_id', 'price_type', 'price', 'name',
-                  'quantity', 'sub_total', 'worker_sub_total', 'ts']
+        fields = ['id', 'order_id', 'price_type', 'price1', 'price2',                  'name',
+                  'quantity', 'sub_total1', 'sub_total2',
+                  'worker_sub_total', 'ts']

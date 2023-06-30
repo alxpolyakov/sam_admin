@@ -56,20 +56,16 @@
             <th>№</th>
             <th>Артикул</th>
             <th>Кол-во</th>
-            <th>Цена</th>
+            <th>Цена1</th>
+            <th>Цена2</th>
             <th>#</th>
           </tr>
         </thead>
         <tbody v-if="order.items.length > 0">
           <tr v-for="(item, idx) in order.items" :key="idx">
             <td>{{idx+1}}</td>
-            <td>{{item.product.sku}}</td>
             <td>
-              <div class="form-group-sm">
-                <input v-model="item.qty" type="number" class="form-control">
-              </div>
-            </td>
-            <td>
+              <div>{{item.product.sku}}</div>
               <div class="form-check-inline">
                 <label  class="form-check-label">
                   <input type="radio" v-model="item.priceType.value"
@@ -89,10 +85,29 @@
                          :name="'priceType-'+idx"
                          class="form-check-input" value="D2">Скидка2 </label>
               </div>
+            </td>
+            <td>
               <div class="form-group-sm">
-                {{item.product.prices[item.priceType.value]}}
-
+                <input v-model="item.qty" type="number" class="form-control">
               </div>
+            </td>
+            <td>
+
+              <div class="form-group-sm">
+                <span v-if="item.priceType.value === 'S'">{{item.price1}}</span>
+                <span v-if="item.priceType.value === 'D'">
+                  {{item.price1_d}}/{{item.price2_d}}</span>
+                <span v-if="item.priceType.value === 'D2'">
+                  {{item.price1_d2}}</span>
+              </div>
+            </td>
+            <td>
+                <span v-if="item.priceType.value === 'S'">{{item.price2}}</span>
+                <span v-if="item.priceType.value === 'D'">
+                  {{item.price2_d}}</span>
+                <span v-if="item.priceType.value === 'D2'">
+                  {{item.price2_d2}}</span>
+
             </td>
           </tr>
         </tbody>
@@ -139,20 +154,24 @@
             <th>Наименование</th>
             <th>Тип</th>
             <th>Кол-во</th>
-            <th>Цена</th>
-            <th>Сумма</th>
+            <th>Цена1</th>
+            <th>Сумма1</th>
+            <th>Цена2</th>
+            <th>Сумма2</th>
           </tr>
         </thead>
         <tbody v-if="report.items.length > 0">
           <tr v-for="(item, idx) in report.items" :key="idx">
             <td>{{idx}}</td>
-            <td>{{item.ts}}</td>
-            <td>{{item.sku}}</td>
-            <td><span v-if="item.type==='G'">Товар</span><span v-else>Услуга</span></td>
+            <td>{{formatDate(item.ts)}}</td>
+            <td>{{item.name}}</td>
+            <td><span v-if="item.type==='G'">Товар</span>
+              <span v-else>Услуга</span></td>
             <td>{{item.quantity}}</td>
-            <td>{{item.price}}</td>
-            <td>{{item.sub_total}}</td>
-
+            <td>{{item.price1}}</td>
+            <td>{{item.sub_total1}}</td>
+            <td>{{item.price2}}</td>
+            <td>{{item.sub_total2}}</td>
           </tr>
         </tbody>
         <tbody v-if="report.items.length === 0">
@@ -162,28 +181,22 @@
         </tbody>
         <tfoot>
           <tr>
-            <td colspan="5">Итого</td>
-            <td>{{report.total}}</td>
+            <td colspan="6">Итого</td>
+            <td>{{report.total1}}</td>
+            <td>&nbsp;</td>
+            <td>{{report.total2}}</td>
           </tr>
           <tr>
-            <td colspan="5">Итого нал</td>
+            <td colspan="6">Итого нал</td>
             <td>{{report.cacheTotal}}</td>
           </tr>
           <tr>
-            <td colspan="5">Итого карта</td>
+            <td colspan="6">Итого карта</td>
             <td>{{report.cardTotal}}</td>
           </tr>
           <tr>
-            <td colspan="5">Итого безнал</td>
+            <td colspan="6">Итого безнал</td>
             <td>{{report.bankTotal}}</td>
-          </tr>
-          <tr>
-            <td colspan="5">Итого услуги</td>
-            <td>{{report.serviceTotal}}</td>
-          </tr>
-          <tr>
-            <td colspan="5">Итого товары</td>
-            <td>{{report.goodsTotal}}</td>
           </tr>
         </tfoot>
       </table>
@@ -228,8 +241,8 @@ const priceTypes = [
         },
         priceTypes: priceTypes,
         showOrder: false,
-        dateFrom: null,
-        dateTo: null,
+        dateFrom: moment().format('YYYY-MM-DD'),
+        dateTo: moment().format('YYYY-MM-DD'),
         showReport: false,
         report: null
       }
@@ -248,14 +261,18 @@ const priceTypes = [
           console.log(err)
         })
       },
+      formatDate(value){
+        return moment(value).format('DD.MM.YYYY')
+      },
       addItem: function (item) {
         console.log(this.order)
         console.log(item)
         let default_type = this.priceTypes[0];
-        let price = item.prices[default_type.value]
+        let price1 = item.price1
+        let price2 = item.price2
         this.order.items.push({
           product: item, qty: 0, priceType: default_type,
-          price: price
+          price1: price1, price2: price2
         })
       },
       removeItem: (idx) => {
@@ -280,7 +297,7 @@ const priceTypes = [
         axios.post('/api/orders/save/', postData).then(function (resp) {
           console.log(resp)
           self.order = {
-            paymentType: null,
+            paymentType: 'N',
             client: null,
             items: []
           };
@@ -320,16 +337,28 @@ const priceTypes = [
         return ret
       },
       orderTotal: function () {
-        let total = 0;
-        let price = 0;
+        let total1 = 0;
+        let total2 = 0;
+        let price1 = 0;
+        let price2 = 0;
         let item
-
         for(let c=0;c<this.order.items.length;c++){
           item = this.order.items[c]
-          price = item.product.prices[item.priceType.value]
-          total += price * item.qty
+          if (item.priceType.value == 'S'){
+            price1 = item.price1
+            price2 = item.price2
+          } else if (item.priceType.value == 'D') {
+            price1 = item.price1_d
+            price2 = item.price2_d
+          } else if (item.priceType.value == 'D2') {
+            price1 = item.price1_d2
+            price2 = item.price2_d2
+          }
+
+          total1 += price1 * item.qty
+          total2 += price2 * item.qty
         }
-        return total
+        return [total1, total2]
       }
     },
 
