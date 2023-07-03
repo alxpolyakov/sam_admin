@@ -50,7 +50,7 @@ class KeyTypeSerializer(serializers.ModelSerializer):
 class ShopSerializer(serializers.ModelSerializer):
     class Meta:
         model = Shop
-        fields = ['id', 'name', 'phone', 'time_on', 'time_off']
+        fields = ['id', 'name', 'phone', 'time_on', 'time_off', 'city_id']
 
 
 class OrderItemSerializer(serializers.ModelSerializer):

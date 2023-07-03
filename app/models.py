@@ -35,7 +35,7 @@ class User(AbstractUser):
     can_work_region = models.BooleanField(default=False, verbose_name='Регионы')
     position = models.ForeignKey(Position, null=True, on_delete=models.SET_NULL)
     phone = models.CharField(max_length=255)
-    shops = models.ManyToManyField('Shop', null=True)
+    shops = models.ManyToManyField('Shop', null=True, through='UserShops')
 
     def get_full_name(self):
         """
@@ -47,6 +47,14 @@ class User(AbstractUser):
     def get_short_name(self):
         """Return the short name for the user."""
         return self.first_name
+
+
+class UserShops(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+    shop = models.ForeignKey('Shop', on_delete=models.CASCADE)
+
+    class Meta:
+        db_table = 'app_user_shops'
 
 
 class City(models.Model):
@@ -105,7 +113,7 @@ class UserShopAssign(models.Model):
     date = models.DateField()
 
     class Meta:
-        unique_together = ['user', 'shop', 'date']
+        unique_together = ['user', 'date']
 
 
 class ShopPassword(models.Model):

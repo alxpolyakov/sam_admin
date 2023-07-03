@@ -2,10 +2,12 @@ from rest_framework.generics import ListAPIView
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from app.serializers import ProductSerializer, OrderItemSerializer, ShopSerializer
-from app.models import Product, Order, OrderItem, ShopUserAssign, Shop, User
+from app.models import Product, Order, OrderItem, ShopUserAssign, Shop, User, UserShops
 from django.utils.timezone import now
 from django.db.models import Sum, Q
+from django.db import connection
 from decimal import Decimal
+from django.contrib.auth.models import Group
 from datetime import timedelta, datetime
 
 
@@ -117,43 +119,92 @@ class ReportView(APIView):
 
 
 class WorkScheduleView(APIView):
-    def get(self,  request, *args, **kwargs):
+    def _date_range(self, request):
         date_from = request.GET.get('dateFrom', now().date().strftime('%Y-%m-%d'))
         date_from = datetime.strptime(date_from, '%Y-%m-%d')
-        date_to = request.GET.get('dateTo', (now()+timedelta(days=7)).date().strftime('%Y-%m-%d'))
+        date_to = request.GET.get('dateTo', (now() + timedelta(days=7)).date().strftime('%Y-%m-%d'))
         date_to = datetime.strptime(date_to, '%Y-%m-%d')
+        return date_from, date_to
+
+    def get(self,  request, *args, **kwargs):
+        date_from, date_to = self._date_range(request)
         current = date_from
 
-        shops = Shop.objects.order_by('sort')
+        shops = Shop.objects.order_by('sort').exclude(id__lte=0, name='test')
         # print(shops)
-        _shops = []
-        res = {'shop_x': {}, 'shops': _shops, 'schedule': [], 'dates': [],
-               'users': list(User.objects.all().values('id', 'username'))
-               }
         dates = []
         while current <= date_to:
             _d = current.strftime('%d.%m.%Y')
-            res['dates'].append(_d)
             dates.append(_d)
             current += timedelta(days=1)
+        admin_groups = Group.objects.filter(id__in=[1])
+        users = list(User.objects.exclude(
+            is_superuser=True, groups__in=admin_groups
+        ).order_by('username').values('id', 'username'))
+        user_shops = {}
+        for x in UserShops.objects.filter(shop_id__gt=0):
+            if x.user_id not in user_shops:
+                user_shops[x.user_id] = []
+            user_shops[x.user_id].append(x.shop_id)
 
-        for x in shops:
-            res['shop_x'][x.id] = {'id': x.id, 'name': x.name}
-            row = {'id': x.id, 'name': x.name, 'assign': []}
-            qs = ShopUserAssign.objects.filter(shop=x, date__in=dates)
+        qs = ShopUserAssign.objects.filter(date__gte=date_from, date__lte=date_to).order_by('date')
+        shop_user_assign = {}
+        for x in qs:
+            if x.user_id not in shop_user_assign:
+                shop_user_assign[x.user_id] = []
+            shop_user_assign[x.user_id].append(x)
+
+        for x in users:
+            x['shops'] = []
+            if x['id'] in user_shops:
+                x['shops'] = user_shops[x['id']]
+            x['assign'] = []
             _assign = {}
-            for z in qs:
-                _assign[z.date.strftime('%Y-%m-%d')] = z.user_id
-            current = date_from + timedelta(days=0)
+            qs = shop_user_assign.get(x['id'], [])
+            _assign = {}
             assign = []
+            for z in qs:
+                _assign[z.date.strftime('%Y-%m-%d')] = z.shop_id
+            current = date_from + timedelta(days=0)
             while current <= date_to:
                 current += timedelta(days=1)
                 _dt = current.strftime('%Y-%m-%d')
-                assign.append({'shop_id': x.id, 'date': _dt, 'user_id': _assign.get(_dt, None)})
-            row['assign'] = assign
-            res['shops'].append(row)
+                assign.append({'shop_id': _assign.get(_dt, None), 'date': _dt, 'user_id': x['id']})
+            x['assign'] = assign
 
+        shops_qs = Shop.objects.all()
+        shops_ser = ShopSerializer(shops_qs, many=True)
+
+        res = {'shop_x': {}, 'shops': shops_ser.data, 'schedule': [], 'dates': dates,
+               'users': users
+               }
+        for x in shops:
+            res['shop_x'][x.id] = {'id': x.id, 'name': x.name}
         return Response(res)
+
+    def post(self, request, *args, **kwargs):
+        rows = []
+        date_from, date_to = self._date_range(request)
+        to_del = []
+        for x in request.data:
+            to_del.append(x['user_id'])
+            rows.append(x)
+        to_del = list(set(to_del))
+        ShopUserAssign.objects.filter(date__gte=date_from, date__lte=date_to,
+                                      user_id__in=to_del).delete()
+        values = []
+        for x in rows:
+            values += list(x.values())
+        sql = 'INSERT INTO app_shopuserassign (shop_id, date, user_id) VALUES {} ' \
+              'ON CONFLICT DO NOTHING'
+        fmt = ', '.join(['(%s, %s, %s)'] * len(rows))
+        sql = sql.format(fmt)
+        cur = connection.cursor()
+        cur.execute(sql, values)
+
+
+
+
 
 
 
