@@ -5,7 +5,7 @@
 
         <button class="btn btn-outline-secondary mr-2 mt-1"
                 :class="c!==currentCategory ? 'btn-default': 'btn-success'"
-                v-for="(c, idx) in excl_empty"
+                v-for="(c, idx) in categories"
                 v-bind:key="idx" v-text="c.name"
                 @click="setCategory(c)"
         ></button>
@@ -327,15 +327,6 @@ const priceTypes = [
       }
     },
     computed : {
-      excl_empty: function () {
-        let ret = []
-        this.categories.forEach(function (el) {
-          if(el.products.length > 0) {
-            ret.push(el)
-          }
-        });
-        return ret
-      },
       orderTotal: function () {
         let total1 = 0;
         let total2 = 0;

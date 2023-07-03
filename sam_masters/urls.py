@@ -5,10 +5,7 @@ from django.conf import settings
 from app.views import LoginView, HomeView, SMSRedirectView, LogoutView
 
 urlpatterns = [
-    path('', HomeView.as_view(), name='home'),
-    path('login/', LoginView.as_view(), name='account_login'),
-    path('logout/', LogoutView.as_view(), name='account_logout'),
-    path('sms-password/', SMSRedirectView.as_view(), name='sms-password'),
+    path('', include('app.urls')),
     path('admin/', admin.site.urls),
     path('api/', include('api.urls')),
     path("__debug__/", include("debug_toolbar.urls")),

@@ -26,7 +26,7 @@ def send_shop_sms(shop, message):
 
 @method_decorator(login_required, name="dispatch")
 class HomeView(TemplateView):
-    template_name = 'index.html'
+    template_name = 'app/index.html'
 
 
 class LoginView(LoginView):
@@ -51,6 +51,7 @@ class LoginView(LoginView):
 
 class LogoutView(LogoutView):
     pass
+
 
 class SMSRedirectView(RedirectView):
     def get_redirect_url(self, *args, **kwargs):
@@ -80,5 +81,5 @@ class SMSRedirectView(RedirectView):
             return reverse('account_login')
 
 
-
-
+class WorkScheduleView(TemplateView):
+    template_name = 'app/work_schedule.html'

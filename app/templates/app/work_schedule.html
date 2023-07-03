@@ -1,0 +1,13 @@
+{% extends 'base.html' %}
+{% load render_bundle from webpack_loader %}
+{% block title %}Расписание работы{% endblock %}
+{% block content %}
+  <div id="app">
+    <work-schedule></work-schedule>
+  </div>
+{% endblock %}
+{% block extra_js %}
+  {% render_bundle 'chunk-common' %}
+  {% render_bundle 'chunk-work-schedule' %}
+  {% render_bundle 'main' %}
+{% endblock %}

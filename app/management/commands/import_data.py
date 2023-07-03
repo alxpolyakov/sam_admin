@@ -9,6 +9,7 @@ class Command(BaseCommand):
         mysql_conn = connections['old']
         cur = mysql_conn.cursor()
         cur.execute('SELECT * FROM `companies`')
+        pg_cursor = connections['default'].cursor()
         for r in cur.fetchall():
             Firm.objects.update_or_create(id=r[0], defaults={'name': r[1]})
 
@@ -30,7 +31,8 @@ class Command(BaseCommand):
                 defaults={'city': city, 'name': r['NAME_SHOP'],
                           'phone': r['PHONE'], 'sort': r['SORT'],
                           'sort_orders': r['SORT_ZAYAVKI'],
-                          'time_on': r['TIME_ON'], 'time_off': r['TIME_OFF']
+                          'time_on': r['TIME_ON'], 'time_off': r['TIME_OFF'],
+                          'firm_id': r['ID_COMPANI']
                           }
                                           )
         cur.execute('SELECT * FROM `users` ORDER BY `users`.`ID` ASC')
@@ -50,19 +52,23 @@ class Command(BaseCommand):
                           'can_work_region': bool(r[11]),
                           'phone': r[12], 'position': pos}
                                           )
+        print('users ready')
         cur.execute('SELECT * FROM `keys_groups` order by id')
         for r in cur.fetchall():
             KeyType.objects.update_or_create(
                 id=r[0], defaults={'name': r[1], 'is_active': bool(r[2]),
                                    'percent': r[3]})
-        max_id = KeyType.objects.aggregate(mid=Max('id'))['mid'] + 1
-        st = KeyType.objects.update_or_create(name='Услуги', id=max_id,
+        max_id = KeyType.objects.aggregate(n=Max('id'))['n'] + 1
+        pg_cursor.execute("SELECT setval('app_keytype_id_seq', %s)", (max_id,))
+
+        pg_cursor.fetchall()
+        st = KeyType.objects.update_or_create(name='Услуги',
                                               defaults={'is_active': True, 'percent': 50}
                                          )[0]
         services_id = st.id
-
+        print('categories ready')
         cur.execute('SELECT * FROM `keys_sklad` ORDER BY `keys_sklad`.`ID` ASC')
-        price_data = []
+
         product_data = []
         for r in cur.fetchall():
             product_data.append([
@@ -73,43 +79,23 @@ class Command(BaseCommand):
                 r[7],  # stock_reserve
                 bool(r[8]),  # is_active
                 bool(r[9]),  # stock_only
+                r[5],  # price1
+                r[3],  # price1_d
+                r[4],  # price1_d2
+                'G'
 
             ])
-            price_data.append([
-                r[0],  # product_id,
-                r[5],  # price,
-                'S'    # стандарт
-            ])
-            price_data.append([
-                r[0],  # product_id,
-                r[4],  # price,
-                'D2'    # скидка2
-            ])
-            price_data.append([
-                r[0],  # product_id,
-                r[3],  # price,
-                'D'    # скидка
-            ])
-        pg_cursor = connections['default'].cursor()
         if len(product_data) > 0:
             sql = 'INSERT INTO app_product (id, group_id, sku, stock_qty, ' \
-                  'stock_reserve, is_active, stock_only) VALUES {} ON CONFLICT DO NOTHING'
-            fmt = ', '.join(['(%s, %s, %s, %s, %s, %s, %s)'] * len(product_data))
+                  'stock_reserve, is_active, stock_only, price1, price1_d, price1_d2, "type") ' \
+                  'VALUES {} ON CONFLICT DO NOTHING'
+            fmt = ', '.join(['(%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)'] * len(product_data))
             sql = sql.format(fmt)
             values = []
             for x in product_data:
                 values += x
             pg_cursor.execute(sql, values)
-        if len(price_data) > 0:
-            sql = 'INSERT INTO app_productprice (product_id, price, type) VALUES ' \
-                  '{}  ON CONFLICT DO NOTHING'
-            fmt = ', '.join(['(%s, %s, %s)'] * len(price_data))
-            sql = sql.format(fmt)
-            values = []
-            for x in price_data:
-                values += x
-            pg_cursor.execute(sql, values)
-
+        print('products ready')
         cur.execute('SELECT ID, ID_SHOP, KOL FROM `keys_in_shops`')
         values = []
         n = 0
@@ -133,7 +119,31 @@ class Command(BaseCommand):
         sql = sql.format(fmt)
         if n > 0:
             pg_cursor.execute(sql, values)
-
+        print('stock ready')
+        cur.execute('SELECT * FROM uslugi')
+        values = []
+        n = 0
+        for x in cur.fetchall():
+            r = [
+                services_id,  # group_id
+                x[0],  # service_id
+                x[1],  # sku
+                x[2],  # price2
+                x[3],  # price2_d
+                x[4],  # price2_d2
+                True,  # is_active
+                x[6],  # worker_percent
+                'S',
+                False  # stock_only
+            ]
+            values += r
+            n += 1
+        sql = 'INSERT INTO app_product (group_id, service_id, sku, price2, price2_d, ' \
+              'price2_d2, is_active, worker_percent, "type", stock_only) ' \
+              'VALUES {} ON CONFLICT DO NOTHING'
+        fmt = ', '.join(['(%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)'] * n)
+        sql = sql.format(fmt)
+        pg_cursor.execute(sql, values)
         pg_cursor.close()
 
 

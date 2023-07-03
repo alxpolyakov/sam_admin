@@ -3,7 +3,7 @@ import Vue from "vue/dist/vue.js";
 import { BootstrapVue } from 'bootstrap-vue';
 
 const Workspace = () => import( /* webpackChunkName: "chunk-workspace" */ "../components/Workspace.vue");
-
+const WorkSchedule = () => import(/* webpackChunkName: "chunk-work-schedule" */ '../components/WorkSchedule.vue');
 // import './app.scss';
 
 // import 'bootstrap/dist/css/bootstrap.css';
@@ -15,6 +15,6 @@ Vue.config.devtool = true;
 // Mount top level components
 new Vue({
   el: "#app",
-  components: {Workspace}
+  components: {Workspace, WorkSchedule}
 });
 Vue.use(BootstrapVue);

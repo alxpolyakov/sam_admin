@@ -1,11 +1,12 @@
 from rest_framework.generics import ListAPIView
 from rest_framework.views import APIView
 from rest_framework.response import Response
-from app.serializers import ProductSerializer, OrderItemSerializer
-from app.models import Product, Order, OrderItem
+from app.serializers import ProductSerializer, OrderItemSerializer, ShopSerializer
+from app.models import Product, Order, OrderItem, ShopUserAssign, Shop, User
 from django.utils.timezone import now
 from django.db.models import Sum, Q
 from decimal import Decimal
+from datetime import timedelta, datetime
 
 
 
@@ -113,6 +114,49 @@ class ReportView(APIView):
             elif item.order.payment_type == 'K':
                 res['cardTotal'] += item.sub_total1 + item.sub_total2
         return Response(res)
+
+
+class WorkScheduleView(APIView):
+    def get(self,  request, *args, **kwargs):
+        date_from = request.GET.get('dateFrom', now().date().strftime('%Y-%m-%d'))
+        date_from = datetime.strptime(date_from, '%Y-%m-%d')
+        date_to = request.GET.get('dateTo', (now()+timedelta(days=7)).date().strftime('%Y-%m-%d'))
+        date_to = datetime.strptime(date_to, '%Y-%m-%d')
+        current = date_from
+
+        shops = Shop.objects.order_by('sort')
+        # print(shops)
+        _shops = []
+        res = {'shop_x': {}, 'shops': _shops, 'schedule': [], 'dates': [],
+               'users': list(User.objects.all().values('id', 'username'))
+               }
+        dates = []
+        while current <= date_to:
+            _d = current.strftime('%d.%m.%Y')
+            res['dates'].append(_d)
+            dates.append(_d)
+            current += timedelta(days=1)
+
+        for x in shops:
+            res['shop_x'][x.id] = {'id': x.id, 'name': x.name}
+            row = {'id': x.id, 'name': x.name, 'assign': []}
+            qs = ShopUserAssign.objects.filter(shop=x, date__in=dates)
+            _assign = {}
+            for z in qs:
+                _assign[z.date.strftime('%Y-%m-%d')] = z.user_id
+            current = date_from + timedelta(days=0)
+            assign = []
+            while current <= date_to:
+                current += timedelta(days=1)
+                _dt = current.strftime('%Y-%m-%d')
+                assign.append({'shop_id': x.id, 'date': _dt, 'user_id': _assign.get(_dt, None)})
+            row['assign'] = assign
+            res['shops'].append(row)
+
+        return Response(res)
+
+
+
 
 
 

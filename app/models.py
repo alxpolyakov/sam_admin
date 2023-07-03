@@ -35,6 +35,7 @@ class User(AbstractUser):
     can_work_region = models.BooleanField(default=False, verbose_name='Регионы')
     position = models.ForeignKey(Position, null=True, on_delete=models.SET_NULL)
     phone = models.CharField(max_length=255)
+    shops = models.ManyToManyField('Shop', null=True)
 
     def get_full_name(self):
         """
@@ -62,13 +63,14 @@ class City(models.Model):
 
 
 class Shop(models.Model):
-    city = models.ForeignKey(City, on_delete=models.SET_NULL, null=True)
+    city = models.ForeignKey(City, on_delete=models.SET_NULL, null=True, blank=True)
     name = models.CharField(max_length=255)
-    phone = models.CharField(max_length=200)
+    phone = models.CharField(max_length=200, null=True, blank=True)
     sort = models.PositiveSmallIntegerField(default=0)
     sort_orders = models.PositiveSmallIntegerField(default=0)
     time_on = models.TimeField()
     time_off = models.TimeField()
+    firm = models.ForeignKey('Firm', blank=True, null=True, on_delete=models.CASCADE)
 
     workers = models.ManyToManyField('User', through='UserShopAssign')
 
@@ -81,6 +83,7 @@ class Shop(models.Model):
     class Meta:
         verbose_name = 'Магазин'
         verbose_name_plural = 'Магазины'
+        ordering = ['sort']
 
 
 class KeyType(models.Model):
@@ -126,6 +129,7 @@ PRODUCT_TYPE_CHOICES = (
 class Product(models.Model):
     group = models.ForeignKey(KeyType, verbose_name="Группа", on_delete=models.CASCADE,
                               related_name='products')
+    service_id = models.PositiveIntegerField(null=True, blank=True, unique=True)
     sku = models.CharField(max_length=255, verbose_name='Артикул')
     is_active = models.BooleanField(default=False, verbose_name="Активен")
     stock_qty = models.IntegerField(null=True)
@@ -224,5 +228,10 @@ class OrderItem(models.Model):
     worker_sub_total = models.DecimalField(decimal_places=2, max_digits=10, null=True)
 
 
+class ShopUserAssign(models.Model):
+    shop = models.ForeignKey(Shop, verbose_name='Магазин', on_delete=models.CASCADE)
+    user = models.ForeignKey(User, verbose_name="Пользователь", on_delete=models.CASCADE)
+    date = models.DateField(verbose_name="Дата")
 
-
+    class Meta:
+        unique_together = ['shop', 'user', 'date']

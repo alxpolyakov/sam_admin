@@ -1,8 +1,9 @@
 from django.contrib import admin
 from .models import User, Firm, Position, Shop, KeyType, Product, ProductPrice, Order, OrderItem, OrgClient
-from .models import PRICE_TYPE_CHOICES
+from .models import PRICE_TYPE_CHOICES, City
 from django.contrib.auth.admin import UserAdmin
 from django import forms
+from django.db.models import Count
 # Register your models here.
 
 
@@ -18,9 +19,16 @@ class FirmAdmin(admin.ModelAdmin):
 
 @admin.register(User)
 class CustomUserAdmin(UserAdmin):
-    list_display = ("username", 'phone', 'position',  "is_staff")
+    list_display = ("username", 'phone', 'position',  "is_staff", 'get_shops')
     list_editable = ['phone', 'position']
     list_filter = ['position']
+
+    def get_queryset(self, request):
+        qs = super().get_queryset(request)
+        return qs.prefetch_related('shops')
+
+    def get_shops(self, obj):
+        return obj.shops.count()
 
 
 @admin.register(Shop)
@@ -31,8 +39,15 @@ class ShopAdmin(admin.ModelAdmin):
 
 @admin.register(KeyType)
 class KeyTypeAdmin(admin.ModelAdmin):
-    list_display = ('id', 'name', 'is_active', 'percent',)
+    list_display = ('id', 'name', 'is_active', 'percent', 'np')
     list_editable = ('name', 'is_active', 'percent',)
+
+    def np(self, obj):
+        return obj.np
+
+    def get_queryset(self, request):
+        qs = super().get_queryset(request)
+        return qs.annotate(np=Count('products'))
 
 
 class ProductPriceInline(admin.TabularInline):
@@ -41,7 +56,7 @@ class ProductPriceInline(admin.TabularInline):
 
 class ProductAdminForm(forms.ModelForm):
     class Meta:
-        exclude = ['prices', ]
+        exclude = ['prices', 'service_id']
         model = Product
 
 
@@ -83,3 +98,10 @@ class OrderAdmin(admin.ModelAdmin):
 @admin.register(OrgClient)
 class OrgClientAdmin(admin.ModelAdmin):
     list_display = ['name', 'unp', ]
+
+
+@admin.register(City)
+class CityAdmin(admin.ModelAdmin):
+    list_display = ['name', 'id']
+
+

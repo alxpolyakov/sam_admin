@@ -31,7 +31,7 @@ class ProductSerializer(serializers.ModelSerializer):
 class KeyTypeSerializer(serializers.ModelSerializer):
     shop = None
     request = None
-    products = serializers.SerializerMethodField('get_products')
+    # products = serializers.SerializerMethodField('get_products')
 
     def get_products(self, item):
         shop = self.context.get('shop', None)
@@ -44,7 +44,7 @@ class KeyTypeSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = KeyType
-        fields = ['id', 'name', 'products']
+        fields = ['id', 'name']
 
 
 class ShopSerializer(serializers.ModelSerializer):
