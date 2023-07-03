@@ -76,7 +76,7 @@ const moment = require('moment');
     methods: {
       getSchedule(){
         let self = this;
-        axios.get(self.apiURL()).then(function (resp){
+        axios.get(`/api/work-schedule/?date?dateFrom=${this.dateFrom}&dateTo=${this.dateTo}`).then(function (resp){
           self.schedule = resp.data
         }).catch(function (err){
           console.log(err);
@@ -97,7 +97,7 @@ const moment = require('moment');
             postData.push(assign)
           })
         })
-        axios.post(self.apiURL()).then(function (resp) {
+        axios.post(`/api/work-schedule/?date?dateFrom=${this.dateFrom}&dateTo=${this.dateTo}`).then(function (resp) {
           console.log(resp)
         }).catch(function (err) {
           console.log(err)
