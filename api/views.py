@@ -2,14 +2,15 @@ from rest_framework.generics import ListAPIView
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from app.serializers import ProductSerializer, OrderItemSerializer, ShopSerializer
-from app.models import Product, Order, OrderItem, ShopUserAssign, Shop, User, UserShops
+from app.models import Product, Order, OrderItem, ShopUserAssign, Shop, User, UserShops, City
 from django.utils.timezone import now
 from django.db.models import Sum, Q
 from django.db import connection
 from decimal import Decimal
 from django.contrib.auth.models import Group
 from datetime import timedelta, datetime
-
+from functools import reduce
+from operator import or_
 
 
 class CategoryProductsListAPIView(ListAPIView):
@@ -129,8 +130,11 @@ class WorkScheduleView(APIView):
     def get(self,  request, *args, **kwargs):
         date_from, date_to = self._date_range(request)
         current = date_from
-
-        shops = Shop.objects.order_by('sort').exclude(id__lte=0, name='test')
+        all_cities = City.objects.values_list('id', flat=True)
+        all_cities = ','.join([str(_) for _ in all_cities])
+        cities = request.GET.get('cities', '')
+        cities = cities.split(',')
+        shops = Shop.objects.filter(city__in=cities).order_by('sort').exclude(id__lte=0, name='test')
         # print(shops)
         dates = []
         while current <= date_to:
@@ -138,9 +142,10 @@ class WorkScheduleView(APIView):
             dates.append(_d)
             current += timedelta(days=1)
         admin_groups = Group.objects.filter(id__in=[1])
-        users = list(User.objects.exclude(
+        cities_cnd = [Q(shops__city=c) for c in cities]
+        users = list(User.objects.filter(reduce(or_, cities_cnd)).exclude(
             is_superuser=True, groups__in=admin_groups
-        ).order_by('username').values('id', 'username'))
+        ).distinct().order_by('username').values('id', 'username'))
         user_shops = {}
         for x in UserShops.objects.filter(shop_id__gt=0):
             if x.user_id not in user_shops:
@@ -187,16 +192,19 @@ class WorkScheduleView(APIView):
         date_from, date_to = self._date_range(request)
         to_del = []
         for x in request.data:
-            to_del.append(x['user_id'])
-            rows.append(x)
+            if x['shop_id'] is None:
+                to_del.append(Q(user_id=x['user_id'], date=x['date']))
+            else:
+                rows.append(x)
         to_del = list(set(to_del))
-        ShopUserAssign.objects.filter(date__gte=date_from, date__lte=date_to,
-                                      user_id__in=to_del).delete()
+        _qs = ShopUserAssign.objects.filter(reduce(or_, to_del))
+        print(_qs.query)
+        _qs.delete()
         values = []
         for x in rows:
             values += list(x.values())
         sql = 'INSERT INTO app_shopuserassign (shop_id, date, user_id) VALUES {} ' \
-              'ON CONFLICT DO NOTHING'
+              'ON CONFLICT (user_id, date) DO UPDATE SET shop_id=EXCLUDED.shop_id'
         fmt = ', '.join(['(%s, %s, %s)'] * len(rows))
         sql = sql.format(fmt)
         cur = connection.cursor()

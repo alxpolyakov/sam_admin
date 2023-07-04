@@ -1,4 +1,4 @@
-from .models import Shop, KeyType, Product
+from .models import Shop, KeyType, Product, City
 from .serializers import ShopSerializer, KeyTypeSerializer, ProductSerializer
 import json
 from .forms import ShopSelectForm
@@ -23,6 +23,9 @@ def common_datas(request):
     # )
     # all_products_ser = ProductSerializer(all_products_qs, many=True, context={'request': request})
     shop_form = ShopSelectForm(initial={'shop': current_shop})
+    cities = list(City.objects.values('id', 'name'))
+    for x in cities:
+        x['active'] = True
     res = {
         'current_shop': json.loads(json.dumps(current_shop_ser.data)),
         'shops': json.loads(json.dumps(shops_ser.data)),
@@ -30,6 +33,8 @@ def common_datas(request):
         # 'shop_products': json.loads(json.dumps(products_ser.data, default=str)),
         'all_products': [],
         'shop': current_shop,
-        'shop_form': shop_form
+        'shop_form': shop_form,
+        'cities': cities
+
             }
     return res

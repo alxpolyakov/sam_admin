@@ -102,6 +102,7 @@ class OrgClientAdmin(admin.ModelAdmin):
 
 @admin.register(City)
 class CityAdmin(admin.ModelAdmin):
-    list_display = ['name', 'id']
+    list_display = ['name', 'ordering', 'id']
+    list_editable = ['ordering']
 
 

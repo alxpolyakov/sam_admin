@@ -60,12 +60,13 @@ class UserShops(models.Model):
 class City(models.Model):
     name = models.CharField(max_length=255)
     is_capital = models.BooleanField(default=False)
+    ordering = models.PositiveSmallIntegerField(default=0)
 
     def __str__(self):
         return self.name
 
     class Meta:
-        ordering = ('is_capital', 'name')
+        ordering = ('ordering', 'is_capital', 'name')
         verbose_name = 'Город'
         verbose_name_plural = 'Города'
 

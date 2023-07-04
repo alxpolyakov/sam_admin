@@ -1,51 +1,63 @@
 <template>
-<div class="container">
-  <div class="row">
-    <div class="col-2 form-group">
-      <input type="date" class="form-control" v-model="dateFrom">
+  <div class="container">
+    <div class="row">
+      <div class="col-2 form-group">
+        <input type="date" class="form-control" v-model="dateFrom">
+      </div>
+      <div class="col-2 form-group">
+        <input type="date" class="form-control" v-model="dateTo">
+      </div>
+      <div class="col-2">
+        <button class="btn-sm btn btn-secondary" @click="getSchedule()">
+          Обновить
+        </button>
+      </div>
+      <div class="col-2">
+        <button class="btn-sm btn btn-secondary" @click="save()">Сохранить</button>
+      </div>
     </div>
-    <div class="col-2 form-group">
-      <input type="date" class="form-control" v-model="dateTo">
+    <div class="row">
+      <div class="col-12 form-group">
+        <div class="form-check form-check-inline" v-for="x in cities" :key="x.id">
+          <input class="form-check-input"
+                 type="checkbox" :id="'city-'+x.id" :value="x.id" v-model="x.active"
+                 @change="getSchedule()"
+          >
+          <label class="form-check-label" :for="'city-'+x.id">{{ x.name }}</label>
+        </div>
+
+      </div>
     </div>
-    <div class="col-2">
-      <button class="btn-sm btn btn-secondary" @click="getSchedule()">
-        Обновить
-      </button>
-    </div>
-    <div class="col-2">
-      <button class="btn-sm btn btn-secondary" @click="save()">Сохранить</button>
+    <div class="row">
+      <div class="col-12 tbl-scroll">
+        <table class="table table-striped table-condensed table-sm" v-if="Object.keys(schedule).length">
+          <thead>
+            <tr>
+              <th></th>
+              <th v-for="(x, idx) in schedule.schedule" :key="idx" v-text="x.date"></th>
+            </tr>
+          </thead>
+          <tbody v-if="showRows">
+            <tr v-for="(x, num) in schedule.users" :key="x.id">
+              <td class="small" v-text="num+1"></td>
+              <td class="small" v-text="x.username"></td>
+              <td v-for="(r, _i) in x.assign" :key="_i">
+                <div class="form-group">
+                  <select v-model="r.shop_id" class="form-control form-control-sm">
+                    <option :value="null">Не назначено</option>
+                    <option v-for="(s, _j) in shop_options(x.shops)" :key="_j"
+                            :value="s.id" v-text="s.name"></option>
+                    <option :value="-1">Выходной</option>
+                    <option :value="-2">Отпуск</option>
+                  </select>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </div>
   </div>
-  <div class="row">
-    <div class="col-12 tbl-scroll">
-      <table class="table table-striped table-condensed table-sm" v-if="Object.keys(schedule).length">
-        <thead>
-          <tr>
-            <th></th>
-            <th v-for="(x, idx) in schedule.schedule" :key="idx" v-text="x.date"></th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="(x, num) in schedule.users" :key="x.id">
-            <td class="small" v-text="num+1"></td>
-            <td class="small" v-text="x.username"></td>
-            <td v-for="(r, _i) in x.assign" :key="_i">
-              <div class="form-group">
-                <select v-model="r.shop_id" class="form-control form-control-sm">
-                  <option :value="null">Не назначено</option>
-                  <option v-for="(s, _j) in shop_options(x.shops)" :key="_j"
-                          :value="s.id" v-text="s.name"></option>
-                  <option :value="-1">Выходной</option>
-                  <option :value="-2">Отпуск</option>
-                </select>
-              </div>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-  </div>
-</div>
 
 </template>
 
@@ -57,62 +69,73 @@ const axios = require('axios')
 axios.defaults.xsrfHeaderName = "X-CSRFToken";
 axios.defaults.xsrfCookieName = 'csrftoken';
 const moment = require('moment');
+const cities = JSON.parse(document.getElementById('cities').innerText)
 
+export default {
+  name: 'WorkSchedule',
+  data() {
+    return {
+      dateFrom: moment().format('YYYY-MM-DD'),
+      dateTo: moment().add(6, 'days').format('YYYY-MM-DD'),
+      schedule: {},
+      cities: cities,
+      showRows: true
+    }
+  },
+  mounted() {
+    this.getSchedule()
 
-  export default {
-    name: 'WorkSchedule',
-    data () {
-      return {
-        dateFrom: moment().format('YYYY-MM-DD'),
-        dateTo: moment().add(6, 'days').format('YYYY-MM-DD'),
-        schedule: {}
-
-      }
+  },
+  methods: {
+    getSchedule() {
+      let self = this;
+      self.showRows = false
+      axios.get(self.apiURL()).then(function (resp) {
+        self.schedule = resp.data
+        self.showRows = true
+      }).catch(function (err) {
+        console.log(err);
+      });
     },
-    mounted() {
-      this.getSchedule()
-
-    },
-    methods: {
-      getSchedule(){
-        let self = this;
-        axios.get(`/api/work-schedule/?date?dateFrom=${this.dateFrom}&dateTo=${this.dateTo}`).then(function (resp){
-          self.schedule = resp.data
-        }).catch(function (err){
-          console.log(err);
-        });
-      },
-      shop_options(ids){
-        let options = []
-        for (let c=0; c< ids.length; c++) {
+    shop_options(ids) {
+      let options = []
+      for (let c = 0; c < ids.length; c++) {
+        if(this.schedule.shop_x[ids[c]] !== undefined){
           options.push(this.schedule.shop_x[ids[c]])
         }
-        return options
-      },
-      save() {
-        let postData = []
-        let self = this
-        self.schedule.users.forEach(function (user) {
-          user.assign.forEach(function (assign) {
-            postData.push(assign)
-          })
-        })
-        axios.post(`/api/work-schedule/?date?dateFrom=${this.dateFrom}&dateTo=${this.dateTo}`).then(function (resp) {
-          console.log(resp)
-        }).catch(function (err) {
-          console.log(err)
-        })
       }
-
+      return options
     },
-    computed : {
-      apiURL(){
-        return `/api/work-schedule/?date?dateFrom=${this.dateFrom}&dateTo=${this.dateTo}`
-      }
-
+    save() {
+      let postData = []
+      let self = this
+      self.schedule.users.forEach(function (user) {
+        user.assign.forEach(function (assign) {
+          postData.push(assign)
+        })
+      })
+      axios.post(self.apiURL(), postData).then(function (resp) {
+        console.log(resp)
+      }).catch(function (err) {
+        console.log(err)
+      })
+    },
+    apiURL() {
+      let cities = []
+      this.cities.forEach(function (c) {
+        if (c.active) {
+          cities.push(c.id)
+        }
+      })
+      cities = cities.join(',')
+      return `/api/work-schedule/?date?dateFrom=${this.dateFrom}&dateTo=${this.dateTo}&cities=${cities}`
     }
 
-  }
+  },
+
+  computed: {}
+
+}
 </script>
 
 <style scoped>
