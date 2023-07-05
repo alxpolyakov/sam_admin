@@ -10,7 +10,7 @@
         </select>
       </div>
       <div class="col-1">
-        <a 
+        <a
            class="btn btn-success btn-block" title="Сохранить" :href="downloadURL">
           <i class="fa fa-download" aria-hidden="true"></i>
 
