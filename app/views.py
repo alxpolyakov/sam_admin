@@ -99,9 +99,6 @@ def stock_report(request, pk):
         'product', 'product__group', 'shop'
     )
     ts = now()
-    response = HttpResponse(content_type='application/vnd.ms-excel')
-    response['Content-Disposition'] = 'attachment; filename="Остатки-%s-%s.xlsx"' \
-                                      % (shop.name, ts.strftime('%Y.%m.%d %H:%m:%s'))
     col_headers = ['Группа', "Артикул", "Количество"]
     col_widths = [12, 13, 2]
     wb = Workbook()
@@ -114,6 +111,10 @@ def stock_report(request, pk):
     ws.append(col_headers)
     for x in qs.values():
         ws.append(list(x))
+    response = HttpResponse(content_type='application/vnd.ms-excel')
+    response['Content-Disposition'] = 'attachment; filename="Остатки-%s-%s.xlsx"' \
+                                      % (shop.name, ts.strftime('%Y.%m.%d-%H:%m:%s'))
+
     wb.save(response)
     return response
 
