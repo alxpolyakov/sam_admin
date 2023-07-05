@@ -2,7 +2,7 @@ from django.contrib.auth.decorators import login_required
 from django.utils.decorators import method_decorator
 from django.contrib.auth.views import LoginView, LogoutView
 from django.views.generic import TemplateView, RedirectView
-from .forms import AuthenticationForm
+from .forms import AuthenticationForm, ShopSelectForm
 from django.urls import reverse
 from django.contrib import messages
 from .models import Shop, User, ShopPassword
@@ -83,3 +83,8 @@ class SMSRedirectView(RedirectView):
 
 class WorkScheduleView(TemplateView):
     template_name = 'app/work_schedule.html'
+
+
+class StockView(TemplateView):
+    template_name = 'app/stock.html'
+
