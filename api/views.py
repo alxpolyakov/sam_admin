@@ -120,6 +120,7 @@ class ReportView(APIView):
 
 
 class WorkScheduleView(APIView):
+    _message = None
     def _date_range(self, request):
         date_from = request.GET.get('dateFrom', now().date().strftime('%Y-%m-%d'))
         date_from = datetime.strptime(date_from, '%Y-%m-%d')
@@ -185,6 +186,7 @@ class WorkScheduleView(APIView):
                }
         for x in shops:
             res['shop_x'][x.id] = {'id': x.id, 'name': x.name}
+        res['message'] = self._message
         return Response(res)
 
     def post(self, request, *args, **kwargs):
@@ -209,6 +211,8 @@ class WorkScheduleView(APIView):
         sql = sql.format(fmt)
         cur = connection.cursor()
         cur.execute(sql, values)
+        self._message = 'Изменения сохранены'
+        return self.get(request, *args, **kwargs)
 
 
 

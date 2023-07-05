@@ -37,8 +37,34 @@
 
         <div class="collapse navbar-collapse" id="navbarSupportedContent">
           <ul class="navbar-nav mr-auto">
-            <li class="nav-item active">
-              <a class="nav-link" href="{% url 'home' %}">Home <span class="sr-only">(current)</span></a>
+            <li class="nav-item">
+              <div class="dropdown">
+                <a class="dropdown-toggle"
+                   id="dropdown02"
+                   href="#" role="button" data-toggle="dropdown"
+                   aria-expanded="false"
+                >Мастер</a>
+                <div class="dropdown-menu"  aria-labelledby="dropdown02">
+                  <div class="dropdown-item">
+                    <a href="#">Остатки на мастерской</a>
+                  </div>
+                  <div class="dropdown-item">
+                    <a href="#">Приход</a>
+                  </div>
+                  <div class="dropdown-item">
+                    <a href="#">отчёт по приходам</a>
+                  </div>
+                  <div class="dropdown-item">
+                    <a href="#">Заявка на пополнение</a>
+                  </div>
+                  <div class="dropdown-item">
+                    <a href="#">Отчёт по заявкам на пополнение</a>
+                  </div>
+                  <div class="dropdown-item">
+                    <a href="{% url 'work-schedule' %}">График</a>
+                  </div>
+                </div>
+              </div>
             </li>
           </ul>
           <ul class="nav navbar-nav navbar-right nav-list">
