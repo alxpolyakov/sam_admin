@@ -115,6 +115,7 @@ def stock_report(request, pk):
     for x in qs.values():
         ws.append(list(x))
     wb.save(response)
+    return response
 
 
 
