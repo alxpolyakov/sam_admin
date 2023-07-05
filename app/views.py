@@ -11,8 +11,7 @@ from django.utils.timezone import now
 import secrets
 import requests
 import string
-from django.http.response import FileResponse
-from io import BytesIO
+from django.http.response import HttpResponse
 from openpyxl import Workbook
 from openpyxl.utils import get_column_letter
 from openpyxl.styles import Font
@@ -100,6 +99,9 @@ def stock_report(request, pk):
         'product', 'product__group', 'shop'
     )
     ts = now()
+    response = HttpResponse(content_type='application/vnd.ms-excel')
+    response['Content-Disposition'] = "attachment; filename*=utf-8''Остатки-%s-%s.xlsx" \
+                                      % (shop.name, ts.strftime('%Y.%m.%d %H:%m:%s'))
     col_headers = ['Группа', "Артикул", "Количество"]
     col_widths = [12, 13, 2]
     wb = Workbook()
@@ -112,15 +114,10 @@ def stock_report(request, pk):
     ws.append(col_headers)
     for x in qs.values():
         ws.append(list(x))
+    wb.save(response)
+    return response
 
-    # response['Content-Disposition'] = 'attachment; filename="Остатки-%s-%s.xlsx"' \
-    #                                   % (shop.name, ts.strftime('%Y.%m.%d-%H:%m:%s'))
-    io = BytesIO()
-    wb.save(io)
-    return FileResponse(
-        io.getvalue(), as_attachment=True,
-        filename="Остатки-%s-%s.xlsx" % (shop.name, ts.strftime('%Y.%m.%d-%H:%m:%s'))
-                        )
+from django.http import FileResponse
 
 
 
