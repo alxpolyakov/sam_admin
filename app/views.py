@@ -15,7 +15,7 @@ from django.http.response import HttpResponse
 from openpyxl import Workbook
 from openpyxl.utils import get_column_letter
 from openpyxl.styles import Font
-
+from urllib.parse import quote
 alphabet = string.ascii_uppercase + string.digits
 
 
@@ -100,8 +100,11 @@ def stock_report(request, pk):
     )
     ts = now()
     response = HttpResponse(content_type='application/vnd.ms-excel')
-    response['Content-Disposition'] = "attachment; filename*=utf-8''Остатки-%s-%s.xlsx" \
-                                      % (shop.name, ts.strftime('%Y.%m.%d %H:%m:%s'))
+    filename = 'Остатки-%s-%s.xlsx' % (shop.name, ts.strftime('%Y.%m.%d-%H:%m:%s'))
+    response['Content-Disposition'] = "attachment; filename*=utf-8''%s" \
+                                      % (quote(filename, safe='/', encoding=None, errors=None),
+                                         )
+    # response['Content-Disposition'] = "attachment; filename*=UTF-8''REPORT.xlsx"
     col_headers = ['Группа', "Артикул", "Количество"]
     col_widths = [12, 13, 2]
     wb = Workbook()
