@@ -13,7 +13,7 @@
         </button>
       </div>
       <div class="col-2">
-        <button class="btn-sm btn btn-secondary" @click="save()">Сохранить</button>
+        <button class="btn-sm btn btn-primary" @click="save()">Сохранить</button>
       </div>
     </div>
     <div class="row">
