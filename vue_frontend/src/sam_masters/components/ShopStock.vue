@@ -17,6 +17,16 @@
         </a>
       </div>
     </div>
+    <div class="row" v-if="message">
+      <div class="col-12">
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+          {{ message }}
+          <button type="button" class="close" data-dismiss="alert" aria-label="Закрыть">
+            <span aria-hidden="true">&times;</span>
+          </button>
+        </div>
+      </div>
+    </div>
     <div class="row">
       <div class="col-12">
           <hot-table :data="items" :settings="settings" ref="hotTableComponent"
@@ -102,7 +112,7 @@ export default {
       // console.log(self.items[0])
       let postData = []
       self.items.forEach(function (el) {
-        postData.push({id: el.id, in_stock: el.in_stock})
+        postData.push({shop_id: el.shop_id, product_id: el.product_id, in_stock: el.in_stock})
       })
       axios.post(`/api/shop-stock/${self.shopID}/`, postData).then(function (resp) {
         self.message = 'Данные сохранены'

@@ -211,6 +211,7 @@ class WorkScheduleView(APIView):
         sql = sql.format(fmt)
         cur = connection.cursor()
         cur.execute(sql, values)
+        cur.close()
         self._message = 'Изменения сохранены'
         return self.get(request, *args, **kwargs)
 
@@ -220,11 +221,22 @@ class ShopStockAPIview(APIView):
         qs = ShopStock.objects.filter(shop_id=pk).annotate(
             group=F('product__group__name'),
             sku=F('product__sku')
-        ).order_by('group', 'sku').values('id', 'group', 'sku', 'in_stock')
+        ).order_by('group', 'sku').values('id', 'group', 'sku', 'shop_id', 'product_id', 'in_stock')[:100]
 
         return Response(qs)
 
     def post(self, request, *args, **kwargs):
+        rows = request.data
+        values = []
+        sql = 'INSERT INTO app_shopstock (shop_id, product_id, in_stock) VALUES {} ' \
+              'ON CONFLICT (shop_id, product_id) DO UPDATE SET in_stock=EXCLUDED.in_stock'
+        fmt = ', '.join(['(%s, %s, %s)'] * len(rows))
+        sql = sql.format(fmt)
+        for x in rows:
+            values += list(x.values())
+        cur = connection.cursor()
+        cur.execute(sql, values)
+        cur.close()
         return self.get(request, *args, **kwargs)
 
 
