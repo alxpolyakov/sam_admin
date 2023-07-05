@@ -5,12 +5,16 @@ from django.views.generic import TemplateView, RedirectView
 from .forms import AuthenticationForm, ShopSelectForm
 from django.urls import reverse
 from django.contrib import messages
-from .models import Shop, User, ShopPassword
+from .models import Shop, User, ShopPassword, ShopStock
 from urllib.parse import urlencode
 from django.utils.timezone import now
 import secrets
 import requests
 import string
+from django.http.response import HttpResponse
+from openpyxl import Workbook
+from openpyxl.utils import get_column_letter
+from openpyxl.styles import Font
 
 alphabet = string.ascii_uppercase + string.digits
 
@@ -87,4 +91,31 @@ class WorkScheduleView(TemplateView):
 
 class StockView(TemplateView):
     template_name = 'app/stock.html'
+
+
+def stock_report(request, pk):
+    shop = Shop.objects.get(id=pk)
+    qs = ShopStock.objects.filter(shop_id=pk).select_related(
+        'product', 'product__group', 'shop'
+    )
+    ts = now()
+    response = HttpResponse(content_type='application/vnd.ms-excel')
+    response['Content-Disposition'] = 'attachment; filename="Остатки-%s-%s.xlsx"' \
+                                      % (shop.name, ts.strftime('%Y.%m.%d %H:%m:%s'))
+    col_headers = ['Группа', "Артикул", "Количество"]
+    col_widths = [12, 13, 2]
+    wb = Workbook()
+    ws = wb.active
+    for i, h in enumerate(col_headers):
+        col_name = get_column_letter(i + 1)
+        ws.column_dimensions[col_name].width = col_widths[i]
+        key = '%s1' % (col_name,)
+        ws[key].font = Font(bold=True)
+    ws.append(col_headers)
+    for x in qs.values():
+        ws.append(list(x))
+    wb.save(response)
+
+
+
 

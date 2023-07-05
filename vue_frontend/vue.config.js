@@ -5,7 +5,9 @@ const BundleAnalyzerPlugin = require("webpack-bundle-analyzer").BundleAnalyzerPl
 const pages = {
     'main': {
         entry: './src/sam_masters/entry/main.js',
-        chunks: ['chunk-vendors', 'chunk-common', 'chunk-state', 'chunk-workspace']
+        chunks: ['chunk-vendors', 'chunk-common', 'chunk-state', 'chunk-workspace',
+          'chunk-shop-stock'
+        ]
     },
 };
 

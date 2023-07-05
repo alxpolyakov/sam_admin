@@ -2,9 +2,9 @@ from rest_framework.generics import ListAPIView
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from app.serializers import ProductSerializer, OrderItemSerializer, ShopSerializer
-from app.models import Product, Order, OrderItem, ShopUserAssign, Shop, User, UserShops, City
+from app.models import Product, Order, OrderItem, ShopUserAssign, Shop, User, UserShops, City, ShopStock
 from django.utils.timezone import now
-from django.db.models import Sum, Q
+from django.db.models import Sum, Q, F
 from django.db import connection
 from decimal import Decimal
 from django.contrib.auth.models import Group
@@ -215,8 +215,17 @@ class WorkScheduleView(APIView):
         return self.get(request, *args, **kwargs)
 
 
+class ShopStockAPIview(APIView):
+    def get(self,  request, pk, *args, **kwargs):
+        qs = ShopStock.objects.filter(shop_id=pk).annotate(
+            group=F('product__group__name'),
+            sku=F('product__sku')
+        ).order_by('group', 'sku').values('id', 'group', 'sku', 'in_stock')
 
+        return Response(qs)
 
+    def post(self, request, *args, **kwargs):
+        return self.get(request, *args, **kwargs)
 
 
 

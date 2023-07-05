@@ -1,6 +1,34 @@
 <template>
   <div class="container">
-    Stock
+    <div class="row">
+      <div class="col-2">
+        <button class="btn btn-primary btn-block" @click="save()">Сохранить</button>
+      </div>
+      <div class="col-9 form-group">
+        <select v-model="shopID" class="form-control">
+          <option v-for="s in allShops" :key="s.id" :value="s.id" v-text="s.name"></option>
+        </select>
+      </div>
+      <div class="col-1">
+        <a target="_blank"
+           class="btn btn-success btn-block" title="Сохранить" :href="downloadURL">
+          <i class="fa fa-download" aria-hidden="true"></i>
+
+        </a>
+      </div>
+    </div>
+    <div class="row">
+      <div class="col-12">
+          <hot-table :data="items" :settings="settings" ref="hotTableComponent"
+                     :rowHeaders="true"
+                     :colHeaders="true">
+            <hot-column title="Группа" data="group" ></hot-column>
+            <hot-column title="Артикул" data="sku" ></hot-column>
+            <hot-column title="Количество" data="in_stock" ></hot-column>
+          </hot-table>
+
+      </div>
+    </div>
   </div>
 
 </template>
@@ -12,28 +40,86 @@
 const axios = require('axios')
 axios.defaults.xsrfHeaderName = "X-CSRFToken";
 axios.defaults.xsrfCookieName = 'csrftoken';
-const moment = require('moment');
-const cities = JSON.parse(document.getElementById('cities').innerText)
+const currentShop = JSON.parse(document.getElementById('current-shop').innerText)
+const allShops = JSON.parse(document.getElementById('all-shops').innerText)
+
+import { HotTable, HotColumn } from '@handsontable/vue';
+import { registerAllModules } from 'handsontable/registry';
+import 'handsontable/dist/handsontable.full.css';
+
+import {
+  registerCellType, // cell types' registering function
+  NumericCellType,
+} from 'handsontable/cellTypes';
+
+import {
+  registerPlugin, // plugins' registering function
+  UndoRedo,
+} from 'handsontable/plugins';
+
+registerCellType(NumericCellType);
+registerPlugin(UndoRedo);
+
+registerAllModules()
+
 
 export default {
-  name: 'WorkSchedule',
+  name: 'ShopStock',
   data() {
     return {
-      shop: {},
+      shopID: currentShop.id,
+      allShops: allShops,
       items: [],
-      message: null
+      message: null,
+      error: null,
+      settings: {
+        height: 'auto',
+        licenseKey: 'non-commercial-and-evaluation',
+        colWidths: [400, 540, 80]
+      }
     }
   },
+  components: {HotTable, HotColumn},
   mounted() {
     this.getStock()
 
   },
   methods: {
     getStock() {
+      let self = this
+      self.message = null
+      self.error = null
+      axios.get(`/api/shop-stock/${self.shopID}/`).then(function (resp) {
+        self.items = resp.data
+        self.$refs.hotTableComponent.hotInstance.loadData(self.items)
+        console.log(resp.data[0])
+      }).catch(function (err) {
+        console.log(err);
+      })
     },
+    save() {
+      let self = this;
+      // console.log(self.items[0])
+      let postData = []
+      self.items.forEach(function (el) {
+        postData.push({id: el.id, in_stock: el.in_stock})
+      })
+      axios.post(`/api/shop-stock/${self.shopID}/`, postData).then(function (resp) {
+        self.message = 'Данные сохранены'
+        self.items = resp.data
+        self.$refs.hotTableComponent.hotInstance.loadData(self.items)
+      }).catch(function (err) {
+        console.error(err)
+        this.message = null
+        this.error = 'Не удалось сохранить данные'
 
-    computed: {}
-
+      });
+    },
+  },
+  computed: {
+    downloadURL(){
+      return`${window.location.href}${this.shopID}/download/`
+    }
   }
 }
 </script>

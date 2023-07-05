@@ -4,11 +4,11 @@
 {% block content %}
   <h1>Остатки на мастерских</h1>
   <div id="app">
-    <work-schedule></work-schedule>
+    <shop-stock></shop-stock>
   </div>
 {% endblock %}
 {% block extra_js %}
   {% render_bundle 'chunk-common' %}
-  {% render_bundle 'chunk-work-schedule' %}
+  {% render_bundle 'chunk-shop-stock' %}
   {% render_bundle 'main' %}
 {% endblock %}
