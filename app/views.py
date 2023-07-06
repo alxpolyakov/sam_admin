@@ -120,7 +120,6 @@ def stock_report(request, pk):
     wb.save(response)
     return response
 
-from django.http import FileResponse
 
 
 

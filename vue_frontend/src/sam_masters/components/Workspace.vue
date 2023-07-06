@@ -24,7 +24,7 @@
     </p>
     <div class="row">
       <div class="col-12">
-        <b-form-group label="Button style radios" v-slot="{ ariaDescribedby }">
+        <b-form-group label="" v-slot="{ ariaDescribedby }">
           <b-form-radio-group
               id="btn-radios-1"
               v-model="showOrder"

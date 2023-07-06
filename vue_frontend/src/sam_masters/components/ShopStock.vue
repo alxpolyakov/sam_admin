@@ -32,7 +32,7 @@
           <hot-table :data="items" :settings="settings" ref="hotTableComponent"
                      :rowHeaders="true"
                      :colHeaders="true">
-            <hot-column title="Группа" data="group" ></hot-column>
+            <hot-column title="Группа" data="group_name" ></hot-column>
             <hot-column title="Артикул" data="sku" ></hot-column>
             <hot-column title="Количество" data="in_stock" ></hot-column>
           </hot-table>
