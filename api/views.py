@@ -225,7 +225,8 @@ class ShopStockAPIview(APIView):
                 'WHERE st.product_id=app_product.id AND st.shop_id=%s',
                 (pk,)
             ),
-            group_name=F('group__name')
+            group_name=F('group__name'),
+            shop_id=RawSQL('SELECT %s AS shop_id', (pk,))
         ).values('group', 'sku', 'shop_id', 'id', 'in_stock')
         # qs = ShopStock.objects.filter(shop_id=pk).annotate(
         #     group=F('product__group__name'),
