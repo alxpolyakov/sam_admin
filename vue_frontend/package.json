@@ -9,6 +9,7 @@
   },
   "dependencies": {
     "@handsontable/vue": "^13.0.0",
+    "@trevoreyre/autocomplete-vue": "^2.4.1",
     "@vue-bootstrap-components/vue-bootstrap-autocomplete": "^2.15.3",
     "axios": "^0.19.2",
     "bootstrap": "^4.6.1",

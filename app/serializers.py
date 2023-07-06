@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import KeyType, Product, ProductPrice, Shop, ShopStock, OrderItem
+from .models import KeyType, Product, ProductPrice, Shop, ShopStock, OrderItem, OrgClient
 from django.db.models import Count, Q, F, Sum
 
 
@@ -68,3 +68,10 @@ class OrderItemSerializer(serializers.ModelSerializer):
         fields = ['id', 'order_id', 'price_type', 'price1', 'price2',                  'name',
                   'quantity', 'sub_total1', 'sub_total2',
                   'worker_sub_total', 'ts']
+
+
+class OrgClientSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = OrgClient
+        fields = ['id', 'unp', 'name']
+

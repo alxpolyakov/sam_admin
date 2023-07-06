@@ -112,7 +112,7 @@ export default {
       // console.log(self.items[0])
       let postData = []
       self.items.forEach(function (el) {
-        postData.push({shop_id: el.shop_id, product_id: el.product_id, in_stock: el.in_stock})
+        postData.push({shop_id: el.shop_id, product_id: el.id, in_stock: el.in_stock})
       })
       axios.post(`/api/shop-stock/${self.shopID}/`, postData).then(function (resp) {
         self.message = 'Данные сохранены'

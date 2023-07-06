@@ -1,10 +1,11 @@
 from rest_framework.generics import ListAPIView
 from rest_framework.views import APIView
 from rest_framework.response import Response
-from app.serializers import ProductSerializer, OrderItemSerializer, ShopSerializer
-from app.models import Product, Order, OrderItem, ShopUserAssign, Shop, User, UserShops, City, ShopStock
+from app.serializers import ProductSerializer, OrderItemSerializer, ShopSerializer, OrgClientSerializer
+from app.models import Product, Order, OrderItem, ShopUserAssign, Shop, User, UserShops, City, OrgClient
 from django.utils.timezone import now
 from django.db.models import Sum, Q, F
+from django.db.models.expressions import RawSQL
 from django.db import connection
 from decimal import Decimal
 from django.contrib.auth.models import Group
@@ -218,10 +219,18 @@ class WorkScheduleView(APIView):
 
 class ShopStockAPIview(APIView):
     def get(self,  request, pk, *args, **kwargs):
-        qs = ShopStock.objects.filter(shop_id=pk).annotate(
-            group=F('product__group__name'),
-            sku=F('product__sku')
-        ).order_by('group', 'sku').values('id', 'group', 'sku', 'shop_id', 'product_id', 'in_stock')[:100]
+        qs = Product.objects.annotate(
+            in_stock=RawSQL(
+                'SELECT st.in_stock FROM app_shopstock AS st '
+                'WHERE st.product_id=app_product.id AND st.shop_id=%s',
+                (pk,)
+            ),
+            group=F('group__name')
+        ).values('group', 'sku', 'shop_id', 'id', 'in_stock')
+        # qs = ShopStock.objects.filter(shop_id=pk).annotate(
+        #     group=F('product__group__name'),
+        #     sku=F('product__sku')
+        # ).order_by('group', 'sku').values('id', 'group', 'sku', 'shop_id', 'product_id', 'in_stock')[:100]
 
         return Response(qs)
 
@@ -240,8 +249,16 @@ class ShopStockAPIview(APIView):
         return self.get(request, *args, **kwargs)
 
 
+class OrgClientSearchView(ListAPIView):
+    def get_queryset(self):
+        q = self.request.GET.get('q', None)
+        if q is None:
+            return OrgClient.objects.none()
+        if len(q) < 4:
+            return OrgClient.objects.none()
+        return OrgClient.objects.filter(Q(name__icontains=q) | Q(unp__icontains=q))
 
-
+    serializer_class = OrgClientSerializer
 
 
 """
