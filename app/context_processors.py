@@ -8,7 +8,9 @@ from django.db.models import Count, Q, Sum
 def common_datas(request):
     shops_qs = Shop.objects.all()
     shops_ser = ShopSerializer(shops_qs, many=True)
-    current_shop_id = request.session.get('shop_id', 2)
+    current_shop_id = request.session.get('shop_id', 1)
+    if current_shop_id is None:
+        current_shop_id = 1
     current_shop = Shop.objects.get(id=current_shop_id)
     current_shop_ser = ShopSerializer(instance=current_shop)
     key_types_qs = KeyType.objects.all()
