@@ -11,37 +11,39 @@
         ></button>
       </div>
       <div class="col-6 h500">
+        <div class="row">
+          <div class="col-12">
+             <autocomplete
+            :search="searchProduct"
+            placeholder="Наименование товара"
+            aria-label="Наименование товара"
+            :get-result-value="getProductSearchValue"
+            @submit="onProductSelect"
+
+        ></autocomplete>
+          </div>
+        </div>
         <button v-for="p in categoryProducts" v-text="p.sku"
                 class="btn btn-outline-secondary
               btn-sm mr-1 mt-1" :key="p.id" @click="addItem(p)"
         ></button>
       </div>
     </div>
-    <p>
-      <button class="btn-sm btn btn-outline-secondary" @click="showOrder=!showOrder">Заказ</button>
-      <button class="btn-sm btn btn-outline-secondary" @click="showOrder=!showOrder">Отчет</button>
-
-    </p>
     <div class="row">
-      <div class="col-12">
-        <b-form-group label="" v-slot="{ ariaDescribedby }">
-          <b-form-radio-group
-              id="btn-radios-1"
-              v-model="showOrder"
-              :options="options"
-              :aria-describedby="ariaDescribedby"
-              name="radios-btn-default"
-              buttons
-          ></b-form-radio-group>
-        </b-form-group>
-
+      <div class="col-1 btn-group btn-group-toggle">
+        <label class="btn btn-secondary" :class="showOrder?'active': ''">
+          <input v-model="showOrder"
+                 type="radio" name="radios-btn-default"
+                 class="" :value="true"><span>Заказ</span></label>
+        <label class="btn btn-secondary" :class="showOrder?'': 'active'"  >
+          <input
+                 type="radio" name="radios-btn-default"
+                 class="" :value="false" v-model="showOrder"><span>Отчет</span>
+        </label>
       </div>
     </div>
     <div class="row mt-5"  v-if="showOrder">
       <div class="form-group col-12">
-        <!--
-        <input placeholder="Укажите название или УНП юридического лица" class="form-control">
-        -->
         <autocomplete
             :search="searchClient"
             placeholder="Укажите название или УНП юридического лица"
@@ -137,6 +139,11 @@
               <span v-if="item.priceType.value === 'D2'">
                   {{ item.price2_d2 }}</span>
 
+            </td>
+            <td>
+              <button class="btn btn-sm btn-danger" @click="delItem(idx)">
+                <i class="fa fa-trash"></i>
+              </button>
             </td>
           </tr>
           </tbody>
@@ -280,7 +287,8 @@ export default {
       options: [
         {text: 'Заказ', value: true},
         {text: 'Отчет', value: false}
-      ]
+      ],
+      searchedProducts:[]
     }
   },
   mounted() {
@@ -298,7 +306,7 @@ export default {
       })
     },
     formatDate(value) {
-      return moment(value).format('DD.MM.YYYY')
+      return moment(value).format('DD.MM.YYYY kk:mm:ss')
     },
     addItem: function (item) {
       console.log(this.order)
@@ -384,6 +392,35 @@ export default {
     },
     onClientSelect(result) {
       this.client = result
+    },
+    delItem(idx){
+      console.log(idx)
+      this.order.items.splice(idx, 1);
+    },
+    onProductSelect(item){
+      this.addItem(item)
+    },
+    getProductSearchValue(result){
+      return result.sku
+    },
+    searchProduct(input){
+      let self = this
+      if(!input){
+        self.searchedProducts = []
+      }
+      const url = `/api/product-search/?q=${encodeURI(input)}`
+      return new Promise((resolve)=> {
+        if(input.length<3){
+          return resolve([])
+        }
+        axios.get(url).then(function (res) {
+          return resolve(res.data)
+
+        }).catch(function (err) {
+          console.log(err)
+        })
+      })
+
     }
   },
   computed: {

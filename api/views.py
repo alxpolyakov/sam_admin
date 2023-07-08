@@ -262,6 +262,14 @@ class OrgClientSearchView(ListAPIView):
     serializer_class = OrgClientSerializer
 
 
+class ProductSearchView(ListAPIView):
+    serializer_class = ProductSerializer
+
+    def get_queryset(self):
+        q = self.request.GET.get('q', '')
+        if len(q) < 3:
+            return []
+        return Product.objects.filter(sku__icontains=q).order_by('sku')
 """
 parts=# alter user deployer with password 'WTjfUsj7aerpZu$z';
 ALTER ROLE
