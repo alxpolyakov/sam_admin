@@ -270,6 +270,15 @@ class ProductSearchView(ListAPIView):
         if len(q) < 3:
             return []
         return Product.objects.filter(sku__icontains=q).order_by('sku')
+
+
+class ProductListEditView(ListAPIView):
+    def get_queryset(self):
+        cat_id = self.request.GET.get('cat_id', None)
+        if cat_id is None:
+            return Product.objects.all()
+        return Product.objects.filter(type_id=cat_id)
+    serializer_class = ProductSerializer
 """
 parts=# alter user deployer with password 'WTjfUsj7aerpZu$z';
 ALTER ROLE

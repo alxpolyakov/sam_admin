@@ -121,6 +121,12 @@ def stock_report(request, pk):
     return response
 
 
+class ProductsView(TemplateView):
+    template_name = 'app/products.html'
+
+    def get_context_data(self, *args, **kwargs):
+        ctx = super().get_context_data(*args, **kwargs)
+        return ctx
 
 
 
