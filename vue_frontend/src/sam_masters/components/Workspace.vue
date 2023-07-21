@@ -85,8 +85,8 @@
             <th>№</th>
             <th>Артикул</th>
             <th>Кол-во</th>
-            <th>Цена1</th>
-            <th>Цена2</th>
+            <th>Касса 1</th>
+            <th>Касса 2</th>
             <th>#</th>
           </tr>
           </thead>
@@ -185,20 +185,25 @@
         <table class="table table-condensed table-sm">
           <thead>
           <tr>
+            <th colspan="5"></th>
+            <th colspan="2" class="text-center">Касса 1</th>
+            <th colspan="2"  class="text-center">Касса 2</th>
+          </tr>
+          <tr>
             <th>№</th>
             <th>Дата</th>
             <th>Наименование</th>
             <th>Тип</th>
             <th>Кол-во</th>
-            <th>Цена1</th>
-            <th>Сумма1</th>
-            <th>Цена2</th>
-            <th>Сумма2</th>
+            <th>Цена</th>
+            <th>Сумма</th>
+            <th>Цена</th>
+            <th>Сумма</th>
           </tr>
           </thead>
           <tbody v-if="report.items.length > 0">
           <tr v-for="(item, idx) in report.items" :key="idx">
-            <td>{{ idx }}</td>
+            <td>{{ idx+1 }}</td>
             <td>{{ formatDate(item.ts) }}</td>
             <td>{{ item.name }}</td>
             <td><span v-if="item.type==='G'">Товар</span>
