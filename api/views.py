@@ -90,7 +90,7 @@ class ReportView(APIView):
         date_from = request.GET.get('dateFrom', now().date())
         date_to = request.GET.get('dateTo', now().date())
         qs = OrderItem.objects.filter(
-            order__ts__gte=date_from-timedelta(days=1), order__ts__lte=date_to,
+            order__ts__date__gte=date_from, order__ts__date__lte=date_to,
             order__user=request.user, order__shop_id=request.session.get('shop_id')
                                       ).select_related('order', 'product')
         ser = OrderItemSerializer(qs, many=True)
