@@ -17,7 +17,7 @@ class Command(BaseCommand):
             c += 1
             if c == 1:
                 continue
-            pd_name = r[2].value.strip()
+            pd_name = str(r[2].value).strip()
             if not r[3] or not r[4]:
                 continue
             if '+' in '%s' % (r[3].value, ) or '+' in '%s' % (r[4].value,):
