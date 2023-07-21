@@ -18,6 +18,8 @@ class Command(BaseCommand):
             if c == 1:
                 continue
             pd_name = r[2].value
+            if not r[3] or not r[4]:
+                continue
             if '+' in r[3].value or '+' in r[4].value:
                 try:
                     product = Product.objects.get(sku=pd_name)
