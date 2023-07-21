@@ -277,8 +277,15 @@ class ProductListEditView(ListAPIView):
         cat_id = self.request.GET.get('cat_id', None)
         if cat_id is None:
             return Product.objects.all()
-        return Product.objects.filter(type_id=cat_id)
+        return Product.objects.filter(group_id=cat_id)
     serializer_class = ProductSerializer
+
+    def post(self, request, *args, **kwargs):
+        for x in request.data:
+            pid = x.pop('id')
+            Product.objects.filter(id=pid).update(**x)
+        return Response({'ok': True})
+
 """
 parts=# alter user deployer with password 'WTjfUsj7aerpZu$z';
 ALTER ROLE
