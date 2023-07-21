@@ -90,7 +90,7 @@ class ReportView(APIView):
         date_from = request.GET.get('dateFrom', now().date())
         date_to = request.GET.get('dateTo', now().date())
         qs = OrderItem.objects.filter(
-            order__ts__gte=date_from, order__ts__lte=date_to,
+            order__ts__gte=date_from-timedelta(days=1), order__ts__lte=date_to,
             order__user=request.user, order__shop_id=request.session.get('shop_id')
                                       ).select_related('order', 'product')
         ser = OrderItemSerializer(qs, many=True)
@@ -228,6 +228,8 @@ class ShopStockAPIview(APIView):
             group_name=F('group__name'),
             shop_id=RawSQL('SELECT %s AS shop_id', (pk,))
         ).values('group', 'sku', 'shop_id', 'id', 'in_stock')
+        if not request.user.is_superuser:
+            qs = qs.filter(in_stock__isnull=False).exclude(in_stock=0)
         # qs = ShopStock.objects.filter(shop_id=pk).annotate(
         #     group=F('product__group__name'),
         #     sku=F('product__sku')
@@ -280,11 +282,11 @@ class ProductListEditView(ListAPIView):
         return Product.objects.filter(group_id=cat_id)
     serializer_class = ProductSerializer
 
-    def post(self, request, *args, **kwargs):
-        for x in request.data:
-            pid = x.pop('id')
-            Product.objects.filter(id=pid).update(**x)
-        return Response({'ok': True})
+    # def post(self, request, *args, **kwargs):
+    #     for x in request.data:
+    #         pid = x.pop('id')
+    #         Product.objects.filter(id=pid).update(**x)
+    #     return Response({'ok': True})
 
 """
 parts=# alter user deployer with password 'WTjfUsj7aerpZu$z';
