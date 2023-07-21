@@ -3,11 +3,13 @@ from django.db import connections
 from ...models import User, Firm, Position, City, Shop, KeyType, Product
 from django.db.models import Max
 from openpyxl import load_workbook
+import os
+from django.conf import settings
 
 
 class Command(BaseCommand):
     def handle(self, *args, **options):
-        fn = '/home/alx/Downloads/Telegram Desktop/Номенклатура услуги-продажа.xlsx'
+        fn = os.path.join(settings.BASE_DIR, 'Номенклатура услуги-продажа.xlsx')
         wb = load_workbook(fn)
         ws = wb.worksheets[0]
         c = 0
