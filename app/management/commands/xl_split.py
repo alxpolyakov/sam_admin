@@ -20,7 +20,7 @@ class Command(BaseCommand):
             pd_name = r[2].value
             if not r[3] or not r[4]:
                 continue
-            if '+' in '%s' % (r[3].value, ) or '+' in '%s'% (r[4].value,):
+            if '+' in '%s' % (r[3].value, ) or '+' in '%s' % (r[4].value,):
                 try:
                     product = Product.objects.get(sku=pd_name)
                 except (Product.DoesNotExist, Product.MultipleObjectsReturned):
@@ -30,11 +30,11 @@ class Command(BaseCommand):
                 price_d = product.price1_d + product.price2_d
                 price_d2 = product.price1_d2 + product.price2_d2
 
-                if '+' in r[3].value:
+                if '+' in '%s' % (r[3].value, ) :
                     product.price1 = price
                     product.price1_d = price_d
                     product.price1_d2 = price_d2
-                elif '+' in r[4].value:
+                elif '+' in '%s' % (r[4].value,):
                     product.price2 = price
                     product.price2_d = price_d
                     product.price2_d2 = price_d2
