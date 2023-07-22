@@ -21,7 +21,8 @@ class FirmAdmin(admin.ModelAdmin):
 
 class CustomUserChangeForm(UserChangeForm):
     shops = forms.ModelMultipleChoiceField(widget=forms.CheckboxSelectMultiple,
-                                           queryset=Shop.objects.all())
+                                           queryset=Shop.objects.all(),
+                                           label='Доступные мастерские')
 
 
 @admin.register(User)
