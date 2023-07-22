@@ -68,7 +68,7 @@ class OrderItemSerializer(serializers.ModelSerializer):
     class Meta:
         model = OrderItem
         fields = ['id', 'order_id', 'price_type', 'price1', 'price2',                  'name',
-                  'quantity', 'sub_total1', 'sub_total2', 'type'
+                  'quantity', 'sub_total1', 'sub_total2', 'type', 
                   'worker_sub_total', 'ts']
 
 
