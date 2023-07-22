@@ -4,6 +4,8 @@ from .models import PRICE_TYPE_CHOICES, City
 from django.contrib.auth.admin import UserAdmin
 from django import forms
 from django.db.models import Count
+from django.contrib.auth.forms import UserChangeForm
+from django.utils.translation import gettext_lazy as _
 # Register your models here.
 
 
@@ -17,11 +19,35 @@ class FirmAdmin(admin.ModelAdmin):
     list_display = ['name']
 
 
+class CustomUserChangeForm(UserChangeForm):
+    shops = forms.ModelMultipleChoiceField(widget=forms.CheckboxSelectMultiple)
+
+
 @admin.register(User)
 class CustomUserAdmin(UserAdmin):
     list_display = ("username", 'phone', 'position',  "is_staff", 'get_shops')
     list_editable = ['phone', 'position']
     list_filter = ['position']
+    form = CustomUserChangeForm
+
+    fieldsets = (
+        (None, {"fields": ("username", "password")}),
+        (_("Personal info"), {"fields": ("first_name", "last_name", "email")}),
+        ('Работа', {'fields': ('shops',)},),
+        (
+            _("Permissions"),
+            {
+                "fields": (
+                    "is_active",
+                    "is_staff",
+                    "is_superuser",
+                    "groups",
+                    "user_permissions",
+                ),
+            },
+        ),
+        (_("Important dates"), {"fields": ("last_login", "date_joined")}),
+    )
 
     def get_queryset(self, request):
         qs = super().get_queryset(request)
