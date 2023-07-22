@@ -30,7 +30,18 @@ class CustomUserAdmin(UserAdmin):
     list_display = ("username", 'phone', 'position',  "is_staff", 'get_shops')
     list_editable = ['phone', 'position']
     list_filter = ['position']
-    form = CustomUserChangeForm
+    # form = CustomUserChangeForm
+
+    def get_fieldsets(self, request, obj=None):
+        fs = list(self.fieldsets)
+        res = (
+            fs[0],
+            fs[1],
+            ('Работа', {'fields': ('shops',)},),
+            fs[2],
+            fs[3]
+        )
+        return res
 
     fieldsets = (
         (None, {"fields": ("username", "password")}),
