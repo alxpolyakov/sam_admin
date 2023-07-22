@@ -30,7 +30,7 @@ class CustomUserAdmin(UserAdmin):
     list_display = ("username", 'phone', 'position',  "is_staff", 'get_shops')
     list_editable = ['phone', 'position']
     list_filter = ['position']
-    # form = CustomUserChangeForm
+    form = CustomUserChangeForm
 
     def get_fieldsets(self, request, obj=None):
         fs = list(self.fieldsets)
