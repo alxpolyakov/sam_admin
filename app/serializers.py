@@ -56,6 +56,8 @@ class ShopSerializer(serializers.ModelSerializer):
 class OrderItemSerializer(serializers.ModelSerializer):
     name = serializers.SerializerMethodField('get_name')
     ts = serializers.SerializerMethodField('get_ts')
+    type = serializers.SerializerMethodField('get_type')
+
     def get_name(self, obj):
         return obj.product.sku
     def get_ts(self, obj):
@@ -66,7 +68,7 @@ class OrderItemSerializer(serializers.ModelSerializer):
     class Meta:
         model = OrderItem
         fields = ['id', 'order_id', 'price_type', 'price1', 'price2',                  'name',
-                  'quantity', 'sub_total1', 'sub_total2',
+                  'quantity', 'sub_total1', 'sub_total2', 'type'
                   'worker_sub_total', 'ts']
 
 
