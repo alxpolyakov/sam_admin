@@ -20,7 +20,8 @@ class FirmAdmin(admin.ModelAdmin):
 
 
 class CustomUserChangeForm(UserChangeForm):
-    shops = forms.ModelMultipleChoiceField(widget=forms.CheckboxSelectMultiple)
+    shops = forms.ModelMultipleChoiceField(widget=forms.CheckboxSelectMultiple,
+                                           queryset=Shop.objects.all())
 
 
 @admin.register(User)
