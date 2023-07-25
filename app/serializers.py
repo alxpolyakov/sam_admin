@@ -1,13 +1,22 @@
 from rest_framework import serializers
-from .models import KeyType, Product, ProductPrice, Shop, ShopStock, OrderItem, OrgClient
+from .models import KeyType, Product, ProductPrice, Shop, ShopStock, OrderItem, OrgClient, \
+    ProductRequest, ProductRequestItem
 from django.db.models import Count, Q, F, Sum
 
 
 class ProductSerializer(serializers.ModelSerializer):
     shop_stock = serializers.SerializerMethodField('get_shop_stock')
+    group_name = serializers.SerializerMethodField('get_group_name')
+
+    def get_group_name(self, obj):
+        return obj.group.name
 
     def get_shop_stock(self, item):
-        shop_id = self.context['request'].session.get('shop_id', 1)
+        try:
+            shop_id = self.context['request'].session.get('shop_id', 1)
+        except Exception as e:
+            # print(e, type(e))
+            shop_id = 1
         if hasattr(item, 'shop_qty'):
             return getattr(item, 'shop_qty')
         stock_record = ShopStock.objects.filter(product=item, shop_id=shop_id).first()
@@ -21,7 +30,8 @@ class ProductSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Product
-        fields = ['id', 'sku', 'shop_stock', 'price1',
+        fields = ['id', 'sku', 'shop_stock', 'group_name',
+                  'price1',
                   'price2',
                   'price1_d', 'price2_d',
                   'price1_d2', 'price2_d2',
@@ -65,6 +75,7 @@ class OrderItemSerializer(serializers.ModelSerializer):
 
     def get_type(self, obj):
         return obj.product.type
+
     class Meta:
         model = OrderItem
         fields = ['id', 'order_id', 'price_type', 'price1', 'price2',                  'name',
@@ -77,3 +88,18 @@ class OrgClientSerializer(serializers.ModelSerializer):
         model = OrgClient
         fields = ['id', 'unp', 'name']
 
+
+class ProductsRequestItemSerializer(serializers.ModelSerializer):
+    item = ProductSerializer()
+
+    class Meta:
+        fields = ['id', 'item', 'qty']
+        model = ProductRequestItem
+
+
+class ProductsRequestSerializer(serializers.ModelSerializer):
+    items = ProductsRequestItemSerializer(many=True)
+
+    class Meta:
+        model = ProductRequest
+        fields = ['id', 'ts', 'items']

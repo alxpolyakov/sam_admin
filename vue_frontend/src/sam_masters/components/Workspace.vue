@@ -320,7 +320,7 @@ export default {
       let price1 = item.price1
       let price2 = item.price2
       this.order.items.push({
-        product: item, qty: 0, priceType: default_type,
+        product: item, qty: 1, priceType: default_type,
         price1: price1, price2: price2
       })
     },

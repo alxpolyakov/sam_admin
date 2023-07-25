@@ -1,11 +1,16 @@
+import json
+from datetime import timedelta
 from django.contrib.auth.decorators import login_required
 from django.utils.decorators import method_decorator
 from django.contrib.auth.views import LoginView, LogoutView
 from django.views.generic import TemplateView, RedirectView
 from .forms import AuthenticationForm, ShopSelectForm
 from django.urls import reverse
+from django.db.models import Sum, F
+from django.db.models.expressions import RawSQL
 from django.contrib import messages
-from .models import Shop, User, ShopPassword, ShopStock
+from .models import Shop, User, ShopPassword, ShopStock, ProductRequest, OrderItem, Product, GOOD
+from .serializers import ProductSerializer
 from urllib.parse import urlencode
 from django.utils.timezone import now
 import secrets
@@ -16,6 +21,7 @@ from openpyxl import Workbook
 from openpyxl.utils import get_column_letter
 from openpyxl.styles import Font
 from urllib.parse import quote
+from .serializers import ProductsRequestSerializer
 alphabet = string.ascii_uppercase + string.digits
 
 
@@ -129,4 +135,43 @@ class ProductsView(TemplateView):
         return ctx
 
 
+class ProductsRequestView(TemplateView):
+    template_name = 'app/products_request.html'
+
+    def get_context_data(self, *args, **kwargs):
+        ctx = super().get_context_data(*args, **kwargs)
+        shop_id = self.request.session.get('shop_id', 1)
+        try:
+            req = ProductRequest.objects.get(
+                shop_id=shop_id,
+                is_sent=False)
+        except ProductRequest.DoesNotExist:
+            req = None
+        if req is not None:
+            ser = ProductsRequestSerializer(instance=req)
+            ctx['products_request'] = json.loads(json.dumps(ser.data))
+        else:
+            ctx['products_request'] = None
+        qs = OrderItem.objects.filter(order__shop_id=shop_id, product__type=GOOD,
+                                      order__ts__gte=now()-timedelta(days=10)
+                                      ).annotate(sold=Sum('quantity'))
+        pids = []
+        qty_x = {}
+        for _ in qs:
+            pids.append(_.product_id)
+            qty_x[_.product_id] = _.sold
+        qs = Product.objects.filter(type=GOOD, id__in=pids)\
+            .annotate(
+            group_name=F('group__name'),
+            in_stock=RawSQL(
+                'SELECT st.in_stock FROM app_shopstock AS st '
+                'WHERE st.product_id=app_product.id AND st.shop_id=%s',
+                (shop_id,)
+            ),
+        ).values('id', 'group_name', 'sku', 'in_stock')
+        qs = list(qs)
+        for x in qs:
+            x['sold_qty'] = qty_x[x['id']]
+        ctx['sold_qty'] = qs
+        return ctx
 

@@ -19,11 +19,12 @@
 
     {% endcompress %}
     {% endblock %}
+    {% block json_data %}
     {{ current_shop|json_script:"current-shop" }}
     {{ shops|json_script:"all-shops" }}
     {{ key_types|json_script:"key-types" }}
     {{ cities|json_script:"cities" }}
-
+    {% endblock %}
   </head>
 
   <body>
@@ -55,7 +56,7 @@
                     <a href="#">отчёт по приходам</a>
                   </div>
                   <div class="dropdown-item">
-                    <a href="#">Заявка на пополнение</a>
+                    <a href="{% url 'products-request' %}">Заявка на пополнение</a>
                   </div>
                   <div class="dropdown-item">
                     <a href="#">Отчёт по заявкам на пополнение</a>

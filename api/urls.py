@@ -1,5 +1,5 @@
 from .views import CategoryProductsListAPIView, OrderCreateView, ReportView, WorkScheduleView, ShopStockAPIview, \
-    OrgClientSearchView, ProductSearchView, ProductListEditView
+    OrgClientSearchView, ProductSearchView, ProductListEditView, ProductsRequestView
 from django.urls import path
 
 urlpatterns = [
@@ -11,5 +11,6 @@ urlpatterns = [
     path('shop-stock/<pk>/', ShopStockAPIview.as_view(), name='shop-stock'),
     path('org-client-search/', OrgClientSearchView.as_view(), name='client-search'),
     path('product-search/', ProductSearchView.as_view(), name='product-search'),
+    path('products-request/', ProductsRequestView.as_view(), name='product-request'),
     path('products/', ProductListEditView.as_view(), name='products-edit'),
 ]

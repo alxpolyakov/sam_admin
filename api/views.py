@@ -2,7 +2,8 @@ from rest_framework.generics import ListAPIView
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from app.serializers import ProductSerializer, OrderItemSerializer, ShopSerializer, OrgClientSerializer
-from app.models import Product, Order, OrderItem, ShopUserAssign, Shop, User, UserShops, City, OrgClient
+from app.models import Product, Order, OrderItem, ShopUserAssign, Shop, User, UserShops, City, OrgClient, \
+    ProductRequest, ProductRequestItem
 from django.utils.timezone import now
 from django.db.models import Sum, Q, F
 from django.db.models.expressions import RawSQL
@@ -25,6 +26,9 @@ class CategoryProductsListAPIView(ListAPIView):
         ).annotate(
             shop_qty=Sum('shop_stock__in_stock', filter=Q(shop_stock__shop_id=shop_id))
         ).order_by('sku')
+        _type = self.request.GET.get('type', None)
+        if _type in ['G', 'S']:
+            qs = qs.filter(type=_type)
         return qs
 
 
@@ -227,7 +231,8 @@ class ShopStockAPIview(APIView):
             ),
             group_name=F('group__name'),
             shop_id=RawSQL('SELECT %s AS shop_id', (pk,))
-        ).values('group', 'sku', 'shop_id', 'id', 'in_stock')
+        ).annotate(group_name=F('group__name')
+                   ).values('group', 'sku', 'shop_id', 'id', 'in_stock', 'group_name')
         if not request.user.is_superuser:
             qs = qs.filter(in_stock__isnull=False).exclude(in_stock=0)
         # qs = ShopStock.objects.filter(shop_id=pk).annotate(
@@ -271,7 +276,10 @@ class ProductSearchView(ListAPIView):
         q = self.request.GET.get('q', '')
         if len(q) < 3:
             return []
-        return Product.objects.filter(sku__icontains=q).order_by('sku')
+        qs = Product.objects.filter(sku__icontains=q).order_by('sku')
+        if self.request.GET.get('type', None) in ['G', 'S']:
+            qs = qs.filter(type=self.request.GET.get('type', None))
+        return qs
 
 
 class ProductListEditView(ListAPIView):
@@ -288,11 +296,37 @@ class ProductListEditView(ListAPIView):
     #         Product.objects.filter(id=pid).update(**x)
     #     return Response({'ok': True})
 
-"""
-parts=# alter user deployer with password 'WTjfUsj7aerpZu$z';
-ALTER ROLE
-parts=# alter user alx with password '93aYM$f9WrQhWvG^';
-ALTER ROLE
 
-"""
+class ProductsRequestView(APIView):
+    def post(self,  request, *args, **kwargs):
+        data = request.data
+        shop_id = self.request.session.get('shop_id', None)
+        if len(data.get('items', [])) == 0:
+            return Response({}, status=400)
+        # print("data.get('id', None)", data.get('id', None))
+        if data.get('id', None) is None:
+            req = ProductRequest.objects.create(ts=now(), shop_id=shop_id)
+        else:
+            req = ProductRequest.objects.get(id=data.get('id'), shop_id=shop_id)
+        items = data.get('items')
+        _ids = []
+        for x in items:
+            item_id = x['item']['id']
+            if x.get('id', None) is not None:
+                _ids.append(x['id'])
+                if x['qty'] == 0:
+                    ProductRequestItem.objects.filter(id=x['id'], request=req).delete()
+
+                ProductRequestItem.objects.update_or_create(id=x['id'], request=req,
+                                                            defaults=dict(qty=x['qty']))
+            else:
+                item = ProductRequestItem.objects.create(item_id=item_id, qty=x['qty'],
+                                                         request=req)
+                _ids.append(item.id)
+        ProductRequestItem.objects.filter(request=req).exclude(id__in=_ids).delete()
+        return Response({'success': True})
+
+
+
+
 

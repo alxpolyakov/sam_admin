@@ -20,7 +20,11 @@ class Migration(migrations.Migration):
                 ('user', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to=settings.AUTH_USER_MODEL)),
             ],
         ),
-        migrations.AlterField(
+        migrations.RemoveField(
+            model_name='user',
+            name='shops',
+        ),
+        migrations.AddField(
             model_name='user',
             name='shops',
             field=models.ManyToManyField(null=True, through='app.UserShops', to='app.shop'),

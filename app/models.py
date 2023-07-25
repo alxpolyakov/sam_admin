@@ -126,6 +126,14 @@ class ShopPassword(models.Model):
         unique_together = ['shop', 'date']
 
 
+class Supplier(models.Model):
+    name = models.CharField(max_length=255)
+
+    class Meta:
+        verbose_name = 'Поставщик'
+        verbose_name_plural = 'Поставщики'
+
+
 GOOD = 'G'
 SERVICE = 'S'
 
@@ -139,6 +147,7 @@ class Product(models.Model):
     group = models.ForeignKey(KeyType, verbose_name="Группа", on_delete=models.CASCADE,
                               related_name='products')
     service_id = models.PositiveIntegerField(null=True, blank=True, unique=True)
+    supplier = models.ForeignKey(Supplier, on_delete=models.SET_NULL, blank=True, null=True)
     sku = models.CharField(max_length=255, verbose_name='Артикул')
     is_active = models.BooleanField(default=False, verbose_name="Активен")
     stock_qty = models.IntegerField(null=True)
@@ -149,13 +158,13 @@ class Product(models.Model):
     price2 = models.DecimalField(max_digits=10, decimal_places=2, default=0,
                                  verbose_name="Цена2")
     price1_d = models.DecimalField(max_digits=10, decimal_places=2, default=0,
-                                 verbose_name="Цена1 скидка")
+                                   verbose_name="Цена1 скидка")
     price2_d = models.DecimalField(max_digits=10, decimal_places=2, default=0,
-                                 verbose_name="Цена2 скидка")
+                                   verbose_name="Цена2 скидка")
     price1_d2 = models.DecimalField(max_digits=10, decimal_places=2, default=0,
-                                 verbose_name="Цена1 скидка2")
+                                    verbose_name="Цена1 скидка2")
     price2_d2 = models.DecimalField(max_digits=10, decimal_places=2, default=0,
-                                 verbose_name="Цена2 скидка2")
+                                    verbose_name="Цена2 скидка2")
     prices = models.JSONField(null=True, blank=True)
     type = models.CharField(max_length=1, db_index=True,
                             choices=PRODUCT_TYPE_CHOICES, default=GOOD)
@@ -211,6 +220,7 @@ PAYMENT_TYPE_CHOICES = (
 )
 
 
+
 class Order(models.Model):
     client = models.ForeignKey(OrgClient, null=True, on_delete=models.SET_NULL)
     payment_type = models.CharField(max_length=1, choices=PAYMENT_TYPE_CHOICES)
@@ -244,3 +254,18 @@ class ShopUserAssign(models.Model):
 
     class Meta:
         unique_together = ['shop', 'user', 'date']
+
+
+class ProductRequest(models.Model):
+    shop = models.ForeignKey('Shop', on_delete=models.CASCADE)
+    ts = models.DateTimeField(default=now)
+    is_sent = models.BooleanField(default=False)
+    is_processed = models.BooleanField(default=False)
+    is_received = models.BooleanField(default=False)
+    # items = models.ManyToManyField(Product, blank=True, through='ProductRequestItem')
+
+
+class ProductRequestItem(models.Model):
+    request = models.ForeignKey(ProductRequest, on_delete=models.CASCADE, related_name='items')
+    item = models.ForeignKey(Product, on_delete=models.CASCADE)
+    qty = models.PositiveSmallIntegerField(default=0)
