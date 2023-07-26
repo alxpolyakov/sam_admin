@@ -299,7 +299,7 @@ export default {
       let price1 = item.price1
       let price2 = item.price2
       this.order.items.push({
-        product: item, qty: 1, priceType: default_type,
+        product: item, qty: 1, priceType: JSON.parse(JSON.stringify(default_type)),
         price1: price1, price2: price2, price1_d: item.price1_d, price1_d2: item.price1_d2,
         price2_d: item.price2_d, price2_d2: item.price2_d2
       })
