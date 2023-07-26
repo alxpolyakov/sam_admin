@@ -1,8 +1,15 @@
 <template>
   <div class="container">
     <div class="row">
+      <div class="col-12">
+        <button class="btn btn-sm btn-secondary"
+                v-text="(!showSelect? 'Показать':'Скрыть') + ' рабочую область'"
+                @click="showSelect=!showSelect"
+        ></button>
+      </div>
+    </div>
+    <div class="row" v-if="showSelect">
       <div class="col-6 h500">
-
         <button class="btn btn-outline-secondary mr-2 mt-1"
                 :class="c!==currentCategory ? 'btn-default': 'btn-success'"
                 v-for="(c, idx) in categories"
@@ -11,38 +18,13 @@
         ></button>
       </div>
       <div class="col-6 h500">
-        <div class="row">
-          <div class="col-12">
-             <autocomplete
-            :search="searchProduct"
-            placeholder="Наименование товара"
-            aria-label="Наименование товара"
-            :get-result-value="getProductSearchValue"
-            @submit="onProductSelect"
-
-        ></autocomplete>
-          </div>
-        </div>
         <button v-for="p in categoryProducts" v-text="p.sku"
                 class="btn btn-outline-secondary
               btn-sm mr-1 mt-1" :key="p.id" @click="addItem(p)"
         ></button>
       </div>
     </div>
-    <div class="row">
-      <div class="col-1 btn-group btn-group-toggle">
-        <label class="btn btn-secondary" :class="showOrder?'active': ''">
-          <input v-model="showOrder"
-                 type="radio" name="radios-btn-default"
-                 class="" :value="true"><span>Заказ</span></label>
-        <label class="btn btn-secondary" :class="showOrder?'': 'active'"  >
-          <input
-                 type="radio" name="radios-btn-default"
-                 class="" :value="false" v-model="showOrder"><span>Отчет</span>
-        </label>
-      </div>
-    </div>
-    <div class="row mt-5"  v-if="showOrder">
+    <div class="row mt-5" >
       <div class="form-group col-12">
         <autocomplete
             :search="searchClient"
@@ -50,36 +32,48 @@
             aria-label="Укажите название или УНП юридического лица"
             :get-result-value="getClientSearchValue"
             @submit="onClientSelect"
-
         ></autocomplete>
       </div>
     </div>
 
-    <div class="row" v-if="showOrder">
-      <div class="form-group">
-        <div class="form-check-inline">
-          <label class="form-check-label">
-            <input type="radio" v-model="order.paymentType"
-                   name="payment-type"
-                   class="form-check-input" value="N">Наличные</label>
-        </div>
-        <div class="form-check-inline">
-          <label class="form-check-label">
-            <input type="radio" v-model="order.paymentType"
-                   name="payment-type"
-                   class="form-check-input" value="B">Безналичный</label>
-        </div>
-        <div class="form-check-inline">
-          <label class="form-check-label">
-            <input type="radio" v-model="order.paymentType"
-                   name="payment-type"
-                   class="form-check-input" value="K">Карточка</label>
+    <div class="row">
+      <div class="col-12">
+        <div class="form-group">
+          <div class="form-check-inline">
+            <label class="form-check-label">
+              <input type="radio" v-model="order.paymentType"
+                     name="payment-type"
+                     class="form-check-input" value="N">Наличные</label>
+          </div>
+          <div class="form-check-inline">
+            <label class="form-check-label">
+              <input type="radio" v-model="order.paymentType"
+                     name="payment-type"
+                     class="form-check-input" value="B">Безналичный</label>
+          </div>
+          <div class="form-check-inline">
+            <label class="form-check-label">
+              <input type="radio" v-model="order.paymentType"
+                     name="payment-type"
+                     class="form-check-input" value="K">Карточка</label>
+          </div>
         </div>
       </div>
     </div>
-    <div class="row" v-if="showOrder">
+    <div class="row">
+          <div class="col-12">
+             <autocomplete
+            :search="searchProduct"
+            placeholder="Наименование товара"
+            aria-label="Наименование товара"
+            :get-result-value="getProductSearchValue"
+            @submit="onProductSelect"
+        ></autocomplete>
+          </div>
+        </div>
+    <div class="row" >
       <div class="col-12">
-        <table class="table table-condensed">
+        <table class="table table-sm">
           <thead>
           <tr>
             <th>№</th>
@@ -90,12 +84,11 @@
             <th>#</th>
           </tr>
           </thead>
-          <tbody v-if="order.items.length > 0">
+          <tbody v-if="order && order.items.length > 0">
           <tr v-for="(item, idx) in order.items" :key="idx">
             <td>{{ idx + 1 }}</td>
             <td>
               <div>{{ item.product.sku }}</div>
-              <!--
               <div class="form-check-inline">
                 <label  class="form-check-label">
                   <input type="radio" v-model="item.priceType.value"
@@ -115,7 +108,6 @@
                          :name="'priceType-'+idx"
                          class="form-check-input" value="D2">Скидка2 </label>
               </div>
-              -->
             </td>
             <td>
               <div class="form-group-sm">
@@ -138,7 +130,6 @@
                   {{ item.price2_d }}</span>
               <span v-if="item.priceType.value === 'D2'">
                   {{ item.price2_d2 }}</span>
-
             </td>
             <td>
               <button class="btn btn-sm btn-danger" @click="delItem(idx)">
@@ -152,7 +143,7 @@
             <td colspan="5">Добавьте товар/услугу</td>
           </tr>
           </tbody>
-          <thead v-if="order.items.length > 0">
+          <thead v-if="order && order.items.length > 0">
           <tr>
             <th colspan="3">Итого</th>
             <th colspan="2">{{ orderTotal }}</th>
@@ -162,27 +153,14 @@
       </div>
 
     </div>
-    <div class="row" v-if="showOrder">
+    <div class="row">
       <div class="col-12 text-right">
         <button class="btn btn-primary btn-lg" @click="saveOrder()">Сохранить</button>
       </div>
     </div>
-    <div class="row " v-if="!showOrder">
-      <div class="col-2 form-group">
-        <input type="date" class="form-control" v-model="dateFrom">
-      </div>
-      <div class="col-2 form-group">
-        <input type="date" class="form-control" v-model="dateTo">
-      </div>
-      <div class="col-2">
-        <button class="btn-sm btn btn-secondary" @click="getReport()">
-          Обновить отчет
-        </button>
-      </div>
-    </div>
-    <div class="row" v-if="!showOrder && report">
+    <div class="row" >
       <div class="col-12">
-        <table class="table table-condensed table-sm">
+        <table class="table table-sm table-sm">
           <thead>
           <tr>
             <th colspan="5"></th>
@@ -201,7 +179,7 @@
             <th>Сумма</th>
           </tr>
           </thead>
-          <tbody v-if="report.items.length > 0">
+          <tbody v-if="report && report.items.length > 0">
           <tr v-for="(item, idx) in report.items" :key="idx">
             <td>{{ idx+1 }}</td>
             <td>{{ formatDate(item.ts) }}</td>
@@ -215,7 +193,7 @@
             <td>{{ item.sub_total2 }}</td>
           </tr>
           </tbody>
-          <tbody v-if="report.items.length === 0">
+          <tbody v-if="report && report.items.length === 0">
           <tr>
             <td colspan="6">Нет продаж</td>
           </tr>
@@ -284,7 +262,7 @@ export default {
         items: []
       },
       priceTypes: priceTypes,
-      showOrder: true,
+      showSelect: false,
       dateFrom: moment().format('YYYY-MM-DD'),
       dateTo: moment().format('YYYY-MM-DD'),
       report: null,
@@ -298,6 +276,7 @@ export default {
   },
   mounted() {
     this.productsX = productX
+    this.getReport()
   },
   methods: {
     setCategory: function (category) {
@@ -351,6 +330,7 @@ export default {
           items: []
         };
         self.client = null
+        self.getReport()
         alert('Заказ сохранен')
       }).catch(function (error) {
         if (error.response) {
