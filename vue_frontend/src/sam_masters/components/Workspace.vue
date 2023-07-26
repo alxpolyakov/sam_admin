@@ -119,7 +119,7 @@
               <div class="form-group-sm">
                 <span v-if="item.priceType.value === 'S'">{{ item.price1 }}</span>
                 <span v-if="item.priceType.value === 'D'">
-                  {{ item.price1_d }}/{{ item.price2_d }}</span>
+                  {{ item.price1_d }}</span>
                 <span v-if="item.priceType.value === 'D2'">
                   {{ item.price1_d2 }}</span>
               </div>
@@ -146,7 +146,8 @@
           <thead v-if="order && order.items.length > 0">
           <tr>
             <th colspan="3">Итого</th>
-            <th colspan="2">{{ orderTotal }}</th>
+            <th colspan="2">{{ orderTotal[0] }}</th>
+            <th>{{ orderTotal[1] }}</th>
           </tr>
           </thead>
         </table>
