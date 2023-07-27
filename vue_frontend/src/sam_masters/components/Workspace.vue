@@ -169,7 +169,7 @@
             </td>
             <td class="btn-group-xs">
               <button class="btn btn-primary btn-sm"
-                      title="Заявка"
+                      title="Заявка" @click="makeRequest(item)"
               >
                 z
               </button>
