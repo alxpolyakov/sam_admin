@@ -91,4 +91,4 @@ db.sqlite3
 
 sample_html/
 .idea/
-webpack-stats.json
+vue_frontend/package-lock.json
