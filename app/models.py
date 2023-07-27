@@ -238,6 +238,7 @@ class Order(models.Model):
     price2 = models.DecimalField(decimal_places=2, max_digits=10, default=0)
     quantity = models.PositiveSmallIntegerField(default=1)
     worker_sub_total = models.DecimalField(decimal_places=2, max_digits=10, null=True)
+    # status = models.PositiveSmallIntegerField(default=0)
 
     class Meta:
         verbose_name = 'Заказ'
@@ -266,3 +267,14 @@ class ProductRequestItem(models.Model):
     request = models.ForeignKey(ProductRequest, on_delete=models.CASCADE, related_name='items')
     item = models.ForeignKey(Product, on_delete=models.CASCADE)
     qty = models.PositiveSmallIntegerField(default=0)
+
+
+class Waste(models.Model):
+    ts = models.DateTimeField(default=now)
+    order = models.ForeignKey(
+        Order, on_delete=models.SET_NULL, null=True,
+        related_name='waste'
+                              )
+    waste_qty = models.PositiveSmallIntegerField(default=0)
+    back_qty = models.PositiveSmallIntegerField(default=0)
+

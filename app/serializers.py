@@ -69,7 +69,18 @@ class OrderSerializer(serializers.ModelSerializer):
     type = serializers.SerializerMethodField('get_type')
     product = ProductSerializer()
     user = serializers.SerializerMethodField('get_user')
+    waste_qty = serializers.SerializerMethodField()
+    back_qty = serializers.SerializerMethodField()
 
+    def get_waste_qty(self, obj):
+        if hasattr(obj, 'waste_qty'):
+            return obj.waste_qty
+        return
+
+    def get_back_qty(self, obj):
+        if hasattr(obj, 'back_qty'):
+            return obj.back_qty
+        return
     def get_user(self, obj):
         return {'id': obj.user.id, 'username': obj.user.username}
 
@@ -83,7 +94,8 @@ class OrderSerializer(serializers.ModelSerializer):
         model = Order
         fields = ['id', 'price_type', 'price1', 'price2', 'name',
                   'quantity', 'total1', 'total2', 'type',
-                  'worker_sub_total', 'ts', 'product', 'user']
+                  'worker_sub_total', 'ts', 'product', 'user',
+                  'waste_qty', 'back_qty']
 
 
 class OrgClientSerializer(serializers.ModelSerializer):

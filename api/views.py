@@ -3,7 +3,7 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from app.serializers import ProductSerializer, ShopSerializer, OrgClientSerializer, OrderSerializer
 from app.models import Product, Order, ShopUserAssign, Shop, User, UserShops, City, OrgClient, \
-    ProductRequest, ProductRequestItem
+    ProductRequest, ProductRequestItem, Waste
 from django.utils.timezone import now
 from django.db.models import Sum, Q, F
 from django.db.models.expressions import RawSQL
@@ -32,7 +32,7 @@ class CategoryProductsListAPIView(ListAPIView):
         return qs
 
 
-class OrderCreateView(APIView):
+class OrderView(APIView):
     def post(self, request, *args, **kwargs):
         data = request.data
         shop_id = self.request.session.get('shop_id', None)
@@ -42,7 +42,7 @@ class OrderCreateView(APIView):
         total_1 = 0
         total_2 = 0
         items = {}
-        if data.get('quantity') <= 0:
+        if int(data.get('quantity')) <= 0:
             return Response({'errors': ['quantity']}, status=400)
         product = data.get('item', None)
         if product is None:
@@ -80,6 +80,22 @@ class OrderCreateView(APIView):
         )
         return Response({'order': order.id})
 
+    def delete(self, request, pk, *args, **kwargs):
+        order = Order.objects.get(user=request.user, id=pk)
+        order.delete()
+        return Response('Ok')
+
+    def put(self, request, pk, *args, **kwargs):
+        order = Order.objects.get(id=pk)
+        if request.data.get('waste', None) and int(request.data.get('waste', '0')):
+            Waste.objects.create(order=order, ts=now(),
+                                 waste_qty=int(request.data.get('waste', '0')))
+            return Response('Ok')
+        if request.data.get('back', None) and int(request.data.get('back', '0')):
+            Waste.objects.create(order=order, ts=now(),
+                                 back_qty=int(request.data.get('back', '0')))
+            return Response('Ok')
+
 
 class ReportView(APIView):
     def get(self, request, *args, **kwargs):
@@ -88,7 +104,11 @@ class ReportView(APIView):
         qs = Order.objects.filter(
             ts__date__gte=date_from, ts__date__lte=date_to,
             user=request.user, shop_id=request.session.get('shop_id')
-                                      ).select_related('product', 'product__group', 'user')
+                                      ).select_related(
+            'product', 'product__group', 'user').annotate(
+            waste_qty=Sum('waste__waste_qty'),
+            back_qty=Sum('waste__back_qty')
+        )
         ser = OrderSerializer(qs, many=True)
         res = {
             'orders': ser.data,

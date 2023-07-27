@@ -125,7 +125,11 @@
           </tr>
           <tr>
             <th>№</th>
-            <th>Дата</th>
+            <th></th>
+            <th></th>
+            <th></th>
+            <th></th>
+            <th>Время</th>
             <th>Группа</th>
             <th>Наименование</th>
             <th>Кол</th>
@@ -140,9 +144,43 @@
           <tbody v-if="report && report.orders.length > 0">
           <tr v-for="(item, idx) in report.orders" :key="idx">
             <td>{{ idx+1 }}</td>
-            <td>{{ formatDate(item.ts) }}</td>
+            <td class="btn-group-xs">
+              <button class="btn btn-xs btn-danger" title="Удалить запись"
+                      @click="deleteOrder(item)">
+                <i class="fa-solid fa-trash"></i>
+              </button>
+
+            </td>
+            <td class="btn-group-xs">
+              <button class="btn btn-secondary btn-xs"
+                      title="Пометить как брак"
+                      @click="makeWaste(item)"
+              >
+                <i class="fa fa-arrows-rotate"></i>
+              </button>
+            </td>
+            <td class="btn-group-xs">
+              <button class="btn btn-secondary btn-xs"
+                      title="Пометить как возврат"
+                      @click="moneyBack(item)"
+              >
+                <i class="fa fa-backward"></i>
+              </button>
+            </td>
+            <td class="btn-group-xs">
+              <button class="btn btn-primary btn-sm"
+                      title="Заявка"
+              >
+                Z
+              </button>
+            </td>
+            <td :title="formatDate(item.ts)">{{ formatDate(item.ts).split(' ')[1] }}</td>
             <td>{{ item.product.group_name }}</td>
-            <td>{{ item.name }}</td>
+            <td>
+              {{ item.name }}
+              <div v-if="item.waste_qty > 0" class="text-danger">Брак: {{item.waste_qty}}шт</div>
+              <div v-if="item.back_qty > 0" class="text-danger">Возврат: {{item.back_qty}}шт</div>
+            </td>
             <td>{{ item.quantity }}</td>
             <td>{{ item.product.price1 }}</td>
             <td>{{ item.total1 }}</td>
@@ -266,10 +304,38 @@ export default {
     removeItem: (idx) => {
       this.order.items.splice(idx, 1);
     },
+    deleteOrder: function(item){
+      let self = this
+      if(confirm('Удалить запись?')) {
+        axios.delete(`/api/order/${item.id}/`).then(function () {
+          self.getReport()
+        }).catch(function (err) {
+          console.log(err)
+        })
+      }
+    },
+    moneyBack(item){
+      let self = this
+      let qty = prompt('Введите количество для возврата:')
+      if(qty <= item.quantity) {
+        // alert('Позиция помечна как брак, не забудьте сдать бракованную заготовку.')
+        axios.put(`/api/order/${item.id}/`, {back: qty}).then(function () {
+          alert('Возврат проведен, не забудьте сдать заготовку.')
+          self.getReport()
+        })
+      }
+    },
+    makeWaste(item) {
+      let self = this
+      let qty = prompt('Введите количество для брака:')
+      axios.put(`/api/order/${item.id}/`, {waste: qty}).then(function () {
+          alert('Брак проведен, не забудьте сдать заготовку.')
+          self.getReport()
+        })
+    },
     saveOrder: function () {
-
       let self = this;
-      axios.post('/api/orders/save/', self.order).then(function (resp) {
+      axios.post('/api/order/', self.order).then(function (resp) {
         console.log(resp)
         self.order = {
           paymentType: 'N',
@@ -399,5 +465,15 @@ export default {
 }
 .gray {
   color: #888
+}
+.btn-group-xs > .btn-xs {
+  padding: .25rem .25rem;
+  font-size: .875rem;
+  line-height: .5;
+  border-radius: .2rem;
+}
+td.btn-group-xs {
+  padding-left: 0;
+  padding-right: 0;
 }
 </style>
