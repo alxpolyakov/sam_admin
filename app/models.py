@@ -174,10 +174,14 @@ class Product(models.Model):
         return self.sku
 
 
+STANDARD_PRICE = 'S'
+DISCOUNT_PRICE = 'D'
+DISCOUNT2_PRICE = 'D2'
+
 PRICE_TYPE_CHOICES = (
-    ('S', 'Стандарт',),
-    ('D', 'Скидка',),
-    ('D2', 'Скидка2'),
+    (STANDARD_PRICE, 'Стандарт',),
+    (DISCOUNT_PRICE, 'Скидка',),
+    (DISCOUNT2_PRICE, 'Скидка2'),
 )
 
 
@@ -220,7 +224,6 @@ PAYMENT_TYPE_CHOICES = (
 )
 
 
-
 class Order(models.Model):
     client = models.ForeignKey(OrgClient, null=True, on_delete=models.SET_NULL)
     payment_type = models.CharField(max_length=1, choices=PAYMENT_TYPE_CHOICES)
@@ -229,22 +232,16 @@ class Order(models.Model):
     total2 = models.DecimalField(decimal_places=2, max_digits=10, default=0)
     shop = models.ForeignKey(Shop, on_delete=models.SET_NULL, null=True)
     user = models.ForeignKey(User, on_delete=models.SET_NULL, null=True)
+    product = models.ForeignKey(Product, on_delete=models.CASCADE, null=True)
+    price_type = models.CharField(max_length=2, choices=PRICE_TYPE_CHOICES, default=STANDARD_PRICE)
+    price1 = models.DecimalField(decimal_places=2, max_digits=10, null=True)
+    price2 = models.DecimalField(decimal_places=2, max_digits=10, default=0)
+    quantity = models.PositiveSmallIntegerField(default=1)
+    worker_sub_total = models.DecimalField(decimal_places=2, max_digits=10, null=True)
 
     class Meta:
         verbose_name = 'Заказ'
         verbose_name_plural = 'Заказы'
-
-
-class OrderItem(models.Model):
-    order = models.ForeignKey(Order, on_delete=models.CASCADE)
-    product = models.ForeignKey(Product, on_delete=models.CASCADE)
-    price_type = models.CharField(max_length=2, choices=PRICE_TYPE_CHOICES)
-    price1 = models.DecimalField(decimal_places=2, max_digits=10)
-    price2 = models.DecimalField(decimal_places=2, max_digits=10, default=0)
-    quantity = models.PositiveSmallIntegerField()
-    sub_total1 = models.DecimalField(decimal_places=2, max_digits=10, default=0)
-    sub_total2 = models.DecimalField(decimal_places=2, max_digits=10, default=0)
-    worker_sub_total = models.DecimalField(decimal_places=2, max_digits=10, null=True)
 
 
 class ShopUserAssign(models.Model):

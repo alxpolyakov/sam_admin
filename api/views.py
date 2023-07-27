@@ -1,8 +1,8 @@
 from rest_framework.generics import ListAPIView
 from rest_framework.views import APIView
 from rest_framework.response import Response
-from app.serializers import ProductSerializer, OrderItemSerializer, ShopSerializer, OrgClientSerializer
-from app.models import Product, Order, OrderItem, ShopUserAssign, Shop, User, UserShops, City, OrgClient, \
+from app.serializers import ProductSerializer, ShopSerializer, OrgClientSerializer, OrderSerializer
+from app.models import Product, Order, ShopUserAssign, Shop, User, UserShops, City, OrgClient, \
     ProductRequest, ProductRequestItem
 from django.utils.timezone import now
 from django.db.models import Sum, Q, F
@@ -35,92 +35,84 @@ class CategoryProductsListAPIView(ListAPIView):
 class OrderCreateView(APIView):
     def post(self, request, *args, **kwargs):
         data = request.data
-        order = data['order']
-        if order.get('payment_type', None) is None:
+        shop_id = self.request.session.get('shop_id', None)
+        if data.get('paymentType', None) is None:
             return Response({'errors': ['payment_type']}, status=400)
         items_ok = False
         total_1 = 0
         total_2 = 0
         items = {}
-        for x in order['items']:
-            if int(x['qty']) > 0:
-                items_ok = True
-            product_id = x['product']
-            product = Product.objects.get(id=product_id)
-            price_type = x['priceType']
-            if price_type == 'S':
-                price1 = product.price1
-                price2 = product.price2
-            elif price_type == 'D':
-                price1 = product.price1_d
-                price2 = product.price2_d
-            elif price_type == 'D2':
-                price1 = product.price1_d2
-                price2 = product.price2_d2
-            x['price1'] = price1
-            x['price2'] = price2
-            # price = Decimal(product.prices[price_type])
-            total_1 += int(x['qty']) * price1
-            total_2 += int(x['qty']) * price2
-            x['product'] = product
-            x['sub_total1'] = int(x['qty']) * price1
-            x['sub_total2'] = int(x['qty']) * price2
-
-        if not items_ok:
-            return Response({'errors': ['items']}, status=400)
-
-        _order = Order.objects.create(
-            user=request.user, shop_id=request.session.get('shop_id'),
-            total1=total_1, total2=total_2,
-            payment_type=order.get('payment_type', None),
-            ts=now()
+        if data.get('quantity') <= 0:
+            return Response({'errors': ['quantity']}, status=400)
+        product = data.get('item', None)
+        if product is None:
+            return Response({'errors': ['product']}, status=400)
+        pid = product['id']
+        try:
+            product = Product.objects.get(id=pid)
+        except Product.DoesNotExist:
+            return Response({'errors': ['product']}, status=400)
+        price_type = data['priceType']
+        if price_type == 'S':
+            price1 = product.price1
+            price2 = product.price2
+        elif price_type == 'D':
+            price1 = product.price1_d
+            price2 = product.price2_d
+        elif price_type == 'D2':
+            price1 = product.price1_d2
+            price2 = product.price2_d2
+        total_1 += int(data['quantity']) * price1
+        total_2 += int(data['quantity']) * price2
+        worker_total = (total_1 + total_2) * product.worker_percent / 100
+        client = data.get('client', None)
+        if client is not None:
+            try:
+                client = OrgClient.objects.get(id=client['id'])
+            except OrgClient.DoesNotExist:
+                return Response({'errors': ['client']}, status=400)
+        order = Order.objects.create(
+            client=client, product=product, price_type=price_type,
+            worker_sub_total=worker_total, total1=total_1,
+            total2=total_2, ts=now(), user=self.request.user,
+            shop_id=shop_id, quantity=data['quantity'],
+            payment_type=data.get('paymentType', None)
         )
-        for x in order['items']:
-            sub_total1 = x['sub_total1']
-            sub_total2 = x['sub_total2']
-
-            OrderItem.objects.create(
-                product=x['product'], order=_order, price_type=x['priceType'],
-                price1=x['price1'], quantity=int(x['qty']),
-                price2=x['price2'],
-                sub_total1=sub_total1, sub_total2=sub_total2,
-                worker_sub_total=(sub_total1 + sub_total2)*product.worker_percent/100
-            )
-        return Response({'order': _order.id})
+        return Response({'order': order.id})
 
 
 class ReportView(APIView):
     def get(self, request, *args, **kwargs):
         date_from = request.GET.get('dateFrom', now().date())
         date_to = request.GET.get('dateTo', now().date())
-        qs = OrderItem.objects.filter(
-            order__ts__date__gte=date_from, order__ts__date__lte=date_to,
-            order__user=request.user, order__shop_id=request.session.get('shop_id')
-                                      ).select_related('order', 'product')
-        ser = OrderItemSerializer(qs, many=True)
+        qs = Order.objects.filter(
+            ts__date__gte=date_from, ts__date__lte=date_to,
+            user=request.user, shop_id=request.session.get('shop_id')
+                                      ).select_related('product', 'product__group', 'user')
+        ser = OrderSerializer(qs, many=True)
         res = {
-            'items': ser.data,
-            'workerTotal': 0,
-            'cacheTotal': 0,
-            'cardTotal': 0,
-            'bankTotal': 0,
-            'total1': 0,
-            'total2': 0,
-            'serviceTotal': 0,
-            'goodsTotal': 0
+            'orders': ser.data,
+            'workerTotal': Decimal(0),
+            'cacheTotal': Decimal(0),
+            'cardTotal': Decimal(0),
+            'bankTotal': Decimal(0),
+            'total1': Decimal(0),
+            'total2': Decimal(0),
+            'serviceTotal': Decimal(0),
+            'goodsTotal': Decimal(0)
                }
         print(qs)
         for item in qs:
-            res['total1'] += item.sub_total1
-            res['total2'] += item.sub_total2
-            res['goodsTotal'] += item.sub_total1
-            res['serviceTotal'] += item.sub_total2
-            if item.order.payment_type == 'N':
-                res['cacheTotal'] += item.sub_total1 + item.sub_total2
-            elif item.order.payment_type == 'B':
-                res['bankTotal'] += item.sub_total1 + item.sub_total2
-            elif item.order.payment_type == 'K':
-                res['cardTotal'] += item.sub_total1 + item.sub_total2
+            res['total1'] += Decimal(item.total1)
+            res['total2'] += item.total2
+            res['goodsTotal'] += item.total1
+            res['serviceTotal'] += item.total2
+            if item.payment_type == 'N':
+                res['cacheTotal'] += Decimal(item.total1 + item.total2)
+            elif item.payment_type == 'B':
+                res['bankTotal'] += item.total1 + item.total2
+            elif item.payment_type == 'K':
+                res['cardTotal'] += item.total1 + item.total2
         return Response(res)
 
 
@@ -276,9 +268,20 @@ class ProductSearchView(ListAPIView):
         q = self.request.GET.get('q', '')
         if len(q) < 3:
             return []
-        qs = Product.objects.filter(sku__icontains=q).order_by('sku')
+        qs = Product.objects.filter(sku__icontains=q, is_active=True).order_by('sku')
         if self.request.GET.get('type', None) in ['G', 'S']:
             qs = qs.filter(type=self.request.GET.get('type', None))
+        if 'stock' in self.request.GET:
+            shop_id = self.request.session.get('shop_id')
+            qs = qs.annotate(in_stock=RawSQL(
+                'SELECT st.in_stock FROM app_shopstock AS st '
+                'WHERE st.product_id=app_product.id AND st.shop_id=%s',
+                (shop_id,)
+            ),
+                group_name=F('group__name'),
+                shop_id=RawSQL('SELECT %s AS shop_id', (shop_id,)))
+            if 'checkStock' in self.request.GET:
+                qs = qs.filter(in_stock__gt=0)
         return qs
 
 

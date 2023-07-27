@@ -1,6 +1,6 @@
 from rest_framework import serializers
-from .models import KeyType, Product, ProductPrice, Shop, ShopStock, OrderItem, OrgClient, \
-    ProductRequest, ProductRequestItem
+from .models import KeyType, Product, Shop, ShopStock, OrgClient, \
+    ProductRequest, ProductRequestItem, Order
 from django.db.models import Count, Q, F, Sum
 
 
@@ -63,24 +63,27 @@ class ShopSerializer(serializers.ModelSerializer):
         fields = ['id', 'name', 'phone', 'time_on', 'time_off', 'city_id']
 
 
-class OrderItemSerializer(serializers.ModelSerializer):
+class OrderSerializer(serializers.ModelSerializer):
     name = serializers.SerializerMethodField('get_name')
-    ts = serializers.SerializerMethodField('get_ts')
+    # ts = serializers.SerializerMethodField('get_ts')
     type = serializers.SerializerMethodField('get_type')
+    product = ProductSerializer()
+    user = serializers.SerializerMethodField('get_user')
+
+    def get_user(self, obj):
+        return {'id': obj.user.id, 'username': obj.user.username}
 
     def get_name(self, obj):
         return obj.product.sku
-    def get_ts(self, obj):
-        return obj.order.ts
 
     def get_type(self, obj):
         return obj.product.type
 
     class Meta:
-        model = OrderItem
-        fields = ['id', 'order_id', 'price_type', 'price1', 'price2',                  'name',
-                  'quantity', 'sub_total1', 'sub_total2', 'type',
-                  'worker_sub_total', 'ts']
+        model = Order
+        fields = ['id', 'price_type', 'price1', 'price2', 'name',
+                  'quantity', 'total1', 'total2', 'type',
+                  'worker_sub_total', 'ts', 'product', 'user']
 
 
 class OrgClientSerializer(serializers.ModelSerializer):

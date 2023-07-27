@@ -61,107 +61,62 @@
       </div>
     </div>
     <div class="row">
-          <div class="col-12">
-             <autocomplete
-            :search="searchProduct"
-            placeholder="Наименование товара"
-            aria-label="Наименование товара"
-            :get-result-value="getProductSearchValue"
-            @submit="onProductSelect"
-        ></autocomplete>
-          </div>
-        </div>
-    <div class="row" >
-      <div class="col-12">
-        <table class="table table-sm">
-          <thead>
-          <tr>
-            <th>№</th>
-            <th>Артикул</th>
-            <th>Кол</th>
-            <th>Касса 1</th>
-            <th>Касса 2</th>
-            <th>#</th>
-          </tr>
-          </thead>
-          <tbody v-if="order && order.items.length > 0">
-          <tr v-for="(item, idx) in order.items" :key="idx">
-            <td>{{ idx + 1 }}</td>
-            <td>
-              <div>{{ item.product.sku }}</div>
-              <div class="form-check-inline">
+      <div class="col-9">
+        <label class="control-label">Введите артикул заготовки</label>
+        <vue-bootstrap-autocomplete
+            class="mb-4"
+            v-model="productsQuery"
+            :ieCloseFix="false"
+            :data="searchedProducts"
+            :serializer="(item) => item.sku"
+            @hit="onProductSelect($event)"
+            placeholder="Введите артикул заготовки"
+            @input="searchProduct">
+          <template slot="suggestion" slot-scope="{ data, htmlText }">
+            <div>
+              <span class="ml-4" v-html="htmlText"></span>
+              <small class="ml-4 gray" v-text="data.group_name"></small>
+            </div>
+          </template>
+        </vue-bootstrap-autocomplete>
+        <div class="form-check-inline">
                 <label  class="form-check-label">
-                  <input type="radio" v-model="item.priceType.value"
-                         :name="'priceType-'+idx"
+                  <input type="radio" v-model="order.priceType"
+                         :name="'priceType'"
                          class="form-check-input"
-                         value="S">Стандарт</label>
+                         value="S">
+                  Стандарт <span v-if="selectedProduct">{{selectedProduct.price1}}/{{selectedProduct.price2}}</span>
+                </label>
               </div>
               <div class="form-check-inline">
                 <label class="form-check-label">
-                  <input type="radio"  v-model="item.priceType.value"
-                         :name="'priceType-'+idx"
-                         class="form-check-input" value="D">Скидка</label>
+                  <input type="radio"  v-model="order.priceType"
+                         :name="'priceType'"
+                         class="form-check-input" value="D">
+                  Скидка <span v-if="selectedProduct">{{selectedProduct.price1_d}}/{{selectedProduct.price2_d}}</span>
+                </label>
               </div>
               <div class="form-check-inline">
                 <label class="form-check-label">
-                  <input type="radio"  v-model="item.priceType.value"
-                         :name="'priceType-'+idx"
-                         class="form-check-input" value="D2">Скидка2 </label>
+                  <input type="radio"  v-model="order.priceType"
+                         :name="'priceType'"
+                         class="form-check-input" value="D2">
+                  Скидка2 <span v-if="selectedProduct">{{selectedProduct.price1_d2}}/{{selectedProduct.price2_d2}}</span>
+                </label>
               </div>
-            </td>
-            <td>
-              <div class="form-group-sm">
-                <input v-model="item.qty" type="number" class="form-control">
-              </div>
-            </td>
-            <td>
-
-              <div class="form-group-sm">
-                <span v-if="item.priceType.value === 'S'">{{ item.price1 }}</span>
-                <span v-if="item.priceType.value === 'D'">
-                  {{ item.price1_d }}</span>
-                <span v-if="item.priceType.value === 'D2'">
-                  {{ item.price1_d2 }}</span>
-              </div>
-            </td>
-            <td>
-              <span v-if="item.priceType.value === 'S'">{{ item.price2 }}</span>
-              <span v-if="item.priceType.value === 'D'">
-                  {{ item.price2_d }}</span>
-              <span v-if="item.priceType.value === 'D2'">
-                  {{ item.price2_d2 }}</span>
-            </td>
-            <td>
-              <button class="btn btn-sm btn-danger" @click="delItem(idx)">
-                <i class="fa fa-trash"></i>
-              </button>
-            </td>
-          </tr>
-          </tbody>
-          <tbody v-else>
-          <tr>
-            <td colspan="5">Добавьте товар/услугу</td>
-          </tr>
-          </tbody>
-          <thead v-if="order && order.items.length > 0">
-          <tr>
-            <th colspan="3">Итого</th>
-            <th colspan="2">{{ orderTotal[0] }}</th>
-            <th>{{ orderTotal[1] }}</th>
-          </tr>
-          </thead>
-        </table>
       </div>
-
-    </div>
-    <div class="row">
-      <div class="col-12 text-right">
-        <button class="btn btn-primary btn-lg" @click="saveOrder()">Сохранить</button>
+      <div class="col-1">
+        <label for="currentQty">Кол-во</label>
+        <input type="number" min="1" step="1" v-model="order.quantity" class="form-control">
+      </div>
+      <div class="col-2">
+        <label class="d-block">&nbsp;</label>
+        <button class="btn btn-primary" @click="saveOrder()">Добавить</button>
       </div>
     </div>
-    <div class="row" >
+    <div class="row mt-3" >
       <div class="col-12">
-        <table class="table table-sm table-sm">
+        <table class="table table-sm table-sm small">
           <thead>
           <tr>
             <th colspan="5"></th>
@@ -171,52 +126,56 @@
           <tr>
             <th>№</th>
             <th>Дата</th>
+            <th>Группа</th>
             <th>Наименование</th>
-            <th>Тип</th>
             <th>Кол</th>
-            <th>Цена 1</th>
+            <th>Цена&nbsp;1</th>
             <th>Сумма</th>
-            <th>Цена 2</th>
+            <th>Цена&nbsp;2</th>
             <th>Сумма</th>
+            <th>З/п</th>
+            <th>Мастер</th>
           </tr>
           </thead>
-          <tbody v-if="report && report.items.length > 0">
-          <tr v-for="(item, idx) in report.items" :key="idx">
+          <tbody v-if="report && report.orders.length > 0">
+          <tr v-for="(item, idx) in report.orders" :key="idx">
             <td>{{ idx+1 }}</td>
             <td>{{ formatDate(item.ts) }}</td>
+            <td>{{ item.product.group_name }}</td>
             <td>{{ item.name }}</td>
-            <td><span v-if="item.type==='G'">Товар</span>
-              <span v-else>Услуга</span></td>
             <td>{{ item.quantity }}</td>
-            <td>{{ item.price1 }}</td>
-            <td>{{ item.sub_total1 }}</td>
-            <td>{{ item.price2 }}</td>
-            <td>{{ item.sub_total2 }}</td>
+            <td>{{ item.product.price1 }}</td>
+            <td>{{ item.total1 }}</td>
+            <td>{{ item.product.price2 }}</td>
+            <td>{{ item.total2 }}</td>
+            <td>{{item.worker_sub_total}}</td>
+            <td>{{item.user.username}}</td>
           </tr>
           </tbody>
-          <tbody v-if="report && report.items.length === 0">
+          <tbody v-if="report && report.orders.length === 0">
           <tr>
             <td colspan="6">Нет продаж</td>
           </tr>
           </tbody>
-          <tfoot>
+          <tfoot  v-if="report">
           <tr>
             <td colspan="6">Итого</td>
-            <td>{{ report.total1 }}</td>
+            <td>{{ report.total1.toFixed(2) }}</td>
             <td>&nbsp;</td>
-            <td>{{ report.total2 }}</td>
+            <td colspan="3">{{ report.total2.toFixed(2) }}</td>
+
           </tr>
           <tr>
             <td colspan="6">Итого нал</td>
-            <td>{{ report.cacheTotal }}</td>
+            <td colspan="6">{{ report.cacheTotal.toFixed(2) }}</td>
           </tr>
           <tr>
             <td colspan="6">Итого карта</td>
-            <td>{{ report.cardTotal }}</td>
+            <td colspan="6">{{ report.cardTotal.toFixed(2) }}</td>
           </tr>
           <tr>
             <td colspan="6">Итого безнал</td>
-            <td>{{ report.bankTotal }}</td>
+            <td colspan="6">{{ report.bankTotal.toFixed(2) }}</td>
           </tr>
           </tfoot>
         </table>
@@ -236,6 +195,8 @@ axios.defaults.xsrfCookieName = 'csrftoken';
 const moment = require('moment');
 import Autocomplete from '@trevoreyre/autocomplete-vue'
 import '@trevoreyre/autocomplete-vue/dist/style.css'
+import VueBootstrapAutocomplete from '@vue-bootstrap-components/vue-bootstrap-autocomplete';
+import {debounce} from 'lodash';
 
 const priceTypes = [
   {value: 'S', label: 'Стандарт'},
@@ -247,11 +208,9 @@ const priceTypes = [
 // })
 export default {
   name: 'Workspace',
-  components: {Autocomplete},
+  components: {VueBootstrapAutocomplete, Autocomplete},
   data() {
     return {
-      client: null,
-
       staticRoot: '',
       categories: categories,
       currentCategory: null,
@@ -259,9 +218,12 @@ export default {
       productX: {},
       order: {
         paymentType: 'N',
+        priceType: priceTypes[0].value,
         client: null,
-        items: []
+        item: null,
+        quantity: 1
       },
+      orders: {},
       priceTypes: priceTypes,
       showSelect: false,
       dateFrom: moment().format('YYYY-MM-DD'),
@@ -272,7 +234,10 @@ export default {
         {text: 'Заказ', value: true},
         {text: 'Отчет', value: false}
       ],
-      searchedProducts:[]
+      searchedProducts:[],
+      productsQuery: null,
+      selectedProduct: null,
+      currentQty: 1
     }
   },
   mounted() {
@@ -296,42 +261,24 @@ export default {
     addItem: function (item) {
       console.log(this.order)
       console.log(item)
-      let default_type = this.priceTypes[0];
-      let price1 = item.price1
-      let price2 = item.price2
-      this.order.items.push({
-        product: item, qty: 1, priceType: JSON.parse(JSON.stringify(default_type)),
-        price1: price1, price2: price2, price1_d: item.price1_d, price1_d2: item.price1_d2,
-        price2_d: item.price2_d, price2_d2: item.price2_d2
-      })
+
     },
     removeItem: (idx) => {
       this.order.items.splice(idx, 1);
     },
     saveOrder: function () {
-      let postData = {
-        client: this.client,
-        order: {
-          payment_type: this.order.paymentType,
-          items: []
-        }
-      }
-      for (let c = 0; c < this.order.items.length; c++) {
-        postData.order.items.push({
-          product: this.order.items[c].product.id,
-          qty: this.order.items[c].qty,
-          priceType: this.order.items[c].priceType.value
-        })
-      }
+
       let self = this;
-      axios.post('/api/orders/save/', postData).then(function (resp) {
+      axios.post('/api/orders/save/', self.order).then(function (resp) {
         console.log(resp)
         self.order = {
           paymentType: 'N',
           client: null,
-          items: []
+          item: null,
+          priceType: 'S'
         };
         self.client = null
+        self.productsQuery = null
         self.getReport()
         alert('Заказ сохранен')
       }).catch(function (error) {
@@ -365,7 +312,7 @@ export default {
         this.client = null
         this.order.client = null
       }
-      const url = `/api/org-client-search/?q=${encodeURI(input)}`
+      const url = `/api/org-client-search/?q=${encodeURI(input)}&stock=&checkStock=`
       return new Promise((resolve) => {
         if (input.length < 3) {
           return resolve([])
@@ -378,40 +325,45 @@ export default {
       })
     },
     onClientSelect(result) {
-      this.client = result
+      this.order.client = result
     },
     delItem(idx){
       console.log(idx)
       this.order.items.splice(idx, 1);
     },
     onProductSelect(item){
-      this.addItem(item)
+      console.log(arguments)
+
+      // let default_type = this.priceTypes[0];
+      // let price1 = item.price1
+      // let price2 = item.price2
+      // this.order.item = {
+      //   product: item, qty: 1, priceType: JSON.parse(JSON.stringify(default_type)),
+      //   price1: price1, price2: price2, price1_d: item.price1_d, price1_d2: item.price1_d2,
+      //   price2_d: item.price2_d, price2_d2: item.price2_d2
+      // }
+      this.selectedProduct = item
+      this.order.item = item
     },
-    getProductSearchValue(result){
-      return result.sku
-    },
-    searchProduct(input){
+    searchProduct: debounce(function(){
       let self = this
-      if(!input){
+      if(!self.productsQuery){
         self.searchedProducts = []
       }
-      const url = `/api/product-search/?q=${encodeURI(input)}`
-      return new Promise((resolve)=> {
-        if(input.length<3){
-          return resolve([])
-        }
-        axios.get(url).then(function (res) {
-          return resolve(res.data)
-
-        }).catch(function (err) {
-          console.log(err)
-        })
+      const url = `/api/product-search/?q=${encodeURI(self.productsQuery)}`
+      axios.get(url).then(function (resp) {
+        self.searchedProducts = resp.data
+      }).catch(function (err){
+        console.log(err);
       })
 
-    }
+    }, 0)
   },
   computed: {
     orderTotal: function () {
+      if(!this.order) {
+        return [0, 0]
+      }
       let total1 = 0;
       let total2 = 0;
       let price1 = 0;
@@ -445,5 +397,7 @@ export default {
   height: 500px;
   overflow-y: scroll;
 }
-
+.gray {
+  color: #888
+}
 </style>

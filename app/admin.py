@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import User, Firm, Position, Shop, KeyType, Product, ProductPrice, Order, OrderItem, OrgClient
+from .models import User, Firm, Position, Shop, KeyType, Product, ProductPrice, Order, OrgClient
 from .models import PRICE_TYPE_CHOICES, City
 from django.contrib.auth.admin import UserAdmin
 from django import forms
@@ -122,16 +122,10 @@ class ProductAdmin(admin.ModelAdmin):
         return res
 
 
-class OrderItemInline(admin.TabularInline):
-    model = OrderItem
-    exclude = ['db_price']
-
-
 @admin.register(Order)
 class OrderAdmin(admin.ModelAdmin):
     list_display = ['shop', 'user', 'total1', 'total2', 'ts', 'id']
     list_filter = ['shop', 'user']
-    inlines = [OrderItemInline]
 
 
 @admin.register(OrgClient)
