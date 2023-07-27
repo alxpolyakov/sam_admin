@@ -171,7 +171,7 @@
               <button class="btn btn-primary btn-sm"
                       title="Заявка"
               >
-                Z
+                z
               </button>
             </td>
             <td :title="formatDate(item.ts)">{{ formatDate(item.ts).split(' ')[1] }}</td>
@@ -330,6 +330,14 @@ export default {
       let qty = prompt('Введите количество для брака:')
       axios.put(`/api/order/${item.id}/`, {waste: qty}).then(function () {
           alert('Брак проведен, не забудьте сдать заготовку.')
+          self.getReport()
+        })
+    },
+    makeRequest(item){
+      let self = this
+      let qty = prompt('Введите количество для заявки:')
+      axios.put(`/api/order/${item.id}/`, {request: qty}).then(function () {
+          alert('Заявка принята.')
           self.getReport()
         })
     },

@@ -95,7 +95,11 @@ class OrderView(APIView):
             Waste.objects.create(order=order, ts=now(),
                                  back_qty=int(request.data.get('back', '0')))
             return Response('Ok')
-
+        if request.data.get('request', None) and int(request.data.get('request', '0')):
+            _req = ProductRequest.objects.create(ts=now(), shop=order.shop)
+            ProductRequestItem.objects.create(request=_req, item=order.product,
+                                              qty=int(request.data.get('request', '0')))
+            return Response('Ok')
 
 class ReportView(APIView):
     def get(self, request, *args, **kwargs):
