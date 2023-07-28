@@ -24,7 +24,7 @@
         ></button>
       </div>
     </div>
-    <div class="row mt-5" >
+    <div class="row mt-5" v-if="order.paymentType === 'B'">
       <div class="form-group col-12">
         <autocomplete
             :search="searchClient"
@@ -79,31 +79,37 @@
             </div>
           </template>
         </vue-bootstrap-autocomplete>
-        <div class="form-check-inline">
-                <label  class="form-check-label">
-                  <input type="radio" v-model="order.priceType"
-                         :name="'priceType'"
-                         class="form-check-input"
-                         value="S">
-                  Стандарт <span v-if="selectedProduct">{{selectedProduct.price1}}/{{selectedProduct.price2}}</span>
-                </label>
-              </div>
-              <div class="form-check-inline">
-                <label class="form-check-label">
-                  <input type="radio"  v-model="order.priceType"
-                         :name="'priceType'"
-                         class="form-check-input" value="D">
-                  Скидка <span v-if="selectedProduct">{{selectedProduct.price1_d}}/{{selectedProduct.price2_d}}</span>
-                </label>
-              </div>
-              <div class="form-check-inline">
-                <label class="form-check-label">
-                  <input type="radio"  v-model="order.priceType"
-                         :name="'priceType'"
-                         class="form-check-input" value="D2">
-                  Скидка2 <span v-if="selectedProduct">{{selectedProduct.price1_d2}}/{{selectedProduct.price2_d2}}</span>
-                </label>
-              </div>
+        <div class="row mt--5">
+          <div class="col-12">
+            <div class="form-check-inline">
+              <label class="form-check-label">
+                <input type="radio" v-model="order.priceType"
+                       :name="'priceType'"
+                       class="form-check-input"
+                       value="S">
+                Стандарт <span v-if="selectedProduct">{{ selectedProduct.price1 }}/{{ selectedProduct.price2 }}</span>
+              </label>
+            </div>
+            <div class="form-check-inline">
+              <label class="form-check-label">
+                <input type="radio" v-model="order.priceType"
+                       :name="'priceType'"
+                       class="form-check-input" value="D">
+                Скидка <span v-if="selectedProduct">{{ selectedProduct.price1_d }}/{{ selectedProduct.price2_d }}</span>
+              </label>
+            </div>
+            <div class="form-check-inline">
+              <label class="form-check-label">
+                <input type="radio" v-model="order.priceType"
+                       :name="'priceType'"
+                       class="form-check-input" value="D2">
+                Скидка2 <span
+                  v-if="selectedProduct">{{ selectedProduct.price1_d2 }}/{{ selectedProduct.price2_d2 }}</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
       </div>
       <div class="col-1">
         <label for="currentQty">Кол-во</label>
@@ -488,5 +494,8 @@ td.btn-group-xs {
 .btn-z {
   padding-top: 0.05rem;
   padding-bottom: 0.05rem;
+}
+.mt--5 {
+  margin-top: -1.25rem;
 }
 </style>
