@@ -119,9 +119,10 @@
         <table class="table table-sm table-sm small">
           <thead>
           <tr>
-            <th colspan="5"></th>
+            <th colspan="8"></th>
             <th colspan="2" class="text-center">Касса 1</th>
             <th colspan="2"  class="text-center">Касса 2</th>
+            <th colspan="3"></th>
           </tr>
           <tr>
             <th>№</th>
@@ -160,7 +161,7 @@
               </button>
             </td>
             <td class="btn-group-xs">
-              <button class="btn btn-secondary btn-xs"
+              <button class="btn btn-dark btn-xs"
                       title="Пометить как возврат"
                       @click="moneyBack(item)"
               >
@@ -168,7 +169,7 @@
               </button>
             </td>
             <td class="btn-group-xs">
-              <button class="btn btn-primary btn-sm"
+              <button class="btn btn-primary btn-sm btn-z"
                       title="Заявка" @click="makeRequest(item)"
               >
                 z
@@ -192,7 +193,7 @@
           </tbody>
           <tbody v-if="report && report.orders.length === 0">
           <tr>
-            <td colspan="6">Нет продаж</td>
+            <td colspan="12">Нет продаж</td>
           </tr>
           </tbody>
           <tfoot  v-if="report">
@@ -200,20 +201,20 @@
             <td colspan="6">Итого</td>
             <td>{{ report.total1.toFixed(2) }}</td>
             <td>&nbsp;</td>
-            <td colspan="3">{{ report.total2.toFixed(2) }}</td>
+            <td colspan="9">{{ report.total2.toFixed(2) }}</td>
 
           </tr>
           <tr>
             <td colspan="6">Итого нал</td>
-            <td colspan="6">{{ report.cacheTotal.toFixed(2) }}</td>
+            <td colspan="9">{{ report.cacheTotal.toFixed(2) }}</td>
           </tr>
           <tr>
             <td colspan="6">Итого карта</td>
-            <td colspan="6">{{ report.cardTotal.toFixed(2) }}</td>
+            <td colspan="9">{{ report.cardTotal.toFixed(2) }}</td>
           </tr>
           <tr>
             <td colspan="6">Итого безнал</td>
-            <td colspan="6">{{ report.bankTotal.toFixed(2) }}</td>
+            <td colspan="9">{{ report.bankTotal.toFixed(2) }}</td>
           </tr>
           </tfoot>
         </table>
@@ -481,7 +482,11 @@ export default {
   border-radius: .2rem;
 }
 td.btn-group-xs {
-  padding-left: 0;
-  padding-right: 0;
+  padding-left: 0.05rem;
+  padding-right: 0.05rem;
+}
+.btn-z {
+  padding-top: 0.05rem;
+  padding-bottom: 0.05rem;
 }
 </style>
