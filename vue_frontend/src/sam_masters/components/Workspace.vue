@@ -64,6 +64,7 @@
       <div class="col-9">
         <label class="control-label">Введите артикул заготовки</label>
         <vue-bootstrap-autocomplete
+            ref="productSearch"
             class="mb-4"
             v-model="productsQuery"
             :ieCloseFix="false"
@@ -304,8 +305,11 @@ export default {
       return moment(value).format('DD.MM.YYYY kk:mm:ss')
     },
     addItem: function (item) {
-      console.log(this.order)
-      console.log(item)
+      console.log('here')
+      this.selectedProduct = item
+      this.productsQuery = item.sku
+
+      this.searchedProducts = []
 
     },
     removeItem: (idx) => {

@@ -92,6 +92,14 @@ class OrderView(APIView):
                                  waste_qty=int(request.data.get('waste', '0')))
             return Response('Ok')
         if request.data.get('back', None) and int(request.data.get('back', '0')):
+            try:
+                qty = int(request.data.get('back', '0'))
+            except:
+                return Response({'errors': ['quantity']}, status=400)
+            if qty > order.quantity:
+                return Response({'errors': ['quantity']}, status=400)
+            Order.quantity -= qty
+            order.save()
             Waste.objects.create(order=order, ts=now(),
                                  back_qty=int(request.data.get('back', '0')))
             return Response('Ok')
