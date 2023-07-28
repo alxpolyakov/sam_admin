@@ -277,4 +277,6 @@ class Waste(models.Model):
                               )
     waste_qty = models.PositiveSmallIntegerField(default=0)
     back_qty = models.PositiveSmallIntegerField(default=0)
+    total1 = models.DecimalField(decimal_places=2, max_digits=10, default=0)
+    total2 = models.DecimalField(decimal_places=2, max_digits=10, default=0)
 

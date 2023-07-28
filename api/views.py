@@ -100,9 +100,15 @@ class OrderView(APIView):
             if qty > order.quantity:
                 return Response({'errors': ['quantity']}, status=400)
             order.quantity -= qty
+            order.total1 = order.price1*order.quantity
+            order.total2 = order.price2*order.quantity
+            order.worker_sub_total = (order.total2 + order.total1) * order.product.worker_percent/100
             order.save()
             Waste.objects.create(order=order, ts=now(),
-                                 back_qty=int(request.data.get('back', '0')))
+                                 back_qty=int(request.data.get('back', '0')),
+                                 total1=order.price1*qty,
+                                 total2=order.price2*qty
+                                 )
             return Response('Ok')
         if request.data.get('request', None) and int(request.data.get('request', '0')):
             _req = ProductRequest.objects.create(ts=now(), shop=order.shop)
