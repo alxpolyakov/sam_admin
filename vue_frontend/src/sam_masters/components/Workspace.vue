@@ -126,7 +126,7 @@
         <table class="table table-sm table-sm small">
           <thead>
           <tr>
-            <th colspan="8"></th>
+            <th colspan="9"></th>
             <th colspan="2" class="text-center">Касса 1</th>
             <th colspan="2"  class="text-center">Касса 2</th>
             <th colspan="3"></th>
@@ -205,23 +205,24 @@
           </tbody>
           <tfoot  v-if="report">
           <tr>
-            <td colspan="6">Итого</td>
+            <td colspan="10">Итого</td>
             <td>{{ report.total1.toFixed(2) }}</td>
             <td>&nbsp;</td>
-            <td colspan="9">{{ report.total2.toFixed(2) }}</td>
+            <td colspan="3">{{ report.total2.toFixed(2) }}</td>
 
           </tr>
           <tr>
-            <td colspan="6">Итого нал</td>
-            <td colspan="9">{{ report.cacheTotal.toFixed(2) }}</td>
+            <td colspan="12">Итого нал</td>
+            <td colspan="3">{{ report.cacheTotal.toFixed(2) }}</td>
           </tr>
           <tr>
-            <td colspan="6">Итого карта</td>
-            <td colspan="9">{{ report.cardTotal.toFixed(2) }}</td>
+            <td colspan="12">Итого карта</td>
+            <td colspan="3">{{ report.cardTotal.toFixed(2) }}</td>
           </tr>
           <tr>
-            <td colspan="6">Итого безнал</td>
-            <td colspan="9">{{ report.bankTotal.toFixed(2) }}</td>
+            <td colspan="12">Итого безнал</td>
+            <td colspan="">{{ report.bankTotal.toFixed(2) }}</td>
+            <td></td>
           </tr>
           </tfoot>
         </table>
