@@ -3,7 +3,8 @@ from django.contrib import admin
 from django.conf.urls.static import static
 from django.conf import settings
 from app.views import LoginView, HomeView, SMSRedirectView, LogoutView, \
-    WorkScheduleView, StockView, stock_report, ProductsView, ProductsRequestView
+    WorkScheduleView, StockView, stock_report, ProductsView, ProductsRequestView, \
+    ProductRequestListView
 
 urlpatterns = [
     path('', HomeView.as_view(), name='home'),
@@ -14,6 +15,7 @@ urlpatterns = [
     path('shop-stock/', StockView.as_view(), name='shop-stock'),
     path('shop-stock/<pk>/download/', stock_report, name='shop-stock-report'),
     path('products/', ProductsView.as_view(), name='products'),
-    path('products-request/', ProductsRequestView.as_view(), name='products-request')
+    path('products-request/', ProductsRequestView.as_view(), name='products-request'),
+    path('product-requests-list/', ProductRequestListView.as_view(), name='product-requests-list')
 
 ]

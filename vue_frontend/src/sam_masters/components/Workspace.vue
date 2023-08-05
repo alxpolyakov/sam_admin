@@ -366,7 +366,6 @@ export default {
         self.client = null
         self.productsQuery = null
         self.getReport()
-        alert('Заказ сохранен')
       }).catch(function (error) {
         if (error.response) {
           if (error.response.data.errors.indexOf('items') !== -1) {

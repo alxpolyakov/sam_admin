@@ -37,6 +37,9 @@ class User(AbstractUser):
     phone = models.CharField(max_length=255)
     shops = models.ManyToManyField('Shop', null=True, through='UserShops')
 
+    def get_gids(self):
+        return list(self.groups.values_list('id', flat=True))
+
     def get_full_name(self):
         """
         Return the first_name plus the last_name, with a space in between.

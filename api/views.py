@@ -1,7 +1,8 @@
 from rest_framework.generics import ListAPIView
 from rest_framework.views import APIView
 from rest_framework.response import Response
-from app.serializers import ProductSerializer, ShopSerializer, OrgClientSerializer, OrderSerializer
+from app.serializers import ProductSerializer, ShopSerializer, OrgClientSerializer, OrderSerializer, \
+    ProductsRequestSerializer
 from app.models import Product, Order, ShopUserAssign, Shop, User, UserShops, City, OrgClient, \
     ProductRequest, ProductRequestItem, Waste
 from django.utils.timezone import now
@@ -116,6 +117,7 @@ class OrderView(APIView):
                                               qty=int(request.data.get('request', '0')))
             return Response('Ok')
 
+
 class ReportView(APIView):
     def get(self, request, *args, **kwargs):
         date_from = request.GET.get('dateFrom', now().date())
@@ -127,7 +129,7 @@ class ReportView(APIView):
             'product', 'product__group', 'user').annotate(
             waste_qty=Sum('waste__waste_qty'),
             back_qty=Sum('waste__back_qty')
-        )
+        ).order_by('-ts')
         ser = OrderSerializer(qs, many=True)
         res = {
             'orders': ser.data,
@@ -369,6 +371,11 @@ class ProductsRequestView(APIView):
         return Response({'success': True})
 
 
-
+class ProductRequestsListAPIView(APIView):
+    def get(self, request, *args, **kwargs):
+        shop_id = self.request.session.get('shop_id', None)
+        qs = ProductRequest.objects.filter(shop_id=shop_id, is_sent=True)
+        ser = ProductsRequestSerializer(qs, many=True)
+        return Response(ser.data)
 
 

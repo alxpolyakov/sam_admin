@@ -50,7 +50,7 @@
                     <a href="{% url 'shop-stock' %}">Остатки на мастерской</a>
                   </div>
                   <div class="dropdown-item">
-                    <a href="#">Приход</a>
+                    <a href="{% url 'product-requests-list' %}">Приход</a>
                   </div>
                   <div class="dropdown-item">
                     <a href="#">отчёт по приходам</a>
@@ -73,6 +73,7 @@
           </ul>
           <ul class="nav navbar-nav navbar-right nav-list">
             <li class="nav-item ">
+              {% if 1 in request.user.get_gids %}
               <div class="dropdown">
                 <a class="btn btn-secondary dropdown-toggle"
                    id="dropdown01"
@@ -87,6 +88,9 @@
                   </div>
                 </div>
               </div>
+              {% else %}
+              {{ shop.name }}
+              {% endif %}
             <li class="nav-item">{{ request.user.username }}</li>
             <li class="nav-item">
               <form class="form-inline" method="post" action="{% url 'account_logout' %}">
