@@ -3,6 +3,7 @@ import Vue from "vue/dist/vue.js";
 import { BootstrapVue } from 'bootstrap-vue';
 
 const Workspace = () => import( /* webpackChunkName: "chunk-workspace" */ "../components/Workspace.vue");
+const JobReport = () => import( /* webpackChunkName: "chunk-job-report" */ "../components/JobReport.vue");
 const WorkSchedule = () => import(/* webpackChunkName: "chunk-work-schedule" */ '../components/WorkSchedule.vue');
 const ShopStock = () => import(/* webpackChunkName: "chunk-shop-stock" */ '../components/ShopStock.vue');
 const Products = () => import(/* webpackChunkName: "chunk-products" */ '../components/Products.vue');
@@ -19,6 +20,6 @@ Vue.config.devtool = true;
 // Mount top level components
 new Vue({
   el: "#app",
-  components: {Workspace, WorkSchedule, ShopStock, Products, ProductsRequest, ProductsRequestList}
+  components: {Workspace, WorkSchedule, ShopStock, Products, ProductsRequest, ProductsRequestList, JobReport}
 });
 Vue.use(BootstrapVue);

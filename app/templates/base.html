@@ -65,6 +65,9 @@
                     <a href="{% url 'work-schedule' %}">График работы</a>
                   </div>
                   <div class="dropdown-item">
+                    <a href="{% url 'job-report' %}">Отчет по работе</a>
+                  </div>
+                  <div class="dropdown-item">
                     <a href="{% url 'products' %}">Продукция - цены и скидки</a>
                   </div>
                 </div>
@@ -107,7 +110,7 @@
 
     </div>
 
-    <div class="container">
+    <div class="container-fluid">
 
       {% if messages %}
           {% bootstrap_messages %}

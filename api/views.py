@@ -4,7 +4,7 @@ from rest_framework.response import Response
 from app.serializers import ProductSerializer, ShopSerializer, OrgClientSerializer, OrderSerializer, \
     ProductsRequestSerializer
 from app.models import Product, Order, ShopUserAssign, Shop, User, UserShops, City, OrgClient, \
-    ProductRequest, ProductRequestItem, Waste
+    ProductRequest, ProductRequestItem, Waste, ShopStock
 from django.utils.timezone import now
 from django.db.models import Sum, Q, F
 from django.db.models.expressions import RawSQL
@@ -377,5 +377,20 @@ class ProductRequestsListAPIView(APIView):
         qs = ProductRequest.objects.filter(shop_id=shop_id, is_sent=True)
         ser = ProductsRequestSerializer(qs, many=True)
         return Response(ser.data)
+
+    def post(self, request, *args, **kwargs):
+        req = ProductRequest.objects.get(id=request.data['request'])
+        shop_id = int(self.request.session.get('shop_id', None))
+        if req.shop_id != shop_id:
+            return Response({'error': 'Incorrect shop %s' % (shop_id,)}, status=400)
+        for z in req.items.all():
+            stock_record = ShopStock.objects.get_or_create(product=z.item,
+                                                           shop_id=shop_id,
+                                                           defaults={'in_stock': 0})[0]
+            stock_record.in_stock += z.qty
+            stock_record.save()
+        req.is_received = True
+        req.save()
+        return Response({'result': 'Ok'})
 
 

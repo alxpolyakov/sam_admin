@@ -2,9 +2,12 @@
   <div class="container">
     <div v-if="productRequests.length>0" class="row">
       <div class="card mb-3" v-for="z in productRequests" :key="z.id">
-        <div class="card-body">
+        <div class="card-body" :class="z.is_received?'bg-light-green':''">
+          <h4>Заявка №{{z.id}} от {{formatDate(z.ts)}}
+            <span v-if="z.is_received">(получено)</span>
+          </h4>
           <div class="text-right">
-            <button class="btn btn-sm btn-primary" @click="acceptRequest()">Приходовать</button>
+            <button class="btn btn-sm btn-primary" @click="acceptRequest(z)">Приходовать</button>
           </div>
         <table class="table table-condensed table-responsive table-sm">
           <thead>
@@ -35,6 +38,8 @@
 </template>
 
 <script>
+const moment = require('moment');
+
 const categories = JSON.parse(document.getElementById('key-types').innerText)
 // const products = JSON.parse(document.getElementById('AllProducts').innerText)
 // const productX = {}
@@ -65,15 +70,20 @@ export default {
       })
     },
     acceptRequest(item) {
+      let self = this
       axios.post('/api/product-requests-list/', {request: item.id}).then(function (resp) {
+        console.log(resp.data)
         if(resp.data.result){
-          this.initData()
+          self.initData()
         }
       }).catch(function (err) {
         console.log(err);
       })
 
-    }
+    },
+    formatDate(value) {
+      return moment(value).format('DD.MM.YYYY kk:mm:ss')
+    },
   },
   computed: {
   },
@@ -82,5 +92,7 @@ export default {
 </script>
 
 <style scoped>
-
+.bg-light-green {
+  background-color: #8fd19e;
+}
 </style>
