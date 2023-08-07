@@ -206,20 +206,20 @@
           </tr>
           <tr>
             <td colspan="10" class="text-right">Итого нал</td>
-            <td colspan="2"></td>
-            <td colspan=""  >{{ report.cacheTotal.toFixed(2) }}</td>
+            <td colspan="2">{{ report.cacheTotal1.toFixed(2) }}</td>
+            <td colspan=""  >{{ report.cacheTotal2.toFixed(2) }}</td>
             <td colspan="2"></td>
           </tr>
           <tr>
             <td colspan="10"  class="text-right">Итого карта</td>
-            <td colspan="2"></td>
-            <td colspan="">{{ report.cardTotal.toFixed(2) }}</td>
+            <td colspan="2">{{ report.cardTotal1.toFixed(2) }}</td>
+            <td colspan="">{{ report.cardTotal2.toFixed(2) }}</td>
             <td colspan="2"></td>
           </tr>
           <tr>
             <td colspan="10"  class="text-right">Итого безнал</td>
-            <td colspan="2"></td>
-            <td colspan="">{{ report.bankTotal.toFixed(2) }}</td>
+            <td colspan="2">{{ report.bankTotal1.toFixed(2) }}</td>
+            <td colspan="">{{ report.bankTotal2.toFixed(2) }}</td>
             <td colspan="2"></td>
           </tr>
           </tbody>
@@ -502,5 +502,9 @@ td.btn-group-xs {
 }
 .mt--5 {
   margin-top: -1.25rem;
+}
+.table td {
+  border-left: 1px solid #dee2e6;
+  border-right: 1px solid #dee2e6;
 }
 </style>

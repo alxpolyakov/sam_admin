@@ -134,9 +134,12 @@ class ReportView(APIView):
         res = {
             'orders': ser.data,
             'workerTotal': Decimal(0),
-            'cacheTotal': Decimal(0),
-            'cardTotal': Decimal(0),
-            'bankTotal': Decimal(0),
+            'cacheTotal1': Decimal(0),
+            'cardTotal1': Decimal(0),
+            'bankTotal1': Decimal(0),
+            'cacheTotal2': Decimal(0),
+            'cardTotal2': Decimal(0),
+            'bankTotal2': Decimal(0),
             'total1': Decimal(0),
             'total2': Decimal(0),
             'serviceTotal': Decimal(0),
@@ -150,11 +153,14 @@ class ReportView(APIView):
             res['serviceTotal'] += item.total2
             res['workerTotal'] += Decimal(item.worker_sub_total)
             if item.payment_type == 'N':
-                res['cacheTotal'] += Decimal(item.total1 + item.total2)
+                res['cacheTotal1'] += Decimal(item.total1)
+                res['cacheTotal2'] += Decimal(item.total2)
             elif item.payment_type == 'B':
-                res['bankTotal'] += item.total1 + item.total2
+                res['bankTotal1'] += Decimal(item.total1)
+                res['bankTotal2'] += Decimal(item.total2)
             elif item.payment_type == 'K':
-                res['cardTotal'] += item.total1 + item.total2
+                res['cardTotal1'] += Decimal(item.total1)
+                res['cardTotal2'] += Decimal(item.total2)
         return Response(res)
 
 
