@@ -123,7 +123,7 @@
     </div>
     <div class="row mt-3" >
       <div class="col-12">
-        <table class="table table-sm table-sm small">
+        <table class="table table-sm table-sm small table-striped">
           <thead>
           <tr>
             <th colspan="9"></th>
@@ -197,34 +197,35 @@
             <td>{{item.worker_sub_total}}</td>
             <td>{{item.user.username}}</td>
           </tr>
-          </tbody>
-          <tbody v-if="report && report.orders.length === 0">
           <tr>
-            <td colspan="12">Нет продаж</td>
-          </tr>
-          </tbody>
-          <tfoot  v-if="report">
-          <tr>
-            <td colspan="10">Итого</td>
-            <td>{{ report.total1.toFixed(2) }}</td>
-            <td>&nbsp;</td>
-            <td colspan="3">{{ report.total2.toFixed(2) }}</td>
+            <td colspan="10" class="text-right">Итого</td>
+            <td colspan="2">{{ report.total1.toFixed(2) }}</td>
+            <td >{{ report.total2.toFixed(2) }}</td>
+            <td colspan="2">{{report.workerTotal.toFixed(2)}}</td>
 
           </tr>
           <tr>
-            <td colspan="12">Итого нал</td>
-            <td colspan="3">{{ report.cacheTotal.toFixed(2) }}</td>
+            <td colspan="10" class="text-right">Итого нал</td>
+            <td colspan="2"></td>
+            <td colspan=""  >{{ report.cacheTotal.toFixed(2) }}</td>
+            <td colspan="2"></td>
           </tr>
           <tr>
-            <td colspan="12">Итого карта</td>
-            <td colspan="3">{{ report.cardTotal.toFixed(2) }}</td>
+            <td colspan="10"  class="text-right">Итого карта</td>
+            <td colspan="2"></td>
+            <td colspan="">{{ report.cardTotal.toFixed(2) }}</td>
+            <td colspan="2"></td>
           </tr>
           <tr>
-            <td colspan="12">Итого безнал</td>
+            <td colspan="10"  class="text-right">Итого безнал</td>
+            <td colspan="2"></td>
             <td colspan="">{{ report.bankTotal.toFixed(2) }}</td>
-            <td></td>
+            <td colspan="2"></td>
           </tr>
-          </tfoot>
+          </tbody>
+          <tbody v-if="report && report.orders.length === 0">
+
+          </tbody>
         </table>
       </div>
     </div>
