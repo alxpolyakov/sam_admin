@@ -10,6 +10,7 @@ const Products = () => import(/* webpackChunkName: "chunk-products" */ '../compo
 const ProductsRequest = () => import(/* webpackChunkName: "chunk-products-request" */ '../components/ProductsRequest.vue');
 const ProductsRequestList = () => import(/* webpackChunkName: "chunk-product-requests-list" */ '../components/ProductsRequestList.vue');
 const ProductRequestAcceptList = () => import(/* webpackChunkName: "chunk-product-request-accept-list" */'../components/ProductRequestAcceptList');
+const ProductRequestReport = () => import(/* webpackChunkName: "chunk-product-request-report" */ '../components/ProductRequestReport.vue');
 // import './app.scss';
 
 // import 'bootstrap/dist/css/bootstrap.css';
@@ -22,6 +23,6 @@ Vue.config.devtool = true;
 new Vue({
   el: "#app",
   components: {Workspace, WorkSchedule, ShopStock, Products, ProductsRequest, ProductsRequestList, JobReport,
-  ProductRequestAcceptList}
+  ProductRequestAcceptList, ProductRequestReport}
 });
 Vue.use(BootstrapVue);
