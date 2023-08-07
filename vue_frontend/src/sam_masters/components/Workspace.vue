@@ -197,6 +197,17 @@
             <td>{{item.worker_sub_total}}</td>
             <td>{{item.user.username}}</td>
           </tr>
+          </tbody>
+          <thead>
+            <tr>
+              <th colspan="10" class="text-right"></th>
+              <th colspan="2">Касса1</th>
+              <th colspan="">Касса2</th>
+              <th colspan="2">ЗП</th>
+
+            </tr>
+          </thead>
+          <tbody>
           <tr>
             <td colspan="10" class="text-right">Итого</td>
             <td colspan="2">{{ report.total1.toFixed(2) }}</td>
@@ -222,8 +233,6 @@
             <td colspan="">{{ report.bankTotal2.toFixed(2) }}</td>
             <td colspan="2"></td>
           </tr>
-          </tbody>
-          <tbody v-if="report && report.orders.length === 0">
 
           </tbody>
         </table>

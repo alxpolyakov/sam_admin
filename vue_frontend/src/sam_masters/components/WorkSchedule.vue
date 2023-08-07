@@ -86,7 +86,12 @@ const axios = require('axios')
 axios.defaults.xsrfHeaderName = "X-CSRFToken";
 axios.defaults.xsrfCookieName = 'csrftoken';
 const moment = require('moment');
-const cities = JSON.parse(document.getElementById('cities').innerText)
+let cities = JSON.parse(document.getElementById('cities').innerText)
+cities.forEach(function (c) {
+  if(c.id!==1){
+    c.active = false;
+  }
+})
 
 export default {
   name: 'WorkSchedule',
