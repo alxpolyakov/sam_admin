@@ -190,3 +190,19 @@ class JobReportView(TemplateView):
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
         return ctx
+
+
+class RequestAcceptListView(TemplateView):
+    template_name = 'app/request_accept_list.html'
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        return ctx
+
+
+class ProductRequestReport(TemplateView):
+    template_name = 'app/product_request_report.html'
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        return ctx

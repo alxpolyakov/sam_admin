@@ -17,17 +17,13 @@
         <table class="table table-sm table-sm small">
           <thead>
           <tr>
-            <th colspan="9"></th>
+            <th colspan="5"></th>
             <th colspan="2" class="text-center">Касса 1</th>
             <th colspan="2"  class="text-center">Касса 2</th>
             <th colspan="3"></th>
           </tr>
           <tr>
             <th>№</th>
-            <th></th>
-            <th></th>
-            <th></th>
-            <th></th>
             <th>Время</th>
             <th>Группа</th>
             <th>Наименование</th>
@@ -43,36 +39,6 @@
           <tbody v-if="report && report.orders.length > 0">
           <tr v-for="(item, idx) in report.orders" :key="idx">
             <td>{{ idx+1 }}</td>
-            <td class="btn-group-xs">
-              <button class="btn btn-xs btn-danger" title="Удалить запись"
-                      @click="deleteOrder(item)">
-                <i class="fa-solid fa-trash"></i>
-              </button>
-
-            </td>
-            <td class="btn-group-xs">
-              <button class="btn btn-secondary btn-xs"
-                      title="Пометить как брак"
-                      @click="makeWaste(item)"
-              >
-                <i class="fa fa-arrows-rotate"></i>
-              </button>
-            </td>
-            <td class="btn-group-xs">
-              <button class="btn btn-dark btn-xs"
-                      title="Пометить как возврат"
-                      @click="moneyBack(item)"
-              >
-                <i class="fa fa-backward"></i>
-              </button>
-            </td>
-            <td class="btn-group-xs">
-              <button class="btn btn-primary btn-sm btn-z"
-                      title="Заявка" @click="makeRequest(item)"
-              >
-                z
-              </button>
-            </td>
             <td :title="formatDate(item.ts)">{{ formatDate(item.ts).split(' ')[1] }}</td>
             <td>{{ item.product.group_name }}</td>
             <td>
@@ -91,29 +57,28 @@
           </tbody>
           <tbody v-if="report && report.orders.length === 0">
           <tr>
-            <td colspan="12">Нет продаж</td>
+            <td colspan="9">Нет продаж</td>
           </tr>
           </tbody>
           <tfoot  v-if="report">
           <tr>
-            <td colspan="10">Итого</td>
+            <td colspan="7" class="text-right">Итого</td>
             <td>{{ report.total1.toFixed(2) }}</td>
             <td>&nbsp;</td>
             <td colspan="3">{{ report.total2.toFixed(2) }}</td>
 
           </tr>
           <tr>
-            <td colspan="12">Итого нал</td>
+            <td colspan="9" class="text-right">Итого нал</td>
             <td colspan="3">{{ report.cacheTotal.toFixed(2) }}</td>
           </tr>
           <tr>
-            <td colspan="12">Итого карта</td>
+            <td colspan="9" class="text-right">Итого карта</td>
             <td colspan="3">{{ report.cardTotal.toFixed(2) }}</td>
           </tr>
           <tr>
-            <td colspan="12">Итого безнал</td>
-            <td colspan="">{{ report.bankTotal.toFixed(2) }}</td>
-            <td></td>
+            <td colspan="9" class="text-right">Итого безнал</td>
+            <td colspan="3">{{ report.bankTotal.toFixed(2) }}</td>
           </tr>
           </tfoot>
         </table>

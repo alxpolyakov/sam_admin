@@ -1,6 +1,6 @@
 from rest_framework import serializers
 from .models import KeyType, Product, Shop, ShopStock, OrgClient, \
-    ProductRequest, ProductRequestItem, Order
+    ProductRequest, ProductRequestItem, Order, User
 from django.db.models import Count, Q, F, Sum
 
 
@@ -118,3 +118,13 @@ class ProductsRequestSerializer(serializers.ModelSerializer):
     class Meta:
         model = ProductRequest
         fields = ['id', 'ts', 'items', 'is_processed', 'is_received']
+
+
+class UserSerializer(serializers.ModelSerializer):
+    gids = serializers.SerializerMethodField('get_gids')
+
+    def get_gids(self, obj):
+        return obj.get_gids()
+    class Meta:
+        model = User
+        fields = ['id', 'username', 'gids']

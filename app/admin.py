@@ -6,6 +6,7 @@ from django import forms
 from django.db.models import Count
 from django.contrib.auth.forms import UserChangeForm
 from django.utils.translation import gettext_lazy as _
+from .forms import CustomUserChangeForm
 # Register your models here.
 
 
@@ -19,10 +20,7 @@ class FirmAdmin(admin.ModelAdmin):
     list_display = ['name']
 
 
-class CustomUserChangeForm(UserChangeForm):
-    shops = forms.ModelMultipleChoiceField(widget=forms.CheckboxSelectMultiple,
-                                           queryset=Shop.objects.all(),
-                                           label='Доступные мастерские')
+
 
 
 @admin.register(User)

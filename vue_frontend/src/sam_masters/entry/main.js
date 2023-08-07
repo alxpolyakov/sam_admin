@@ -9,6 +9,7 @@ const ShopStock = () => import(/* webpackChunkName: "chunk-shop-stock" */ '../co
 const Products = () => import(/* webpackChunkName: "chunk-products" */ '../components/Products.vue');
 const ProductsRequest = () => import(/* webpackChunkName: "chunk-products-request" */ '../components/ProductsRequest.vue');
 const ProductsRequestList = () => import(/* webpackChunkName: "chunk-product-requests-list" */ '../components/ProductsRequestList.vue');
+const ProductRequestAcceptList = () => import(/* webpackChunkName: "chunk-product-request-accept-list" */'../components/ProductRequestAcceptList');
 // import './app.scss';
 
 // import 'bootstrap/dist/css/bootstrap.css';
@@ -20,6 +21,7 @@ Vue.config.devtool = true;
 // Mount top level components
 new Vue({
   el: "#app",
-  components: {Workspace, WorkSchedule, ShopStock, Products, ProductsRequest, ProductsRequestList, JobReport}
+  components: {Workspace, WorkSchedule, ShopStock, Products, ProductsRequest, ProductsRequestList, JobReport,
+  ProductRequestAcceptList}
 });
 Vue.use(BootstrapVue);

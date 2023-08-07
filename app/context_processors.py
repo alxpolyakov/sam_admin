@@ -1,5 +1,5 @@
 from .models import Shop, KeyType, Product, City
-from .serializers import ShopSerializer, KeyTypeSerializer, ProductSerializer
+from .serializers import ShopSerializer, KeyTypeSerializer, ProductSerializer, UserSerializer
 import json
 from .forms import ShopSelectForm
 from django.db.models import Count, Q, Sum
@@ -29,6 +29,11 @@ def common_datas(request):
     # all_products_ser = ProductSerializer(all_products_qs, many=True, context={'request': request})
     shop_form = ShopSelectForm(initial={'shop': current_shop})
     cities = list(City.objects.values('id', 'name'))
+    user_ser = UserSerializer(instance=request.user)
+    try:
+        user_data = json.loads(json.dumps(user_ser.data))
+    except AttributeError:
+        user_data = {'id': 0, 'gids': [], 'username': None}
     for x in cities:
         x['active'] = True
     res = {
@@ -39,7 +44,7 @@ def common_datas(request):
         'all_products': [],
         'shop': current_shop,
         'shop_form': shop_form,
-        'cities': cities
-
+        'cities': cities,
+        'user_data': user_data
             }
     return res

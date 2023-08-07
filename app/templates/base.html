@@ -24,6 +24,7 @@
     {{ shops|json_script:"all-shops" }}
     {{ key_types|json_script:"key-types" }}
     {{ cities|json_script:"cities" }}
+    {{ user_data|json_script:"userData" }}
     {% endblock %}
   </head>
 
@@ -34,6 +35,7 @@
         <button class="navbar-toggler navbar-toggler-right" type="button" data-toggle="collapse" data-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
           <span class="navbar-toggler-icon"></span>
         </button>
+        {% if not request.user.is_anonymious and 5 in request.user.get_gids %}
         <a class="navbar-brand" href="{% url 'home' %}">sam-masters</a>
 
         <div class="collapse navbar-collapse" id="navbarSupportedContent">
@@ -53,13 +55,13 @@
                     <a href="{% url 'product-requests-list' %}">Приход</a>
                   </div>
                   <div class="dropdown-item">
-                    <a href="#">отчёт по приходам</a>
+                    <a href="{% url 'product-request-accept-list' %}">отчёт по приходам</a>
                   </div>
                   <div class="dropdown-item">
                     <a href="{% url 'products-request' %}">Заявка на пополнение</a>
                   </div>
                   <div class="dropdown-item">
-                    <a href="#">Отчёт по заявкам на пополнение</a>
+                    <a href="{% url 'product-request-report' %}">Отчёт по заявкам на пополнение</a>
                   </div>
                   <div class="dropdown-item">
                     <a href="{% url 'work-schedule' %}">График работы</a>
@@ -76,7 +78,8 @@
           </ul>
           <ul class="nav navbar-nav navbar-right nav-list">
             <li class="nav-item ">
-              {% if 1 in request.user.get_gids %}
+              {% if not request.iser.is_anonymous %}
+                {% if 1 in request.user.get_gids  %}
               <div class="dropdown">
                 <a class="btn btn-secondary dropdown-toggle"
                    id="dropdown01"
@@ -91,6 +94,7 @@
                   </div>
                 </div>
               </div>
+                  {% endif %}
               {% else %}
               {{ shop.name }}
               {% endif %}
@@ -106,6 +110,7 @@
             </li>
           </ul>
         </div>
+        {% endif %}
       </nav>
 
     </div>

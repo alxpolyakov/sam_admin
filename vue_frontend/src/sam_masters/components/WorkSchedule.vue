@@ -13,7 +13,7 @@
         </button>
       </div>
       <div class="col-2">
-        <button class="btn-sm btn btn-primary" @click="save()">Сохранить</button>
+        <button v-if="user.gids.indexOf('1')!==-1" class="btn-sm btn btn-primary" @click="save()">Сохранить</button>
       </div>
     </div>
     <div class="row">
@@ -53,13 +53,20 @@
             <td class="small" v-text="x.username"></td>
             <td v-for="(r, _i) in x.assign" :key="_i">
               <div class="form-group">
-                <select v-model="r.shop_id" class="form-control form-control-sm">
+                <select v-model="r.shop_id" class="form-control form-control-sm"
+                        v-if="user.gids.indexOf(1) !== -1">
                   <option :value="null">Не назначено</option>
                   <option v-for="(s, _j) in shop_options(x.shops)" :key="_j"
                           :value="s.id" v-text="s.name"></option>
                   <option :value="-1">Выходной</option>
                   <option :value="-2">Отпуск</option>
                 </select>
+                <span v-else>
+                  <span v-if="r.shop_id===null">Не назначено</span>
+                  <span v-else-if="r.shop_id===-1">Выходной</span>
+                  <span v-else-if="r.shop_id===-2">Отпуск</span>
+                  <span v-else v-text="schedule.shop_x[r.shop_id]"></span>
+                </span>
               </div>
             </td>
           </tr>
@@ -90,7 +97,8 @@ export default {
       schedule: {},
       cities: cities,
       showRows: true,
-      message: null
+      message: null,
+      user: JSON.parse(document.getElementById('userData').innerText)
     }
   },
   mounted() {

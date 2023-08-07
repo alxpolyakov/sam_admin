@@ -7,7 +7,8 @@ const pages = {
         entry: './src/sam_masters/entry/main.js',
         chunks: ['chunk-vendors', 'chunk-common', 'chunk-state', 'chunk-workspace',
           'chunk-shop-stock', 'chunk-products', 'chunk-products-request',
-          'chunk-products-request-list', 'chunk-job-report'
+          'chunk-products-request-list', 'chunk-job-report',
+          'chunk-product-request-accept-list'
         ]
     },
 };
