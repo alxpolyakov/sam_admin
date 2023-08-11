@@ -316,10 +316,8 @@ export default {
       return moment(value).format('DD.MM.YYYY kk:mm:ss')
     },
     addItem: function (item) {
-      console.log('here')
       this.selectedProduct = item
       this.productsQuery = item.sku
-
       this.searchedProducts = []
 
     },
@@ -367,11 +365,14 @@ export default {
       let self = this;
       axios.post('/api/order/', self.order).then(function (resp) {
         console.log(resp)
+        let paymentType = self.order.paymentType + ''
+        let priceType = self.order.priceType + ''
         self.order = {
-          paymentType: 'N',
+          paymentType: paymentType,
           client: null,
           item: null,
-          priceType: 'S'
+          priceType: priceType,
+          quantity: 1
         };
         self.client = null
         self.productsQuery = null

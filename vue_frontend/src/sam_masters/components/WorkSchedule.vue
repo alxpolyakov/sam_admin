@@ -1,5 +1,5 @@
 <template>
-  <div class="container">
+  <div class="container-fluid">
     <div class="row">
       <div class="col-2 form-group">
         <input type="date" class="form-control" v-model="dateFrom">

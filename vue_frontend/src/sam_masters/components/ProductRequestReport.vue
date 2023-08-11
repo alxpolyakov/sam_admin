@@ -1,6 +1,57 @@
 <template>
-  <div class="container">
-ProductRequestReport
+  <div class="container-fluid">
+    <div class="row">
+      <div class="col-2 form-group">
+        <input type="date" class="form-control" v-model="dateFrom">
+      </div>
+      <div class="col-2 form-group">
+        <input type="date" class="form-control" v-model="dateTo">
+      </div>
+      <div class="col-2">
+        <button class="btn-sm btn btn-primary" @click="initData()">Показать</button>
+      </div>
+    </div>
+    <div class="row">
+       <div class="accordion" id="accordionExample">
+        <div class="card" v-for="(req, idx) in productRequests" :key="req.id">
+            <div class="card-header" data-toggle="collapse"
+                 :data-target="'#collapse-'+req.id"
+                 :aria-expanded="(idx==0)?true:false">
+                <h4 class="title">
+                  Заявка №{{req.id}} от {{ formatDate(req.ts) }}
+                  <span class="accicon">
+                  <i class="fas fa-angle-down rotate-icon"></i>
+                </span>
+                </h4>
+
+            </div>
+            <div :id="'collapse-'+req.id" class="collapse"
+                 :class="(idx==0)?'show':''"
+                 data-parent="#accordionExample">
+                <div class="card-body">
+                    <table class="table table-sm table-condensed">
+                      <thead>
+                        <tr>
+                          <th>№</th>
+                          <th>Группа</th>
+                          <th>Артикул</th>
+                          <th>Количество</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr v-for="(x, i) in req.items" :key="x.id">
+                          <td>{{i+1}}</td>
+                          <td>{{x.item.group_name}}</td>
+                          <td>{{x.item.sku}}</td>
+                          <td>{{x.qty}}</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+       </div>
+    </div>
   </div>
 </template>
 
@@ -17,25 +68,43 @@ axios.defaults.xsrfCookieName = 'csrftoken';
 export default {
   name: 'ProductRequestReport',
   components: {},
+  props: {
+    isAccept: null
+  },
+
   data() {
     return {
       staticRoot: '',
       categories: categories,
       productRequests: [],
+      dateFrom: moment().add(-7, 'days').format('YYYY-MM-DD'),
+      dateTo:  moment().format('YYYY-MM-DD'),
+      sourceURL: null,
     }
   },
   mounted() {
     this.initData()
+    // let dateFrom = moment(self.dateFrom).format('YYYY-MM-DD');
+    // let dateTo = moment(self.dateTo).format('YYYY-MM-DD');
+    // let self = this;
+    // self.dateFrom = dateFrom
+    // self.dateTo = dateTo
+    // self.sourceURL = `/api/product-requests-list/?dateFrom=${self.dateFrom}&dateTo=${self.dateTo}`
+
   },
   methods: {
     initData(){
       let self = this;
-      axios.get('/api/product-requests-list/').then(function (resp) {
+
+      // self.dateFrom = new Date().getDate()
+
+      axios.get(`/api/product-requests-list/?dateFrom=${self.dateFrom}&dateTo=${self.dateTo}`).then(function (resp) {
         self.productRequests = resp.data
       }).catch(function (err) {
         console.log(err)
       })
     },
+
     acceptRequest(item) {
       let self = this
       axios.post('/api/product-requests-list/', {request: item.id}).then(function (resp) {

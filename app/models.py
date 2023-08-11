@@ -271,18 +271,26 @@ class ShopUserAssign(models.Model):
 
 
 class ProductRequest(models.Model):
-    shop = models.ForeignKey('Shop', on_delete=models.CASCADE)
+    shop = models.ForeignKey('Shop', on_delete=models.SET_NULL, null=True)
+    user = models.ForeignKey(User, null=True, on_delete=models.SET_NULL)
     ts = models.DateTimeField(default=now)
-    is_sent = models.BooleanField(default=False)
-    is_processed = models.BooleanField(default=False)
-    is_received = models.BooleanField(default=False)
+    is_created = models.BooleanField(default=False)
+    mail_log = models.TextField(null=True)
     # items = models.ManyToManyField(Product, blank=True, through='ProductRequestItem')
 
 
 class ProductRequestItem(models.Model):
     request = models.ForeignKey(ProductRequest, on_delete=models.CASCADE, related_name='items')
     item = models.ForeignKey(Product, on_delete=models.CASCADE)
-    qty = models.PositiveSmallIntegerField(default=0)
+    qty = models.IntegerField(default=0)
+    comment = models.TextField(null=True)
+    is_sent = models.BooleanField(default=False, verbose_name='Отправлена со склада',
+                                  db_comment='Отправлена со склада')
+    is_processed = models.BooleanField(default=False, verbose_name="Отправлена со склада",
+                                       db_comment="Отправлена со склада")
+    is_received = models.BooleanField(default=False, verbose_name='Оприходована',
+                                      db_comment="Оприходована")
+    supplier_notified = models.BooleanField(default=False, verbose_name="Отправлена поставщику")
 
 
 class Waste(models.Model):

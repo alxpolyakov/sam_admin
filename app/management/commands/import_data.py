@@ -1,6 +1,7 @@
 from django.core.management.base import BaseCommand
 from django.db import connections
 from ...models import User, Firm, Position, City, Shop, KeyType, Product
+from django.contrib.auth.models import Group
 from django.db.models import Max
 
 
@@ -35,6 +36,8 @@ class Command(BaseCommand):
                           'firm_id': r['ID_COMPANI']
                           }
                                           )
+        grp = Group.objects.get(name='Мастера')
+        User.objects.all().delete()
         cur.execute('SELECT * FROM `users` ORDER BY `users`.`ID` ASC')
         for r in cur.fetchall():
             pos_name = r[9]
@@ -43,7 +46,7 @@ class Command(BaseCommand):
             else:
                 pos = None
 
-            User.objects.update_or_create(
+            u = User.objects.update_or_create(
                 id=r[0],
                 defaults={'firm_id': r[3], 'username': r[1],
                           'is_staff': r[5], 'edit_keys': r[6],
@@ -51,26 +54,30 @@ class Command(BaseCommand):
                           'can_work_minsk': bool(r[10]),
                           'can_work_region': bool(r[11]),
                           'phone': r[12], 'position': pos}
-                                          )
+                                          )[0]
+            u.groups.add(grp)
         print('users ready')
         cur.execute('SELECT * FROM `keys_groups` order by id')
+        key_types_x = {}
         for r in cur.fetchall():
-            KeyType.objects.update_or_create(
+            t = KeyType.objects.update_or_create(
                 id=r[0], defaults={'name': r[1], 'is_active': bool(r[2]),
-                                   'percent': r[3]})
+                                   'percent': r[3]})[0]
+            key_types_x[str(t.id)] = t
         max_id = KeyType.objects.aggregate(n=Max('id'))['n'] + 1
         pg_cursor.execute("SELECT setval('app_keytype_id_seq', %s)", (max_id,))
 
         pg_cursor.fetchall()
         st = KeyType.objects.update_or_create(name='Услуги',
                                               defaults={'is_active': True, 'percent': 50}
-                                         )[0]
+                                              )[0]
         services_id = st.id
+        key_types_x[str(st.id)] = st
         print('categories ready')
         cur.execute('SELECT * FROM `keys_sklad` ORDER BY `keys_sklad`.`ID` ASC')
-
         product_data = []
         for r in cur.fetchall():
+            kt = key_types_x[str(r[1])]
             product_data.append([
                 r[0],  # id
                 r[1],  # group_id,
@@ -82,14 +89,16 @@ class Command(BaseCommand):
                 r[5],  # price1
                 r[3],  # price1_d
                 r[4],  # price1_d2
-                'G'
-
+                'G',
+                kt.percent
             ])
         if len(product_data) > 0:
+            Product.objects.all().delete()
             sql = 'INSERT INTO app_product (id, group_id, sku, stock_qty, ' \
-                  'stock_reserve, is_active, stock_only, price1, price1_d, price1_d2, "type") ' \
+                  'stock_reserve, is_active, stock_only, price1, price1_d, price1_d2, "type", ' \
+                  'worker_percent) ' \
                   'VALUES {} ON CONFLICT DO NOTHING'
-            fmt = ', '.join(['(%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)'] * len(product_data))
+            fmt = ', '.join(['(%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)'] * len(product_data))
             sql = sql.format(fmt)
             values = []
             for x in product_data:

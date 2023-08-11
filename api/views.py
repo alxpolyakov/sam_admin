@@ -380,8 +380,11 @@ class ProductsRequestView(APIView):
 
 class ProductRequestsListAPIView(APIView):
     def get(self, request, *args, **kwargs):
+        date_from = request.GET.get('dateFrom', now().date())
+        date_to = request.GET.get('dateTo', now().date())
         shop_id = self.request.session.get('shop_id', None)
-        qs = ProductRequest.objects.filter(shop_id=shop_id, is_sent=True)
+        qs = ProductRequest.objects.filter(shop_id=shop_id, ts__gte=date_from,
+                                           ts__date__lte=date_to,).order_by('-ts')
         ser = ProductsRequestSerializer(qs, many=True)
         return Response(ser.data)
 
