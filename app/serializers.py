@@ -95,6 +95,7 @@ class OrderSerializer(serializers.ModelSerializer):
         fields = ['id', 'price_type', 'price1', 'price2', 'name',
                   'quantity', 'total1', 'total2', 'type',
                   'worker_sub_total', 'ts', 'product', 'user',
+                  'payment_type',
                   'waste_qty', 'back_qty']
 
 
