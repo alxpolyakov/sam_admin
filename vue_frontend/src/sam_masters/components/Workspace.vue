@@ -122,7 +122,7 @@
       </div>
     </div>
     <div class="row">
-      <div class="col-2 form-group">
+      <div class="col-4 input-group">
         <input type="date" class="form-control" v-model="dateFrom" >
         <button class="btn btn-secondary btn-sm" @click="getReport()">Показать</button>
       </div>
