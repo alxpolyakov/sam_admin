@@ -2,6 +2,7 @@ from rest_framework import serializers
 from .models import KeyType, Product, Shop, ShopStock, OrgClient, \
     ProductRequest, ProductRequestItem, Order, User, ProductAccept
 from django.db.models import Count, Q, F, Sum
+from decimal import Decimal
 
 
 class ProductSerializer(serializers.ModelSerializer):
@@ -71,6 +72,23 @@ class OrderSerializer(serializers.ModelSerializer):
     user = serializers.SerializerMethodField('get_user')
     waste_qty = serializers.SerializerMethodField()
     back_qty = serializers.SerializerMethodField()
+    price = serializers.SerializerMethodField('get_price')
+    total = serializers.SerializerMethodField('get_total')
+
+    def get_total(self, obj):
+        if obj.total1 is None:
+            obj.total1 = 0
+        if obj.total2 is None:
+            obj.total2 = 0
+
+        return Decimal(obj.total1) + Decimal(obj.total2)
+
+    def get_price(self, obj):
+        if obj.total1 is None:
+            obj.total1 = 0
+        if obj.total2 is None:
+            obj.total2 = 0
+        return Decimal(obj.total1) + Decimal(obj.total2)/obj.quantity
 
     def get_waste_qty(self, obj):
         if hasattr(obj, 'waste_qty'):
@@ -92,10 +110,10 @@ class OrderSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Order
-        fields = ['id', 'price_type', 'price1', 'price2', 'name',
+        fields = ['id', 'price_type', 'price1', 'price2', 'name', 'price',
                   'quantity', 'total1', 'total2', 'type',
                   'worker_sub_total', 'ts', 'product', 'user',
-                  'payment_type',
+                  'payment_type', 'total',
                   'waste_qty', 'back_qty']
 
 

@@ -145,13 +145,14 @@ class ReportView(APIView):
             'serviceTotal': Decimal(0),
             'goodsTotal': Decimal(0)
                }
-        print(qs)
-        for item in qs:
+        # print(qs)
+        for idx, item in enumerate(qs):
             res['total1'] += Decimal(item.total1)
             res['total2'] += Decimal(item.total2)
             res['goodsTotal'] += item.total1
             res['serviceTotal'] += item.total2
             res['workerTotal'] += Decimal(item.worker_sub_total)
+            # res['orders'][idx]['price'] = Decimal()
             if item.payment_type == 'N':
                 res['cacheTotal1'] += Decimal(item.total1)
                 res['cacheTotal2'] += Decimal(item.total2)
