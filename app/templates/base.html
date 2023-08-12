@@ -52,6 +52,9 @@
                 >Мастер</a>
                 <div class="dropdown-menu"  aria-labelledby="dropdown02">
                   <div class="dropdown-item">
+                    <a href="{% url 'job-report' %}">Отчет по работе</a>
+                  </div>
+                  <div class="dropdown-item">
                     <a href="{% url 'shop-stock' %}">Остатки на мастерской</a>
                   </div>
                   <div class="dropdown-item">
@@ -69,12 +72,11 @@
                   <div class="dropdown-item">
                     <a href="{% url 'work-schedule' %}">График работы</a>
                   </div>
-                  <div class="dropdown-item">
-                    <a href="{% url 'job-report' %}">Отчет по работе</a>
-                  </div>
+                  <!--
                   <div class="dropdown-item">
                     <a href="{% url 'products' %}">Продукция - цены и скидки</a>
                   </div>
+                  -->
                 </div>
               </div>
             </li>

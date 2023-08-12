@@ -304,3 +304,11 @@ class Waste(models.Model):
     total1 = models.DecimalField(decimal_places=2, max_digits=10, default=0)
     total2 = models.DecimalField(decimal_places=2, max_digits=10, default=0)
 
+
+class ProductAccept(models.Model):
+    shop = models.ForeignKey(Shop, null=True, on_delete=models.SET_NULL)
+    user = models.ForeignKey(User, null=True, on_delete=models.SET_NULL)
+    product = models.ForeignKey(Product, null=True, on_delete=models.SET_NULL)
+    qty = models.IntegerField()
+    ts = models.DateTimeField()
+

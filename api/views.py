@@ -2,9 +2,9 @@ from rest_framework.generics import ListAPIView
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from app.serializers import ProductSerializer, ShopSerializer, OrgClientSerializer, OrderSerializer, \
-    ProductsRequestSerializer
+    ProductsRequestSerializer, ProductAcceptSerializer
 from app.models import Product, Order, ShopUserAssign, Shop, User, UserShops, City, OrgClient, \
-    ProductRequest, ProductRequestItem, Waste, ShopStock
+    ProductRequest, ProductRequestItem, Waste, ShopStock, ProductAccept
 from django.utils.timezone import now
 from django.db.models import Sum, Q, F
 from django.db.models.expressions import RawSQL
@@ -404,3 +404,29 @@ class ProductRequestsListAPIView(APIView):
         return Response({'result': 'Ok'})
 
 
+class ProductAcceptListView(APIView):
+    def get(self, request, *args, **kwargs):
+        date_from = request.GET.get('dateFrom', now().date())
+        date_to = request.GET.get('dateTo', now().date())
+        shop_id = self.request.session.get('shop_id', None)
+        qs = ProductAccept.objects.filter(
+            shop_id=shop_id, ts__date__lte=date_to, ts__gte=date_from
+                                           ).exclude(product__isnull=True).order_by('-ts')
+        # ser = ProductAcceptSerializer(qs, many=True)
+
+        res = {}
+        for x in qs:
+            _k = x.ts.strftime('%Y.%m.%d')
+            if _k not in res:
+                res[_k] = []
+            ser = ProductAcceptSerializer(instance=x)
+            res[_k].append(ser.data)
+        data = []
+        for k in res:
+            data.append(
+                {
+                    'date': k,
+                    'items': res[k]
+                }
+            )
+        return Response(data)

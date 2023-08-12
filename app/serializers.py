@@ -1,6 +1,6 @@
 from rest_framework import serializers
 from .models import KeyType, Product, Shop, ShopStock, OrgClient, \
-    ProductRequest, ProductRequestItem, Order, User
+    ProductRequest, ProductRequestItem, Order, User, ProductAccept
 from django.db.models import Count, Q, F, Sum
 
 
@@ -117,7 +117,7 @@ class ProductsRequestSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = ProductRequest
-        fields = ['id', 'ts', 'items',]
+        fields = ['id', 'ts', 'items']
 
 
 class UserSerializer(serializers.ModelSerializer):
@@ -128,3 +128,12 @@ class UserSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
         fields = ['id', 'username', 'gids']
+
+
+class ProductAcceptSerializer(serializers.ModelSerializer):
+    product = ProductSerializer()
+
+    class Meta:
+        fields = ['id', 'shop_id', 'user_id', 'product', 'ts']
+        model = ProductAccept
+

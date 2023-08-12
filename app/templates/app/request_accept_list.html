@@ -4,13 +4,13 @@
 {% block content %}
   <h1>Отчет по приходам по заявкам</h1>
   <div id="app">
-    <product-request-report :isAccept="true"></product-request-report>
+    <product-request-accept-list></product-request-accept-list>
   </div>
 {% endblock %}
 {% block extra_js %}
   {% render_bundle 'chunk-common' %}
   <!-- chunk-products-request -->
-  {% render_bundle 'chunk-product-request-report' %}
+  {% render_bundle 'chunk-product-request-accept-list' %}
   {% render_bundle 'main' %}
 {% endblock %}
 {% block json_data %}
