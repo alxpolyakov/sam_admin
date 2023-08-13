@@ -96,8 +96,8 @@
           <tbody>
           <tr>
             <th colspan="6"></th>
-            <th colspan="2" class="text-service">Услуги</th>
-            <th colspan="2" class="text-goods">Реализация</th>
+            <th colspan="2" class="text-service text-center">Услуги</th>
+            <th colspan="2" class="text-goods text-center">Продажа</th>
             <td colspan="3">З/П</td>
           </tr>
           <tr>
