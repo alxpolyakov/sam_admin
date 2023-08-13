@@ -209,7 +209,6 @@
             <td colspan="2">{{ (report.total1 + report.total2).toFixed(2) }}</td>
 
             <td colspan="3">{{report.workerTotal.toFixed(2)}}</td>
-
           </tr>
           <tr>
             <th colspan="3">∑ услуг</th>
@@ -499,6 +498,7 @@ export default {
   font-size: .875rem;
   line-height: .5;
   border-radius: .2rem;
+  margin: .1rem .1rem;
 }
 td.btn-group-xs {
   padding-left: 0.05rem;
@@ -511,7 +511,7 @@ td.btn-group-xs {
 .mt--5 {
   margin-top: -1.25rem;
 }
-.table td {
+.table td, .table th {
   border-left: 1px solid #dee2e6;
   border-right: 1px solid #dee2e6;
 }

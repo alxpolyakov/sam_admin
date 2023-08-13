@@ -1,7 +1,7 @@
 <template>
   <div class="container-fluid">
     <div class="row">
-      <div class="col-12 input-group">
+      <div class="input-group col-6">
         <div class="input-group-prepend">
           <span class="input-group-text" id="">Диапазон дат</span>
         </div>
@@ -18,8 +18,8 @@
           <thead>
           <tr>
             <th colspan="6"></th>
-            <th colspan="2" class="text-center">УСЛУГИ</th>
-            <th colspan="2"  class="text-center">ПРОДАЖА</th>
+            <th colspan="2" class="text-center text-service">УСЛУГИ</th>
+            <th colspan="2"  class="text-center text-goods">ПРОДАЖА</th>
             <th colspan="3"></th>
           </tr>
           <tr>
@@ -29,10 +29,10 @@
             <th>Наименование</th>
             <th>Вид оплаты</th>
             <th>Кол-во</th>
-            <th>Цена</th>
-            <th>Сумма</th>
-            <th>Цена</th>
-            <th>Сумма</th>
+            <th class="text-service">Цена</th>
+            <th class="text-service">Сумма</th>
+            <th class="text-goods">Цена</th>
+            <th class="text-goods">Сумма</th>
             <th>З/п</th>
             <th>Мастер</th>
             <th>Время</th>
@@ -84,10 +84,10 @@
               </span>
             </td>
             <td>{{ item.quantity }}</td>
-            <td>{{ item.product.price2 }}</td>
-            <td>{{ item.total2 }}</td>
-            <td>{{ item.product.price1 }}</td>
-            <td>{{ item.total1 }}</td>
+            <td class="text-service">{{ item.product.price2 }}</td>
+            <td class="text-service">{{ item.total2 }}</td>
+            <td class="text-goods">{{ item.product.price1 }}</td>
+            <td class="text-goods">{{ item.total1 }}</td>
             <td>{{item.worker_sub_total}}</td>
             <td>{{item.user.username}}</td>
             <td :title="formatDate(item.ts)">{{ formatDate(item.ts).split(' ')[1] }}</td>
@@ -95,49 +95,57 @@
           </tbody>
           <tbody>
           <tr>
-            <th colspan="7" class="text-right">Итого</th>
-            <td colspan="2">{{ report.total1.toFixed(2) }}</td>
-            <td >{{ report.total2.toFixed(2) }}</td>
+            <th colspan="6"></th>
+            <th colspan="2" class="text-service">Услуги</th>
+            <th colspan="2" class="text-goods">Реализация</th>
+            <td colspan="3">З/П</td>
+          </tr>
+          <tr>
+            <th colspan="7" class="text-nowrap text-right text-service">∑ нал</th>
+            <td colspan="" class=" text-service">{{ report.cacheTotal1.toFixed(2) }}</td>
+            <th colspan="" class="text-nowrap text-right  text-goods">∑ нал</th>
+            <td colspan="" class="  text-goods" >{{ report.cacheTotal2.toFixed(2) }}</td>
+            <td colspan="3"></td>
+          </tr>
+          <tr>
+            <th colspan="7" class="text-right  text-service">∑ карта</th>
+            <td colspan="" class=" text-service">{{ report.cardTotal1.toFixed(2) }}</td>
+            <th colspan="" class="text-right text-nowrap text-goods">∑ карта</th>
+            <td colspan="" class="text-goods">{{ report.cardTotal2.toFixed(2) }}</td>
+            <td colspan="3"></td>
+          </tr>
+          <tr>
+            <th colspan="7"  class="text-right text-nowrap text-service">∑ безнал</th>
+            <td colspan="" class="text-service">{{ report.bankTotal1.toFixed(2) }}</td>
+            <th colspan="" class="text-right text-nowrap text-goods">∑ безнал</th>
+            <td colspan="" class="text-goods">{{ report.bankTotal2.toFixed(2) }}</td>
+            <td colspan="3"></td>
+          </tr>
+          <tr>
+            <th colspan="7" class="text-right text-service">Итого</th>
+            <td colspan="" class="text-service">{{ report.total1.toFixed(2) }}</td>
+            <th class="text-goods">Итого</th>
+            <td class="text-goods">{{ report.total2.toFixed(2) }}</td>
             <td colspan="3">{{report.workerTotal.toFixed(2)}}</td>
 
           </tr>
           <tr>
-            <th colspan="7" class="text-right">Итого нал</th>
-            <td colspan="2">{{ report.cacheTotal1.toFixed(2) }}</td>
-            <td colspan=""  >{{ report.cacheTotal2.toFixed(2) }}</td>
-            <td colspan="3"></td>
+            <th colspan="7"></th>
+            <th colspan=""  class="text-right text-nowrap">∑ нал</th>
+            <td colspan="2">{{(report.cacheTotal1+report.cacheTotal2).toFixed(2)}}</td>
+            <td colspan="4"></td>
           </tr>
           <tr>
-            <th colspan="7" class="text-right">Итого карта</th>
-            <td colspan="2">{{ report.cardTotal1.toFixed(2) }}</td>
-            <td colspan="">{{ report.cardTotal2.toFixed(2) }}</td>
-            <td colspan="3"></td>
+            <th colspan="7"></th>
+            <th colspan=""  class="text-right text-nowrap">∑ карта</th>
+            <td colspan="2">{{(report.cardTotal1+report.cardTotal2).toFixed(2)}}</td>
+            <td colspan="4"></td>
           </tr>
           <tr>
-            <th colspan="7"  class="text-right">Итого безнал</th>
-            <td colspan="2">{{ report.bankTotal1.toFixed(2) }}</td>
-            <td colspan="">{{ report.bankTotal2.toFixed(2) }}</td>
-            <td colspan="3"></td>
-          </tr>
-          <tr>
-            <th colspan="7"  class="text-right">∑ нал</th>
-            <td colspan="3">{{(report.cacheTotal1+report.cacheTotal2).toFixed(2)}}</td>
-            <td colspan="3"></td>
-          </tr>
-          <tr>
-            <th colspan="7"  class="text-right">∑ карта</th>
-            <td colspan="3">{{(report.cardTotal1+report.cardTotal2).toFixed(2)}}</td>
-            <td colspan="3"></td>
-          </tr>
-          <tr>
-            <th colspan="7"  class="text-right">∑ безнал</th>
-            <td colspan="3">{{(report.bankTotal1+report.bankTotal1).toFixed(2)}}</td>
-            <td colspan="3"></td>
-          </tr>
-          <tr>
-            <th colspan="7"  class="text-right">∑ безнал</th>
-            <td colspan="3">{{(report.cacheTotal1+report.cacheTotal2+report.cardTotal1+report.cardTotal2+ report.bankTotal1+report.bankTotal1).toFixed(2)}}</td>
-            <td colspan="3"></td>
+            <th colspan="7"></th>
+            <th colspan=""  class="text-right text-nowrap" >∑ безнал</th>
+            <td colspan="2">{{(report.bankTotal1+report.bankTotal1).toFixed(2)}}</td>
+            <td colspan="4"></td>
           </tr>
           </tbody>
         </table>
@@ -277,6 +285,7 @@ export default {
   font-size: .875rem;
   line-height: .5;
   border-radius: .2rem;
+  margin:  .1rem .1rem;
 }
 td.btn-group-xs {
   padding-left: 0.05rem;
@@ -288,5 +297,15 @@ td.btn-group-xs {
 }
 .mt--5 {
   margin-top: -1.25rem;
+}
+.text-service {
+  color: #0000FF
+}
+.text-goods {
+  color: #008000
+}
+.table td, .table th {
+  border-left: 1px solid #dee2e6;
+  border-right: 1px solid #dee2e6;
 }
 </style>
