@@ -208,29 +208,30 @@
           </tbody>
           <tbody v-if="report">
           <tr>
-            <th colspan="7" class="text-right">Итого</th>
+            <th colspan="3">∑ услуг</th>
+            <td>{{report.serviceTotal.toFixed(2)}}</td>
+            <th colspan="2" class="text-right">Итого</th>
             <th colspan="2">{{ (report.total1 + report.total2).toFixed(2) }}</th>
 
             <td colspan="3">{{report.workerTotal.toFixed(2)}}</td>
           </tr>
           <tr>
-            <th colspan="3">∑ услуг</th>
-            <td>{{report.serviceTotal.toFixed(2)}}</td>
-            <th colspan="3" class="text-right">Итого нал</th>
+            <th colspan="3">∑ продаж</th>
+            <td>{{report.goodsTotal.toFixed(2)}}</td>
+            <th colspan="2" class="text-right">Итого нал</th>
             <td colspan="2">{{ (report.cacheTotal1 + report.cacheTotal2).toFixed(2) }}</td>
             <td colspan=""  ></td>
             <td colspan="3"></td>
           </tr>
           <tr>
-            <th colspan="3">∑ продаж</th>
-            <td>{{report.goodsTotal.toFixed(2)}}</td>
-            <th colspan="3" class="text-right">Итого карта</th>
+
+            <th colspan="6" class="text-right">Итого карта</th>
             <td colspan="2">{{ (report.cardTotal1 + report.cardTotal2).toFixed(2) }}</td>
             <td colspan=""></td>
             <td colspan="3"></td>
           </tr>
           <tr>
-            <th colspan="7"  class="text-right">Итого безнал</th>
+            <th colspan="6"  class="text-right">Итого безнал</th>
             <td colspan="2">{{ (report.bankTotal1 + report.bankTotal2).toFixed(2)}}</td>
             <td colspan=""></td>
             <td colspan="3"></td>
