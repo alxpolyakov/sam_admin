@@ -37,7 +37,10 @@
         </button>
         {% if not request.user.is_anonymious  %}
 
-        <a class="navbar-brand" href="{% url 'home' %}">sam-masters</a>
+        <a class="navbar-brand" href="{% url 'home' %}">
+        <img src="{% static 'images/logo-sam-masters.webp' %}" style="width: 190px">
+
+        </a>
 
 
         <div class="collapse navbar-collapse" id="navbarSupportedContent">
@@ -82,8 +85,8 @@
             </li>
             {% endif %}
           </ul>
-          <ul class="nav navbar-nav navbar-right nav-list">
-            <li class="nav-item ">
+          <ul class="nav navbar-nav navbar-right nav-list ">
+            <li class="nav-item current-shop">
               {% if not request.iser.is_anonymous %}
                 {% if 1 in request.user.get_gids  %}
               <div class="dropdown">
@@ -105,7 +108,7 @@
               {{ shop.name }}
                   {% endif %}
               {% endif %}
-            <li class="nav-item">{{ request.user.username }}</li>
+            <li class="nav-item username">{{ request.user.username }}</li>
             <li class="nav-item">
               <form class="form-inline" method="post" action="{% url 'account_logout' %}">
                 {% csrf_token %}

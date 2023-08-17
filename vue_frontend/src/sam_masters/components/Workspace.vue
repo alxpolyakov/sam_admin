@@ -38,7 +38,7 @@
 
     <div class="row">
       <div class="col-12">
-        <div class="form-group">
+        <div class="form-group mb-0">
           <div class="form-check-inline">
             <label class="form-check-label">
               <input type="radio" v-model="order.paymentType"
@@ -62,10 +62,11 @@
     </div>
     <div class="row">
       <div class="col-9">
-        <label class="control-label">Введите артикул заготовки</label>
+
+        <label class="control-label col-4 mb-0">Введите артикул заготовки</label>
         <vue-bootstrap-autocomplete
             ref="productSearch"
-            class="mb-4"
+            class="mb-4 col-8"
             v-model="productsQuery"
             :ieCloseFix="false"
             :data="searchedProducts"
@@ -113,11 +114,11 @@
 
       </div>
       <div class="col-1">
-        <label for="currentQty">Кол-во</label>
+        <label for="currentQty" class="mb-0">Кол-во</label>
         <input type="number" min="1" step="1" v-model="order.quantity" class="form-control">
       </div>
       <div class="col-2">
-        <label class="d-block">&nbsp;</label>
+        <label class="d-block mb-0">&nbsp;</label>
         <button class="btn btn-primary" @click="saveOrder()">Добавить</button>
       </div>
     </div>
@@ -129,7 +130,7 @@
     </div>
     <div class="row mt-3" >
       <div class="col-12">
-        <table class="table table-sm table-sm small table-striped">
+        <table class="table medium table-striped">
           <thead>
             <tr>
               <th>№</th>
@@ -170,7 +171,7 @@
               <button class="btn btn-primary btn-sm btn-z"
                       title="Заявка" @click="makeRequest(item)"
               >
-                z
+                <span>z</span>
               </button>
 
             </td>
@@ -195,10 +196,12 @@
                 Карточка
               </span>
             </td>
-            <td>{{ item.quantity }}</td>
-            <td>{{item.price}}</td>
-            <td>{{item.total}}</td>
-            <td>{{item.worker_sub_total}}</td>
+            <td class="text-center">{{ item.quantity }}</td>
+            <td class="price text-center" :class="'price-' +  item.price_type.toLowerCase()">
+              {{item.price.toFixed(2)}}
+            </td>
+            <td class="text-center">{{item.total.toFixed(2)}}</td>
+            <td class="text-center">{{item.worker_sub_total}}</td>
             <td>{{item.user.username}}</td>
             <td :title="formatDate(item.ts)">{{ formatDate(item.ts).split(' ')[1] }}</td>
           </tr>
@@ -206,7 +209,7 @@
           <tbody v-if="report">
           <tr>
             <th colspan="7" class="text-right">Итого</th>
-            <td colspan="2">{{ (report.total1 + report.total2).toFixed(2) }}</td>
+            <th colspan="2">{{ (report.total1 + report.total2).toFixed(2) }}</th>
 
             <td colspan="3">{{report.workerTotal.toFixed(2)}}</td>
           </tr>
@@ -214,22 +217,22 @@
             <th colspan="3">∑ услуг</th>
             <td>{{report.serviceTotal.toFixed(2)}}</td>
             <th colspan="3" class="text-right">Итого нал</th>
-            <td colspan="2">{{ report.cacheTotal1.toFixed(2) }}</td>
-            <td colspan=""  >{{ report.cacheTotal2.toFixed(2) }}</td>
+            <td colspan="2">{{ (report.cacheTotal1 + report.cacheTotal2).toFixed(2) }}</td>
+            <td colspan=""  ></td>
             <td colspan="3"></td>
           </tr>
           <tr>
             <th colspan="3">∑ продаж</th>
             <td>{{report.goodsTotal.toFixed(2)}}</td>
             <th colspan="3" class="text-right">Итого карта</th>
-            <td colspan="2">{{ report.cardTotal1.toFixed(2) }}</td>
-            <td colspan="">{{ report.cardTotal2.toFixed(2) }}</td>
+            <td colspan="2">{{ (report.cardTotal1 + report.cardTotal2).toFixed(2) }}</td>
+            <td colspan=""></td>
             <td colspan="3"></td>
           </tr>
           <tr>
             <th colspan="7"  class="text-right">Итого безнал</th>
-            <td colspan="2">{{ report.bankTotal1.toFixed(2) }}</td>
-            <td colspan="">{{ report.bankTotal2.toFixed(2) }}</td>
+            <td colspan="2">{{ (report.bankTotal1 + report.bankTotal2).toFixed(2)}}</td>
+            <td colspan=""></td>
             <td colspan="3"></td>
           </tr>
           </tbody>
@@ -505,8 +508,8 @@ td.btn-group-xs {
   padding-right: 0.05rem;
 }
 .btn-z {
-  padding-top: 0.05rem;
-  padding-bottom: 0.05rem;
+  padding-top: 0rem;
+  padding-bottom: 0rem;
 }
 .mt--5 {
   margin-top: -1.25rem;
@@ -514,5 +517,28 @@ td.btn-group-xs {
 .table td, .table th {
   border-left: 1px solid #dee2e6;
   border-right: 1px solid #dee2e6;
+}
+.price-d {
+  background-image: url("/static/images/discont_icon.jpg");
+  background-repeat: no-repeat;
+  background-position: right top;
+
+;
+}
+.price-d2 {
+  background-image: url("/static/images/discont_icon2.jpg");
+  background-repeat: no-repeat;
+  background-position: right top;
+}
+.btn-group-xs > .btn-xs {
+  padding: 0.1rem 0.1rem !important;
+}
+.btn-z span {
+  display: block;
+  margin-top: -0.1rem;
+  margin-bottom: -0.1rem;
+}
+.medium {
+  font-size: 90%;
 }
 </style>
