@@ -1,7 +1,7 @@
 <template>
   <div class="container-fluid">
     <div class="row">
-      <div class="col-12">
+      <div class="col-12 ">
         <button class="btn btn-sm btn-secondary"
                 v-text="(!showSelect? 'Показать':'Скрыть') + ' рабочую область'"
                 @click="showSelect=!showSelect"
@@ -9,8 +9,8 @@
       </div>
     </div>
     <div class="row" v-if="showSelect">
-      <div class="col-6 h500">
-        <button class="btn btn-outline-secondary mr-2 mt-1"
+      <div class="col-6 h500 btn-group-xs">
+        <button class="btn btn-outline-secondary mr-2 mt-1 btn-sm"
                 :class="c!==currentCategory ? 'btn-default': 'btn-success'"
                 v-for="(c, idx) in categories"
                 v-bind:key="idx" v-text="c.name"
@@ -89,7 +89,7 @@
                        :name="'priceType'"
                        class="form-check-input"
                        value="S">
-                Стандарт <span v-if="selectedProduct">{{ selectedProduct.price1 }}/{{ selectedProduct.price2 }}</span>
+                Стандарт <span v-if="selectedProduct">{{ (parseFloat(selectedProduct.price1) + parseFloat(selectedProduct.price2)).toFixed(2) }}</span>
               </label>
             </div>
             <div class="form-check-inline">
@@ -97,7 +97,7 @@
                 <input type="radio" v-model="order.priceType"
                        :name="'priceType'"
                        class="form-check-input" value="D">
-                Скидка <span v-if="selectedProduct">{{ selectedProduct.price1_d }}/{{ selectedProduct.price2_d }}</span>
+                Скидка <span v-if="selectedProduct">{{ (parseFloat(selectedProduct.price1_d) + parseFloat(selectedProduct.price2_d)).toFixed(2) }}</span>
               </label>
             </div>
             <div class="form-check-inline">
@@ -106,7 +106,7 @@
                        :name="'priceType'"
                        class="form-check-input" value="D2">
                 Скидка2 <span
-                  v-if="selectedProduct">{{ selectedProduct.price1_d2 }}/{{ selectedProduct.price2_d2 }}</span>
+                  v-if="selectedProduct">{{ (parseFloat(selectedProduct.price1_d2) + parseFloat(selectedProduct.price2_d2)).toFixed(2) }}</span>
               </label>
             </div>
           </div>
@@ -338,7 +338,7 @@ export default {
     },
     moneyBack(item){
       let self = this
-      let qty = prompt('Введите количество для возврата:')
+      let qty = parseFloat(prompt('Введите количество для возврата:'))
       if(qty <= item.quantity) {
         // alert('Позиция помечна как брак, не забудьте сдать бракованную заготовку.')
         axios.put(`/api/order/${item.id}/`, {back: qty}).then(function () {
@@ -541,5 +541,8 @@ td.btn-group-xs {
 }
 .medium {
   font-size: 90%;
+}
+.btn-group-xs > .btn-sm {
+  padding: 0.2rem 0.2rem !important;
 }
 </style>

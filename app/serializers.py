@@ -88,6 +88,8 @@ class OrderSerializer(serializers.ModelSerializer):
             obj.total1 = 0
         if obj.total2 is None:
             obj.total2 = 0
+        if obj.quantity == 0:
+            return obj.price1 + obj.price2
         return Decimal(obj.total1) + Decimal(obj.total2)/obj.quantity
 
     def get_waste_qty(self, obj):

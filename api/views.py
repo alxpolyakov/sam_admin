@@ -74,6 +74,7 @@ class OrderView(APIView):
                 return Response({'errors': ['client']}, status=400)
         order = Order.objects.create(
             client=client, product=product, price_type=price_type,
+            price1=price1, price2=price2,
             worker_sub_total=worker_total, total1=total_1,
             total2=total_2, ts=now(), user=self.request.user,
             shop_id=shop_id, quantity=data['quantity'],
