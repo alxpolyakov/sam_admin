@@ -144,7 +144,7 @@ class ProductsRequestView(TemplateView):
         try:
             req = ProductRequest.objects.get(
                 shop_id=shop_id,
-                is_sent=False)
+                is_created=False)
         except ProductRequest.DoesNotExist:
             req = None
         if req is not None:
