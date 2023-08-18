@@ -54,7 +54,7 @@
           <tr v-for="(x, num) in schedule.users" :key="x.id" :class="(user.id === x.id)?'currentUser':''">
             <td class="small" v-text="num+1"></td>
             <td class="small" v-text="x.username"></td>
-            <td v-for="(r, _i) in x.assign" :key="_i">
+            <td class="small"  v-for="(r, _i) in x.assign" :key="_i">
               <div class="form-group">
                 <select v-model="r.shop_id" class="form-control form-control-sm"
                         v-if="user.gids.indexOf(1) !== -1">
