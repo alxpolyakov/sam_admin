@@ -74,6 +74,7 @@ class OrderSerializer(serializers.ModelSerializer):
     back_qty = serializers.SerializerMethodField()
     price = serializers.SerializerMethodField('get_price')
     total = serializers.SerializerMethodField('get_total')
+    shop = ShopSerializer()
 
     def get_total(self, obj):
         if obj.total1 is None:
@@ -110,11 +111,12 @@ class OrderSerializer(serializers.ModelSerializer):
     def get_type(self, obj):
         return obj.product.type
 
+
     class Meta:
         model = Order
         fields = ['id', 'price_type', 'price1', 'price2', 'name', 'price',
                   'quantity', 'total1', 'total2', 'type',
-                  'worker_sub_total', 'ts', 'product', 'user',
+                  'worker_sub_total', 'ts', 'product', 'user', 'shop',
                   'payment_type', 'total',
                   'waste_qty', 'back_qty']
 
