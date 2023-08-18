@@ -184,4 +184,8 @@ export default {
 .currentUser {
   background-color: yellow;
 }
+.table-sm th, .table-sm td {
+    padding: 0.15rem;
+  line-height: 80%;
+}
 </style>
