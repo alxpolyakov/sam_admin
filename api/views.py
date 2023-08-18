@@ -15,6 +15,9 @@ from datetime import timedelta, datetime
 from functools import reduce
 from operator import or_
 
+import locale
+locale.setlocale(locale.LC_ALL, 'ru_RU.UTF-8')
+
 
 class CategoryProductsListAPIView(ListAPIView):
     serializer_class = ProductSerializer
