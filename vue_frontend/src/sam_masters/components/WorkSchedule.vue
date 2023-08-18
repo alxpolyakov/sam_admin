@@ -43,12 +43,15 @@
         <table class="table table-striped table-condensed table-sm" v-if="Object.keys(schedule).length">
           <thead>
           <tr>
-            <th></th>
-            <th v-for="(x, idx) in schedule.schedule" :key="idx" v-text="x.date"></th>
+            <th colspan="2"></th>
+            <th v-for="(x, idx) in schedule.dates"
+                :key="idx" v-text="x.text"
+                :class="(x.dow === 0 || x.dow === 6)?'rest':''"
+            ></th>
           </tr>
           </thead>
           <tbody v-if="showRows">
-          <tr v-for="(x, num) in schedule.users" :key="x.id">
+          <tr v-for="(x, num) in schedule.users" :key="x.id" :class="(user.id === x.id)?'currentUser':''">
             <td class="small" v-text="num+1"></td>
             <td class="small" v-text="x.username"></td>
             <td v-for="(r, _i) in x.assign" :key="_i">
@@ -92,13 +95,15 @@ cities.forEach(function (c) {
     c.active = false;
   }
 })
+let prevMonday = new Date();
+prevMonday.setDate(prevMonday.getDate() - (prevMonday.getDay() + 6) % 7);
 
 export default {
   name: 'WorkSchedule',
   data() {
     return {
-      dateFrom: moment().format('YYYY-MM-DD'),
-      dateTo: moment().add(6, 'days').format('YYYY-MM-DD'),
+      dateFrom: moment(prevMonday).format('YYYY-MM-DD'),
+      dateTo: moment(prevMonday).add(6, 'days').format('YYYY-MM-DD'),
       schedule: {},
       cities: cities,
       showRows: true,
@@ -158,8 +163,8 @@ export default {
         }
       })
       cities = cities.join(',')
-      return `/api/work-schedule/?date?dateFrom=${this.dateFrom}&dateTo=${this.dateTo}&cities=${cities}`
-    }
+      return `/api/work-schedule/?dateFrom=${this.dateFrom}&dateTo=${this.dateTo}&cities=${cities}`
+    },
 
   },
 
@@ -173,5 +178,10 @@ export default {
   max-width: 100%;
   overflow-x: scroll;
 }
-
+.rest {
+  color: #721c24;
+}
+.currentUser {
+  background-color: yellow;
+}
 </style>

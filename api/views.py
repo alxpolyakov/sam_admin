@@ -171,6 +171,7 @@ class WorkScheduleView(APIView):
     def _date_range(self, request):
         date_from = request.GET.get('dateFrom', now().date().strftime('%Y-%m-%d'))
         date_from = datetime.strptime(date_from, '%Y-%m-%d')
+        print(date_from)
         date_to = request.GET.get('dateTo', (now() + timedelta(days=7)).date().strftime('%Y-%m-%d'))
         date_to = datetime.strptime(date_to, '%Y-%m-%d')
         return date_from, date_to
@@ -186,8 +187,13 @@ class WorkScheduleView(APIView):
         # print(shops)
         dates = []
         while current <= date_to:
-            _d = current.strftime('%d.%m.%Y')
-            dates.append(_d)
+            _d = current.strftime('%d %b, %a')
+            dates.append(
+                {
+                    'text': _d,
+                    'dow': int(current.strftime('%w'))
+                }
+            )
             current += timedelta(days=1)
         admin_groups = Group.objects.filter(id__in=[1])
         cities_cnd = [Q(shops__city=c) for c in cities]
