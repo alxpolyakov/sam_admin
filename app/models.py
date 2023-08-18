@@ -115,6 +115,7 @@ class KeyType(models.Model):
     name = models.CharField(max_length=255)
     is_active = models.BooleanField(default=True)
     percent = models.PositiveSmallIntegerField(default=0)
+    is_internal = models.BooleanField(default=False)
 
     def __str__(self):
         return self.name

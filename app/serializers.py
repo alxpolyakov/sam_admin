@@ -55,7 +55,7 @@ class KeyTypeSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = KeyType
-        fields = ['id', 'name']
+        fields = ['id', 'name', 'is_internal', 'is_active']
 
 
 class ShopSerializer(serializers.ModelSerializer):
