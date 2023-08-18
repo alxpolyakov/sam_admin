@@ -246,6 +246,12 @@
 
 <script>
 const categories = JSON.parse(document.getElementById('key-types').innerText)
+let _categories = []
+categories.forEach(function (c) {
+  if(!c.is_internal){
+    _categories.push(c)
+  }
+})
 // const products = JSON.parse(document.getElementById('AllProducts').innerText)
 const productX = {}
 const axios = require('axios')
@@ -271,7 +277,7 @@ export default {
   data() {
     return {
       staticRoot: '',
-      categories: categories,
+      categories: _categories,
       currentCategory: null,
       categoryProducts: [],
       productX: {},
