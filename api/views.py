@@ -277,6 +277,7 @@ class ShopStockAPIview(APIView):
                    ).values('group', 'sku', 'shop_id', 'id', 'in_stock', 'group_name')
         if not request.user.is_superuser:
             qs = qs.filter(in_stock__isnull=False).exclude(in_stock=0)
+        qs = qs.order_by('group_name', 'sku')
         # qs = ShopStock.objects.filter(shop_id=pk).annotate(
         #     group=F('product__group__name'),
         #     sku=F('product__sku')

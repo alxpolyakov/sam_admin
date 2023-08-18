@@ -103,7 +103,7 @@ def stock_report(request, pk):
     shop = Shop.objects.get(id=pk)
     qs = ShopStock.objects.filter(shop_id=pk).select_related(
         'product', 'product__group', 'shop'
-    )
+    ).order_by('product__group__name', 'product__sku')
     ts = now()
     response = HttpResponse(content_type='application/vnd.ms-excel')
     filename = 'Остатки-%s-%s.xlsx' % (shop.name, ts.strftime('%Y.%m.%d-%H:%m:%s'))
@@ -112,7 +112,7 @@ def stock_report(request, pk):
                                          )
     # response['Content-Disposition'] = "attachment; filename*=UTF-8''REPORT.xlsx"
     col_headers = ['Группа', "Артикул", "Количество"]
-    col_widths = [12, 13, 2]
+    col_widths = [40, 40, 10]
     wb = Workbook()
     ws = wb.active
     for i, h in enumerate(col_headers):
@@ -121,8 +121,14 @@ def stock_report(request, pk):
         key = '%s1' % (col_name,)
         ws[key].font = Font(bold=True)
     ws.append(col_headers)
-    for x in qs.values():
-        ws.append(list(x))
+    for x in qs:
+        ws.append(
+            [
+                x.product.group.name,
+                x.product.sku,
+                x.in_stock
+            ]
+        )
     wb.save(response)
     return response
 
