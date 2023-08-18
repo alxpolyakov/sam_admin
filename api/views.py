@@ -332,6 +332,8 @@ class ProductSearchView(ListAPIView):
                 shop_id=RawSQL('SELECT %s AS shop_id', (shop_id,)))
             if 'checkStock' in self.request.GET:
                 qs = qs.filter(in_stock__gt=0)
+        if self.request.GET.get('area', None) == 'workspace':
+            qs = qs.filter(group__is_internal=False)
         return qs
 
 

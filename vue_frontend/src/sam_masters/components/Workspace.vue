@@ -453,7 +453,7 @@ export default {
       if(!self.productsQuery){
         self.searchedProducts = []
       }
-      const url = `/api/product-search/?q=${encodeURI(self.productsQuery)}`
+      const url = `/api/product-search/?q=${encodeURI(self.productsQuery)}&area=workspace`
       axios.get(url).then(function (resp) {
         self.searchedProducts = resp.data
       }).catch(function (err){
