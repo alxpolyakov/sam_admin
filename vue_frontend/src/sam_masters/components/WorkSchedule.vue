@@ -2,10 +2,7 @@
   <div class="container-fluid">
     <div class="row">
       <div class="col-2 form-group">
-        <input type="date" class="form-control" v-model="dateFrom">
-      </div>
-      <div class="col-2 form-group">
-        <input type="date" class="form-control" v-model="dateTo">
+        <input type="week" class="form-control" v-model="dateFrom" >
       </div>
       <div class="col-2">
         <button class="btn-sm btn btn-secondary" @click="getSchedule(true)">
@@ -68,7 +65,7 @@
                   <span v-if="r.shop_id===null">Не назначено</span>
                   <span v-else-if="r.shop_id===-1">Выходной</span>
                   <span v-else-if="r.shop_id===-2">Отпуск</span>
-                  <span v-else v-text="schedule.shop_x[r.shop_id]"></span>
+                  <span v-else v-text="schedule.shop_x[r.shop_id].name"></span>
                 </span>
               </div>
             </td>
@@ -102,7 +99,7 @@ export default {
   name: 'WorkSchedule',
   data() {
     return {
-      dateFrom: moment(prevMonday).format('YYYY-MM-DD'),
+      dateFrom: moment(prevMonday).format('YYYY')+'-W' +  moment(prevMonday).format('ww'),
       dateTo: moment(prevMonday).add(6, 'days').format('YYYY-MM-DD'),
       schedule: {},
       cities: cities,
@@ -163,7 +160,9 @@ export default {
         }
       })
       cities = cities.join(',')
-      return `/api/work-schedule/?dateFrom=${this.dateFrom}&dateTo=${this.dateTo}&cities=${cities}`
+      let dateTo = moment(this.dateFrom).add(6, 'days').format('YYYY-MM-DD')
+      let dateFrom = moment(this.dateFrom).format('YYYY-MM-DD')
+      return `/api/work-schedule/?dateFrom=${dateFrom}&dateTo=${dateTo}&cities=${cities}`
     },
 
   },
@@ -186,6 +185,6 @@ export default {
 }
 .table-sm th, .table-sm td {
     padding: 0.15rem;
-  line-height: 80%;
+  line-height: 100%;
 }
 </style>

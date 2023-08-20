@@ -7,6 +7,8 @@ from django.db.models import Max
 
 class Command(BaseCommand):
     def handle(self, *args, **options):
+        uids = []
+        sids = []
         mysql_conn = connections['old']
         cur = mysql_conn.cursor()
         cur.execute('SELECT * FROM `companies`')
@@ -27,7 +29,7 @@ class Command(BaseCommand):
                 city = minsk
             else:
                 city = None
-            Shop.objects.update_or_create(
+            s = Shop.objects.update_or_create(
                 id=r['ID'],
                 defaults={'city': city, 'name': r['NAME_SHOP'],
                           'phone': r['PHONE'], 'sort': r['SORT'],
@@ -35,7 +37,8 @@ class Command(BaseCommand):
                           'time_on': r['TIME_ON'], 'time_off': r['TIME_OFF'],
                           'firm_id': r['ID_COMPANI']
                           }
-                                          )
+                                          )[0]
+            sids.append(s.id)
         grp = Group.objects.get(name='Мастера')
         User.objects.all().delete()
         cur.execute('SELECT * FROM `users` ORDER BY `users`.`ID` ASC')
@@ -56,6 +59,7 @@ class Command(BaseCommand):
                           'phone': r[12], 'position': pos}
                                           )[0]
             u.groups.add(grp)
+            uids.append(u.id)
         print('users ready')
         cur.execute('SELECT * FROM `keys_groups` order by id')
         key_types_x = {}
@@ -153,6 +157,12 @@ class Command(BaseCommand):
         fmt = ', '.join(['(%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)'] * n)
         sql = sql.format(fmt)
         pg_cursor.execute(sql, values)
+        print('Services ready')
+        cur.execute('SELECT * FROM sheet_masters')
+        n = 0
+        values = []
+
+
         pg_cursor.close()
 
 
