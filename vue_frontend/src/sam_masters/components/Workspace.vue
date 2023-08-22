@@ -130,7 +130,7 @@
     </div>
     <div class="row mt-3" >
       <div class="col-12">
-        <table class="table medium table-striped">
+        <table class="table table-striped table-sm">
           <thead>
             <tr>
               <th>№</th>
@@ -554,5 +554,15 @@ td.btn-group-xs {
 }
 .font-h {
   font-size: 16px;
+}
+.table tr {
+
+}
+.table  td {
+  padding-top: 0;
+  padding-bottom: 0;
+}
+.table-sm {
+  font-size: 0.8rem;
 }
 </style>
