@@ -2,6 +2,7 @@ from django.db import models
 from django.utils.timezone import now
 from django.contrib.auth.models import AbstractUser
 from django.contrib.auth.validators import UnicodeUsernameValidator
+from .constants import PRODUCT_TYPE_CHOICES, GOOD, SERVICE
 
 
 class Firm(models.Model):
@@ -27,8 +28,12 @@ class Position(models.Model):
         verbose_name_plural = 'Должности'
 
 
+class MyValidator(UnicodeUsernameValidator):
+    regex = r'^[\w.@+\- ]+$'
+
+
 class User(AbstractUser):
-    username_validator = UnicodeUsernameValidator()
+    username_validator = MyValidator()
 
     firm = models.ForeignKey(Firm, null=True, on_delete=models.SET_NULL)
     edit_keys = models.BooleanField(default=False)
@@ -50,6 +55,7 @@ class User(AbstractUser):
             'unique': "A user with that username already exists.",
         },
     )
+
     def get_gids(self):
         return list(self.groups.values_list('id', flat=True))
 
@@ -71,6 +77,13 @@ class UserShops(models.Model):
 
     class Meta:
         db_table = 'app_user_shops'
+
+
+class AuthLog(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+    shop = models.ForeignKey('Shop', on_delete=models.CASCADE)
+    logout_ts = models.DateTimeField(null=True)
+    login_ts = models.DateTimeField(null=True)
 
 
 class City(models.Model):
@@ -116,6 +129,8 @@ class KeyType(models.Model):
     is_active = models.BooleanField(default=True)
     percent = models.PositiveSmallIntegerField(default=0)
     is_internal = models.BooleanField(default=False)
+    product_type = models.CharField(max_length=2, null=True,
+                                    choices=PRODUCT_TYPE_CHOICES)
 
     def __str__(self):
         return self.name
@@ -151,13 +166,6 @@ class Supplier(models.Model):
         verbose_name_plural = 'Поставщики'
 
 
-GOOD = 'G'
-SERVICE = 'S'
-
-PRODUCT_TYPE_CHOICES = (
-    (GOOD, 'Товар',),
-    (SERVICE, 'Услуга',)
-)
 
 
 class Product(models.Model):

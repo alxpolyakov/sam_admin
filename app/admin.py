@@ -20,9 +20,6 @@ class FirmAdmin(admin.ModelAdmin):
     list_display = ['name']
 
 
-
-
-
 @admin.register(User)
 class CustomUserAdmin(UserAdmin):
     list_display = ("username", 'phone', 'position',  "is_staff", 'get_shops')
@@ -76,8 +73,8 @@ class ShopAdmin(admin.ModelAdmin):
 
 @admin.register(KeyType)
 class KeyTypeAdmin(admin.ModelAdmin):
-    list_display = ('id', 'name', 'is_active', 'percent', 'np')
-    list_editable = ('name', 'is_active', 'percent',)
+    list_display = ('id', 'name', 'is_active', 'percent', 'product_type')
+    list_editable = ('name', 'is_active', 'percent', 'product_type')
 
     def np(self, obj):
         return obj.np

@@ -40,20 +40,23 @@ class CustomUserCreationForm(UserCreationForm):
             self.add_error('username', 'Symbols @/./-/+ are not allowed in username.')
         return cleaned_data
 # same for UserChangeForm
+
+
 class CustomUserChangeForm(UserChangeForm):
     shops = forms.ModelMultipleChoiceField(widget=forms.CheckboxSelectMultiple,
                                            queryset=Shop.objects.all(),
                                            label='Доступные мастерские')
+    username = forms.CharField(max_length=255)
+
     class Meta(UserChangeForm.Meta):
         model = User
-
-        # Removed email field. Anyone won't want to change email after registering. Go as you like.
 
     def clean_username(self):
         username = self.cleaned_data.get('username')
         # val = UnicodeUsernameValidator()
         # val.validate(username)
         return username
+
     def clean(self):
         cleaned_data = super(CustomUserChangeForm, self).clean()
         username = cleaned_data.get('username')
