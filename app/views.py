@@ -1,6 +1,7 @@
 import json
 from datetime import timedelta
 from django.contrib.auth.decorators import login_required
+from .decorators import check_user_permission
 from django.utils.decorators import method_decorator
 from django.contrib.auth.views import LoginView, LogoutView
 from django.views.generic import TemplateView, RedirectView
@@ -23,7 +24,7 @@ from openpyxl.styles import Font
 from urllib.parse import quote
 from .serializers import ProductsRequestSerializer
 alphabet = string.ascii_uppercase + string.digits
-
+from .constants import Group
 
 def send_shop_sms(shop, message):
     url = 'https://userarea.sms-assistent.by/api/v1/send_sms/plain/?'
@@ -208,6 +209,15 @@ class RequestAcceptListView(TemplateView):
 
 class ProductRequestReport(TemplateView):
     template_name = 'app/product_request_report.html'
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        return ctx
+
+
+@method_decorator(check_user_permission(Group.admins), name="dispatch")
+class LoginControlView(TemplateView):
+    template_name = 'app/login_control.html'
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)

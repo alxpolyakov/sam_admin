@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% load render_bundle from webpack_loader %}
+{% block title %}График работы мастеров на мастерских{% endblock %}
+{% block content %}
+  <h1>График работы мастеров на мастерских</h1>
+  <div id="app">
+    <login-control></login-control>
+  </div>
+{% endblock %}
+{% block extra_js %}
+  {% render_bundle 'chunk-common' %}
+  {% render_bundle 'chunk-login-control' %}
+  {% render_bundle 'main' %}
+{% endblock %}

@@ -8,7 +8,8 @@ const pages = {
         chunks: ['chunk-vendors', 'chunk-common', 'chunk-state', 'chunk-workspace',
           'chunk-shop-stock', 'chunk-products', 'chunk-products-request',
           'chunk-products-request-list', 'chunk-job-report',
-          'chunk-product-request-accept-list', 'chunk-product-request-report'
+          'chunk-product-request-accept-list', 'chunk-product-request-report',
+          'chunk-login-control'
         ]
     },
 };
