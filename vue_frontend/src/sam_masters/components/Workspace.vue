@@ -61,8 +61,7 @@
       </div>
     </div>
     <div class="row">
-      <div class="col-9">
-        <label>&nbsp;</label>
+      <div class="col-4">
         <vue-bootstrap-autocomplete
             ref="productSearch"
             class=""
