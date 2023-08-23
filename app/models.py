@@ -116,7 +116,7 @@ class Shop(models.Model):
                                       related_name='stock_by_shop')
 
     def __str__(self):
-        return self.name
+        return '%s - %s' %(self.id,  self.name,)
 
     class Meta:
         verbose_name = 'Магазин'
