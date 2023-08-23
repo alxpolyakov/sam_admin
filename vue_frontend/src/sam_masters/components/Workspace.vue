@@ -380,6 +380,11 @@ export default {
     },
     saveOrder: function () {
       let self = this;
+      console.log(self.order.client, self.order.paymentType)
+      if (self.order.paymentType === 'B' && self.order.client === null){
+        alert('При выборе безналичной оплаты обязательно заполнение поля "Организация"')
+        return
+      }
       axios.post('/api/order/', self.order).then(function (resp) {
         console.log(resp)
         let paymentType = self.order.paymentType + ''

@@ -46,6 +46,7 @@ class OrderView(APIView):
         total_1 = 0
         total_2 = 0
         items = {}
+
         if int(data.get('quantity')) <= 0:
             return Response({'errors': ['quantity']}, status=400)
         product = data.get('item', None)
