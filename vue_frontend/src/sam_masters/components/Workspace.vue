@@ -216,32 +216,32 @@
           </tbody>
           <tbody v-if="report">
           <tr>
-            <th colspan="5" class="text-right">∑ услуг</th>
+            <th colspan="5" class="text-right">Всего услуг</th>
             <td>{{report.serviceTotal.toFixed(2)}}</td>
-            <th colspan="2" class="text-right font-h">Итого</th>
-            <th colspan="" class="font-h">{{ (report.total1 + report.total2).toFixed(2) }}</th>
+            <th colspan="2" class="text-right">Итого</th>
+            <th colspan="" class="">{{ (report.total1 + report.total2).toFixed(2) }}</th>
 
             <td colspan="">{{report.workerTotal.toFixed(2)}}</td>
             <td colspan="2"></td>
           </tr>
           <tr>
-            <th colspan="5"  class="text-right">∑ продаж</th>
+            <th colspan="5"  class="text-right">Всего продаж</th>
             <td>{{report.goodsTotal.toFixed(2)}}</td>
-            <th colspan="2" class="text-right font-h">Итого нал</th>
-            <td colspan="2" class="font-h">{{ (report.cacheTotal1 + report.cacheTotal2).toFixed(2) }}</td>
+            <th colspan="2" class="text-right">Итого нал</th>
+            <td colspan="2" class="">{{ (report.cacheTotal1 + report.cacheTotal2).toFixed(2) }}</td>
             <td colspan=""  ></td>
             <td colspan="3"></td>
           </tr>
           <tr>
 
-            <th colspan="8" class="text-right font-h">Итого карта</th>
-            <td colspan="2" class="font-h">{{ (report.cardTotal1 + report.cardTotal2).toFixed(2) }}</td>
+            <th colspan="8" class="text-right">Итого карта</th>
+            <td colspan="2" class="">{{ (report.cardTotal1 + report.cardTotal2).toFixed(2) }}</td>
             <td colspan=""></td>
             <td colspan=""></td>
           </tr>
           <tr>
-            <th colspan="8"  class="text-right font-h">Итого безнал</th>
-            <td colspan="2" class="font-h">{{ (report.bankTotal1 + report.bankTotal2).toFixed(2)}}</td>
+            <th colspan="8"  class="text-right">Итого безнал</th>
+            <td colspan="2" class="">{{ (report.bankTotal1 + report.bankTotal2).toFixed(2)}}</td>
             <td colspan=""></td>
             <td colspan=""></td>
           </tr>
@@ -566,7 +566,7 @@ td.btn-group-xs {
 .btn-group-xs > .btn-sm {
   padding: 0.2rem 0.2rem !important;
 }
-.font-h {
+. {
   font-size: 16px;
 }
 .table tr {
