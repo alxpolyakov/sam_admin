@@ -61,7 +61,7 @@
       </div>
     </div>
     <div class="row">
-      <div class="col-4">
+      <div class="col-5">
         <vue-bootstrap-autocomplete
             ref="productSearch"
             class=""
@@ -332,6 +332,7 @@ export default {
     addItem: function (item) {
       this.selectedProduct = item
       this.productsQuery = item.sku
+      this.order.item = item
       this.searchedProducts = []
 
     },
@@ -561,7 +562,7 @@ td.btn-group-xs {
   /*font-size: 90%;*/
 }
 .btn-group-xs > .btn-sm {
-  padding: 0.2rem 0.2rem !important;
+  padding: 0 0.2rem !important;
 }
 . {
   font-size: 16px;
