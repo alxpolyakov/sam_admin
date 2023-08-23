@@ -572,7 +572,7 @@ td.btn-group-xs {
 .table tr {
 
 }
-.table  td {
+.table  td, .table  th {
   padding-top: 0;
   padding-bottom: 0;
 }
