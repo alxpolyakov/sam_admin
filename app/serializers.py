@@ -1,6 +1,6 @@
 from rest_framework import serializers
 from .models import KeyType, Product, Shop, ShopStock, OrgClient, \
-    ProductRequest, ProductRequestItem, Order, User, ProductAccept
+    ProductRequest, ProductRequestItem, Order, User, ProductAccept, Waste
 from django.db.models import Count, Q, F, Sum
 from decimal import Decimal
 
@@ -64,6 +64,12 @@ class ShopSerializer(serializers.ModelSerializer):
         fields = ['id', 'name', 'phone', 'time_on', 'time_off', 'city_id']
 
 
+class WasteSerializer(serializers.ModelSerializer):
+    class Meta:
+        fields = ['waste_qty', 'back_qty', 'total1', 'total2', 'ts', 'id']
+        model = Waste
+
+
 class OrderSerializer(serializers.ModelSerializer):
     name = serializers.SerializerMethodField('get_name')
     # ts = serializers.SerializerMethodField('get_ts')
@@ -75,6 +81,7 @@ class OrderSerializer(serializers.ModelSerializer):
     price = serializers.SerializerMethodField('get_price')
     total = serializers.SerializerMethodField('get_total')
     shop = ShopSerializer()
+    waste = WasteSerializer(many=True)
 
     def get_total(self, obj):
         if obj.total1 is None:
@@ -118,7 +125,7 @@ class OrderSerializer(serializers.ModelSerializer):
                   'quantity', 'total1', 'total2', 'type',
                   'worker_sub_total', 'ts', 'product', 'user', 'shop',
                   'payment_type', 'total',
-                  'waste_qty', 'back_qty']
+                  'waste_qty', 'back_qty', 'waste']
 
 
 class OrgClientSerializer(serializers.ModelSerializer):

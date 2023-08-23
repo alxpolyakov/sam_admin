@@ -2,7 +2,7 @@ from rest_framework.generics import ListAPIView
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from app.serializers import ProductSerializer, ShopSerializer, OrgClientSerializer, OrderSerializer, \
-    ProductsRequestSerializer, ProductAcceptSerializer
+    ProductsRequestSerializer, ProductAcceptSerializer, WasteSerializer
 from app.models import Product, Order, ShopUserAssign, Shop, User, UserShops, City, OrgClient, \
     ProductRequest, ProductRequestItem, Waste, ShopStock, ProductAccept
 from django.utils.timezone import now
@@ -93,7 +93,21 @@ class OrderView(APIView):
     def put(self, request, pk, *args, **kwargs):
         order = Order.objects.get(id=pk)
         if request.data.get('waste', None) and int(request.data.get('waste', '0')):
-            Waste.objects.create(order=order, ts=now(),
+            qty = int(request.data.get('waste', '0'))
+            new_order = Order.objects.create(
+                shop=order.shop,
+                user=order.user,
+                quantity=qty,
+                product=order.product,
+                price1=order.price1,
+                price2=order.price2,
+                price_type=order.price_type,
+                client=order.client,
+                total1=0,
+                total2=0,
+                worker_sub_total=0
+            )
+            Waste.objects.create(order=new_order, ts=now(),
                                  waste_qty=int(request.data.get('waste', '0')))
             return Response('Ok')
         if request.data.get('back', None) and int(request.data.get('back', '0')):
@@ -104,12 +118,25 @@ class OrderView(APIView):
                 return Response({'errors': ['quantity']}, status=400)
             if qty > order.quantity:
                 return Response({'errors': ['quantity']}, status=400)
-            order.quantity -= qty
-            order.total1 = order.price1*order.quantity
-            order.total2 = order.price2*order.quantity
-            order.worker_sub_total = (order.total2 + order.total1) * order.product.worker_percent/100
-            order.save()
-            Waste.objects.create(order=order, ts=now(),
+            new_order = Order.objects.create(
+                shop=order.shop,
+                user=order.user,
+                quantity=qty,
+                product=order.product,
+                price1=order.price1,
+                price2=order.price2,
+                price_type=order.price_type,
+                client=order.client,
+                total1=-order.price1*qty,
+                total2=-order.price2*qty,
+                worker_sub_total=-(order.price1*qty+order.price2*qty) * order.product.worker_percent/100
+            )
+            # order.quantity -= qty
+            # order.total1 = order.price1*order.quantity
+            # order.total2 = order.price2*order.quantity
+            # order.worker_sub_total = (order.total2 + order.total1) * order.product.worker_percent/100
+            # order.save()
+            Waste.objects.create(order=new_order, ts=now(),
                                  back_qty=int(request.data.get('back', '0')),
                                  total1=order.price1*qty,
                                  total2=order.price2*qty
@@ -147,9 +174,11 @@ class ReportView(APIView):
             'total1': Decimal(0),
             'total2': Decimal(0),
             'serviceTotal': Decimal(0),
-            'goodsTotal': Decimal(0)
+            'goodsTotal': Decimal(0),
+            'items': []
                }
         # print(qs)
+        cnt = 0
         for idx, item in enumerate(qs):
             res['total1'] += Decimal(item.total1)
             res['total2'] += Decimal(item.total2)
@@ -166,6 +195,26 @@ class ReportView(APIView):
             elif item.payment_type == 'K':
                 res['cardTotal1'] += Decimal(item.total1)
                 res['cardTotal2'] += Decimal(item.total2)
+            z = dict(OrderSerializer(instance=item).data)
+            del z['waste']
+            res['items'].append({
+                'type': 'item',
+                'item': z,
+                'n': cnt
+            })
+            for w in item.waste.order_by('-ts'):
+                ws = WasteSerializer(instance=w)
+                res['items'].append(
+                    {
+                        'n': cnt,
+                        'type': 'waste',
+                        'item': ser.data[idx],
+                        'waste': ws.data
+                    }
+                )
+                cnt += 1
+            cnt += 1
+
         return Response(res)
 
 

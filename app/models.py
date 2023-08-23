@@ -166,8 +166,6 @@ class Supplier(models.Model):
         verbose_name_plural = 'Поставщики'
 
 
-
-
 class Product(models.Model):
     group = models.ForeignKey(KeyType, verbose_name="Группа", on_delete=models.CASCADE,
                               related_name='products')
@@ -312,6 +310,7 @@ class Waste(models.Model):
     back_qty = models.PositiveSmallIntegerField(default=0)
     total1 = models.DecimalField(decimal_places=2, max_digits=10, default=0)
     total2 = models.DecimalField(decimal_places=2, max_digits=10, default=0)
+    worker_pen = models.DecimalField(decimal_places=2, max_digits=10, default=0)
 
 
 class ProductAccept(models.Model):

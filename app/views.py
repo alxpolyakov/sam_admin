@@ -154,6 +154,12 @@ class ProductsRequestView(TemplateView):
                 is_created=False)
         except ProductRequest.DoesNotExist:
             req = None
+        except ProductRequest.MultipleObjectsReturned:
+            qs = ProductRequest.objects.filter(
+                shop_id=shop_id,
+                is_created=False)
+            req = qs.first()
+            qs.exclude(id=req.id).update(is_created=True)
         if req is not None:
             ser = ProductsRequestSerializer(instance=req)
             ctx['products_request'] = json.loads(json.dumps(ser.data))

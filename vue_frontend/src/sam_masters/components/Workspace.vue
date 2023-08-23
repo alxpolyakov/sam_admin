@@ -62,11 +62,10 @@
     </div>
     <div class="row">
       <div class="col-9">
-
-        <label class="control-label col-4 mb-0">&nbsp;</label>
+        <label>&nbsp;</label>
         <vue-bootstrap-autocomplete
             ref="productSearch"
-            class="mb-4 col-8"
+            class=""
             v-model="productsQuery"
             :ieCloseFix="false"
             :data="searchedProducts"
@@ -81,7 +80,7 @@
             </div>
           </template>
         </vue-bootstrap-autocomplete>
-        <div class="row mt--5">
+        <div class="row mt-5">
           <div class="col-12">
             <div class="form-check-inline">
               <label class="form-check-label">
@@ -156,23 +155,32 @@
                       @click="deleteOrder(item)">
                 <i class="fa-solid fa-trash"></i>
               </button>
-                <button class="btn btn-secondary btn-xs"
+              <button
+                  v-if="item.waste_qty+item.back_qty < item.quantity"
+                  class="btn btn-secondary btn-xs"
                       title="Пометить как брак"
                       @click="makeWaste(item)"
               >
                 <i class="fa fa-arrows-rotate"></i>
               </button>
-                            <button class="btn btn-dark btn-xs"
+              <button
+                  v-if="item.waste_qty+item.back_qty < item.quantity"
+                  class="btn btn-dark btn-xs"
                       title="Пометить как возврат"
                       @click="moneyBack(item)"
               >
                 <i class="fa fa-backward"></i>
               </button>
-              <button class="btn btn-primary btn-sm btn-z"
+              <button
+                  v-if="item.waste_qty+item.back_qty < item.quantity"
+                  class="btn btn-primary btn-sm btn-z"
                       title="Заявка" @click="makeRequest(item)"
               >
                 <span>z</span>
               </button>
+
+
+
 
             </td>
             <td>{{ item.product.group_name }}</td>
@@ -545,6 +553,7 @@ td.btn-group-xs {
   display: block;
   margin-top: -0.1rem;
   margin-bottom: -0.1rem;
+  line-height: 100%;
 }
 .medium {
   /*font-size: 90%;*/
