@@ -112,11 +112,9 @@
 
       </div>
       <div class="col-1">
-        <label for="currentQty" class="mb-0">Кол-во</label>
         <input type="number" min="1" step="1" v-model="order.quantity" class="form-control">
       </div>
       <div class="col-2">
-        <label class="d-block mb-0">&nbsp;</label>
         <button class="btn btn-primary" @click="saveOrder()">Добавить</button>
       </div>
     </div>
