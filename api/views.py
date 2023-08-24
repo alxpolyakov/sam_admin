@@ -439,6 +439,8 @@ class ProductsRequestView(APIView):
                                                          request=req)
                 _ids.append(item.id)
         ProductRequestItem.objects.filter(request=req).exclude(id__in=_ids).delete()
+        req.is_created = True
+        req.save()
         return Response({'success': True})
 
 

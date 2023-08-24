@@ -89,8 +89,7 @@
     </div>
 
     <h3 class="">Заявка <span v-if="request.id">{{ request.id }}</span>
-      <button class="btn btn-primary float-right " @click="save()">Сохранить</button>
-      <button class="btn btn-secondary float-right mr-2">Отправить</button>
+      <button class="btn btn-primary float-right " @click="save()">Отправить</button>
     </h3>
     <div class="row mb-5">
       <div class="col-12">
@@ -239,6 +238,7 @@ export default {
       let self = this
       axios.post('/api/products-request/', self.request).then(function (resp) {
         console.log(resp.data)
+        self.request = initialRequest
       }).catch(function (err) {
         console.log(err)
       })
