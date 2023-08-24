@@ -221,7 +221,7 @@ export default {
       if (!input) {
         self.searchedProducts = []
       }
-      const url = `/api/product-search/?q=${encodeURI(input)}&type=G`
+      const url = `/api/product-search/?q=${encodeURI(input)}`
       return new Promise((resolve) => {
         if (input.length < 3) {
           return resolve([])
