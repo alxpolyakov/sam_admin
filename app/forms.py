@@ -4,9 +4,12 @@ from django.utils.translation import gettext_lazy as _
 from .models import Shop, User
 from django.contrib.auth.forms import UserCreationForm, UserChangeForm
 from django.contrib.auth.validators import UnicodeUsernameValidator
+
+
 class AuthenticationForm(AuthenticationForm):
     username = UsernameField(widget=forms.TextInput(attrs={"autofocus": True}))
-    shop = forms.ModelChoiceField(queryset=Shop.objects.order_by('sort'),
+    shop = forms.ModelChoiceField(queryset=Shop.objects.filter(id__gt=0).order_by('sort'),
+
                                   label='Выберите магазин в котором вы будете работать')
     password = forms.CharField(
         label=_("Password"),
