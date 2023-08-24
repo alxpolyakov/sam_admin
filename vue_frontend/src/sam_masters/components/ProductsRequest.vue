@@ -23,14 +23,14 @@
                role="tabpanel" aria-labelledby="nav-products-tab">
             <div class="row mb-5">
               <div class="col-6 h400">
-                <button class="btn btn-outline-secondary mr-2 mt-1"
+                <button class="btn btn-sm btn-secondary mr-2 mt-1"
                         :class="c!==currentCategory ? 'btn-default': 'btn-success'"
                         v-for="(c, idx) in categories"
                         v-bind:key="idx" v-text="c.name"
                         @click="setCategory(c)"
                 ></button>
               </div>
-              <div class="col-6 h400">
+              <div class="col-6 h400 btn-group-xs">
                 <button v-for="p in categoryProducts" v-text="p.sku"
                         class="btn btn-outline-secondary
               btn-sm mr-1 mt-1" :key="p.id" @click="addItem(p)"
@@ -258,5 +258,11 @@ export default {
 .h400 {
   height: 400px;
   overflow-y: scroll;
+}
+.btn-sm {
+  padding: 0 0.2rem !important;
+}
+.btn-group-xs > .btn-xs {
+  padding: 0.1rem 0.1rem !important;
 }
 </style>
