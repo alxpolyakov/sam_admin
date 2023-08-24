@@ -283,6 +283,7 @@ class ProductRequest(models.Model):
     ts = models.DateTimeField(default=now)
     is_created = models.BooleanField(default=False)
     mail_log = models.TextField(null=True)
+    is_received = models.BooleanField(default=False)
     # items = models.ManyToManyField(Product, blank=True, through='ProductRequestItem')
 
 

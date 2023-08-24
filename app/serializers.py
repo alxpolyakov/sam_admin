@@ -147,7 +147,7 @@ class ProductsRequestSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = ProductRequest
-        fields = ['id', 'ts', 'items']
+        fields = ['id', 'ts', 'items', 'is_received']
 
 
 class UserSerializer(serializers.ModelSerializer):

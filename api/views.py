@@ -469,6 +469,12 @@ class ProductRequestsListAPIView(APIView):
         req.save()
         return Response({'result': 'Ok'})
 
+    def delete(self, request, pk, *args, **kwargs):
+        item = ProductRequestItem.objects.get(id=pk)
+        item.delete()
+        return Response({'result': 'Ok'})
+
+
 
 class ProductAcceptListView(APIView):
     def get(self, request, *args, **kwargs):

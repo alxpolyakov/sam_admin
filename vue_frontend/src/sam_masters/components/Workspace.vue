@@ -561,7 +561,7 @@ td.btn-group-xs {
 .medium {
   /*font-size: 90%;*/
 }
-.btn-group-xs > .btn-sm {
+.btn-sm {
   padding: 0 0.2rem !important;
 }
 . {

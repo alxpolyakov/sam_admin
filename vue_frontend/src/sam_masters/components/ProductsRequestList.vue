@@ -2,11 +2,11 @@
   <div class="container">
     <div v-if="productRequests.length>0" class="row">
       <div class="card mb-3" v-for="z in productRequests" :key="z.id">
-        <div class="card-body" :class="z.is_received?'bg-light-green':''">
-          <h4>Заявка №{{z.id}} от {{formatDate(z.ts)}}
+        <div class="card-body" :class="z.is_received?'':'bg-light-green'">
+          <h4>Заявка №{{z.id}} от {{formatDate(z.ts)}} {{z}}
             <span v-if="z.is_received">(получено)</span>
           </h4>
-          <div class="text-right">
+          <div class="text-right" v-if="!z.is_received">
             <button class="btn btn-sm btn-primary" @click="acceptRequest(z)">Приходовать</button>
           </div>
         <table class="table table-condensed table-responsive table-sm">
