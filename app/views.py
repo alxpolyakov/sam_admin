@@ -10,7 +10,7 @@ from django.urls import reverse
 from django.db.models import Sum, F
 from django.db.models.expressions import RawSQL
 from django.contrib import messages
-from .models import Shop, User, ShopPassword, ShopStock, ProductRequest, Product, GOOD
+from .models import Shop, User, ShopPassword, ShopStock, ProductRequest, Product, GOOD, Order
 from .serializers import ProductSerializer
 from urllib.parse import urlencode
 from django.utils.timezone import now
@@ -25,6 +25,7 @@ from urllib.parse import quote
 from .serializers import ProductsRequestSerializer
 alphabet = string.ascii_uppercase + string.digits
 from .constants import Group
+
 
 def send_shop_sms(shop, message):
     url = 'https://userarea.sms-assistent.by/api/v1/send_sms/plain/?'
@@ -165,15 +166,15 @@ class ProductsRequestView(TemplateView):
             ctx['products_request'] = json.loads(json.dumps(ser.data))
         else:
             ctx['products_request'] = None
-        # qs = OrderItem.objects.filter(order__shop_id=shop_id, product__type=GOOD,
-        #                               order__ts__gte=now()-timedelta(days=10)
-        #                               ).annotate(sold=Sum('quantity'))
+        qs = Order.objects.filter(shop_id=shop_id,
+                                  ts__gte=now()-timedelta(days=10)
+                                  ).values('product_id').annotate(sold=Sum('quantity'))
         pids = []
         qty_x = {}
-        # for _ in qs:
-        #     pids.append(_.product_id)
-        #     qty_x[_.product_id] = _.sold
-        qs = Product.objects.filter(type=GOOD, id__in=pids)\
+        for _ in qs:
+            pids.append(_['product_id'])
+            qty_x[_['product_id']] = _['sold']
+        qs = Product.objects.filter(id__in=pids)\
             .annotate(
             group_name=F('group__name'),
             in_stock=RawSQL(
