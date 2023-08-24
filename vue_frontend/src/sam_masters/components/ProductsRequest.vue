@@ -238,7 +238,11 @@ export default {
       let self = this
       axios.post('/api/products-request/', self.request).then(function (resp) {
         console.log(resp.data)
-        self.request = initialRequest
+        self.request = {
+          id: null,
+          ts: null,
+          items: []
+          }
       }).catch(function (err) {
         console.log(err)
       })
