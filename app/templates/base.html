@@ -111,9 +111,9 @@
                    aria-expanded="false">{{ shop.name }}</a>
                 <div class="dropdown-menu"  aria-labelledby="dropdown01">
                   <div class="dropdown-item">
-                    <form method="post">
+                    <form method="post" action="{% url 'set-shop' %}?next={{ request.path }}">
                     {% csrf_token %}
-                    {% bootstrap_form shop_form %}
+                    {% bootstrap_field shop_form.shop addon_after='<button class="btn btn-primary" type="submit">&gt;&gt;</button>' addon_after_class=None %}
                     </form>
                   </div>
                 </div>

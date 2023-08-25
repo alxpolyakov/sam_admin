@@ -5,13 +5,14 @@ from django.conf import settings
 from app.views import LoginView, HomeView, SMSRedirectView, LogoutView, \
     WorkScheduleView, StockView, stock_report, ProductsView, ProductsRequestView, \
     ProductRequestListView, JobReportView, RequestAcceptListView, ProductRequestReport, \
-    LoginControlView
+    LoginControlView, set_shop
 
 urlpatterns = [
     path('', HomeView.as_view(), name='home'),
     path('login/', LoginView.as_view(), name='account_login'),
     path('logout/', LogoutView.as_view(), name='account_logout'),
     path('sms-password/', SMSRedirectView.as_view(), name='sms-password'),
+    path('set-shop/', set_shop, name='set-shop'),
     path('work-schedule/', WorkScheduleView.as_view(), name='work-schedule'),
     path('shop-stock/', StockView.as_view(), name='shop-stock'),
     path('shop-stock/<pk>/download/', stock_report, name='shop-stock-report'),

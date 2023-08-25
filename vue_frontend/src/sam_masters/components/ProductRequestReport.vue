@@ -2,10 +2,7 @@
   <div class="container-fluid">
     <div class="row">
       <div class="col-2 form-group">
-        <input type="date" class="form-control" v-model="dateFrom">
-      </div>
-      <div class="col-2 form-group">
-        <input type="date" class="form-control" v-model="dateTo">
+        <input type="month" class="form-control" v-model="dateFrom">
       </div>
       <div class="col-2">
         <button class=" btn btn-primary" @click="initData()">Показать</button>
@@ -94,7 +91,7 @@ export default {
       staticRoot: '',
       categories: categories,
       productRequests: [],
-      dateFrom: moment().add(-28, 'days').format('YYYY-MM-DD'),
+      dateFrom: moment().format('YYYY-MM'),
       dateTo:  moment().format('YYYY-MM-DD'),
       sourceURL: null,
     }
@@ -114,8 +111,9 @@ export default {
       let self = this;
 
       // self.dateFrom = new Date().getDate()
-
-      axios.get(`/api/product-requests-list/?dateFrom=${self.dateFrom}&dateTo=${self.dateTo}`).then(function (resp) {
+      let  dateFrom = moment(self.dateFrom).format('YYYY-MM-DD')
+      let dateTo = moment(self.dateFrom).add(1, 'M').format('YYYY-MM-DD')
+      axios.get(`/api/product-requests-list/?dateFrom=${dateFrom}&dateTo=${dateTo}`).then(function (resp) {
         self.productRequests = resp.data
       }).catch(function (err) {
         console.log(err)

@@ -1,5 +1,6 @@
 import json
 from datetime import timedelta
+from django.shortcuts import redirect
 from django.contrib.auth.decorators import login_required
 from .decorators import check_user_permission
 from django.utils.decorators import method_decorator
@@ -26,6 +27,7 @@ from .serializers import ProductsRequestSerializer
 from .constants import Group
 from datetime import date
 from dateutil.relativedelta import relativedelta, MO
+
 
 alphabet = string.ascii_uppercase + string.digits
 
@@ -235,3 +237,13 @@ class LoginControlView(TemplateView):
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
         return ctx
+
+
+def set_shop(request):
+    if not request.method == 'POST':
+        raise
+    form = ShopSelectForm(request.POST)
+    if form.is_valid():
+        request.session['shop_id'] = form.cleaned_data['shop'].id
+        return redirect(request.GET.get('next', '/'))
+

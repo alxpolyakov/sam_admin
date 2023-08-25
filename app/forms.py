@@ -6,9 +6,19 @@ from django.contrib.auth.forms import UserCreationForm, UserChangeForm
 from django.contrib.auth.validators import UnicodeUsernameValidator
 
 
+class ShopChoiceField(forms.ModelChoiceField):
+    def label_from_instance(self, obj):
+        return '%s - %s' % (obj.sort, obj.name,)
+
+
+class ShopMultipleChoiceField(forms.ModelMultipleChoiceField):
+    def label_from_instance(self, obj):
+        return '%s - %s' % (obj.sort, obj.name,)
+
+
 class AuthenticationForm(AuthenticationForm):
     username = UsernameField(widget=forms.TextInput(attrs={"autofocus": True}))
-    shop = forms.ModelChoiceField(queryset=Shop.objects.filter(id__gt=0).order_by('sort'),
+    shop = ShopChoiceField(queryset=Shop.objects.filter(id__gt=0).order_by('sort'),
 
                                   label='Выберите магазин в котором вы будете работать')
     password = forms.CharField(
@@ -27,8 +37,8 @@ class AuthenticationForm(AuthenticationForm):
 
 
 class ShopSelectForm(forms.Form):
-    shop = forms.ModelChoiceField(queryset=Shop.objects.order_by('sort'),
-                                  label='Выберите магазин')
+    shop = ShopChoiceField(queryset=Shop.objects.order_by('sort'),
+                           label='Выберите магазин')
 
 
 class CustomUserCreationForm(UserCreationForm):
@@ -46,9 +56,8 @@ class CustomUserCreationForm(UserCreationForm):
 
 
 class CustomUserChangeForm(UserChangeForm):
-    shops = forms.ModelMultipleChoiceField(widget=forms.CheckboxSelectMultiple,
-                                           queryset=Shop.objects.all(),
-                                           label='Доступные мастерские')
+    shops = ShopMultipleChoiceField(widget=forms.CheckboxSelectMultiple,
+                                    queryset=Shop.objects.order_by('sort'), label='Доступные мастерские')
     username = forms.CharField(max_length=255)
 
     class Meta(UserChangeForm.Meta):

@@ -291,6 +291,7 @@ class ProductRequestItem(models.Model):
     request = models.ForeignKey(ProductRequest, on_delete=models.CASCADE, related_name='items')
     item = models.ForeignKey(Product, on_delete=models.CASCADE)
     qty = models.IntegerField(default=0)
+    sent_qty = models.IntegerField(null=True)
     comment = models.TextField(null=True)
     is_sent = models.BooleanField(default=False, verbose_name='Отправлена со склада',
                                   db_comment='Отправлена со склада')
@@ -299,6 +300,13 @@ class ProductRequestItem(models.Model):
     is_received = models.BooleanField(default=False, verbose_name='Оприходована',
                                       db_comment="Оприходована")
     supplier_notified = models.BooleanField(default=False, verbose_name="Отправлена поставщику")
+    document = models.ForeignKey('ProductRequestDocument', null=True, blank=True,
+                                 related_name='items', on_delete=models.SET_NULL)
+
+
+class ProductRequestDocument(models.Model):
+    ts = models.DateField()
+    shop = models.ForeignKey(Shop, on_delete=models.CASCADE)
 
 
 class Waste(models.Model):

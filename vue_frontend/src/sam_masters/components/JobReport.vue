@@ -197,8 +197,6 @@ export default {
         })
       }
     },
-
-
     makeRequest(item){
       let self = this
       let qty = prompt('Введите количество для заявки:')
