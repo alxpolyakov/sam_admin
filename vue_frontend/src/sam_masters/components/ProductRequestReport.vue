@@ -43,6 +43,8 @@
                           <th>Группа</th>
                           <th>Артикул</th>
                           <th>Количество</th>
+                          <th>Мастер</th>
+                          <th>Примечание</th>
                           <th v-if="!req.is_received"></th>
                         </tr>
                       </thead>
@@ -52,6 +54,8 @@
                           <td>{{x.item.group_name}}</td>
                           <td>{{x.item.sku}}</td>
                           <td>{{x.qty}}</td>
+                          <td>{{x.user_name}}</td>
+                          <td>{{x.comment}}</td>
                           <td v-if="!req.is_received">
                             <button class="btn btn-danger btn-sm">
                               <i class="fa-solid fa-trash" @click="delItem(x.id)"></i>

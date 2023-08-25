@@ -136,9 +136,13 @@ class OrgClientSerializer(serializers.ModelSerializer):
 
 class ProductsRequestItemSerializer(serializers.ModelSerializer):
     item = ProductSerializer()
+    user_name = serializers.SerializerMethodField('get_user_name')
+
+    def get_user_name(self, obj):
+        return obj.user.name
 
     class Meta:
-        fields = ['id', 'item', 'qty']
+        fields = ['id', 'item', 'qty', 'comment', 'user_name']
         model = ProductRequestItem
 
 
