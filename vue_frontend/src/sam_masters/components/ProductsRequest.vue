@@ -1,6 +1,14 @@
 <template>
   <div class="container">
-    <div class="row">
+        <div class="row mb-3">
+      <div class="col-12 ">
+        <button class="btn btn-sm btn-secondary"
+                v-text="(!showSelect? 'Показать':'Скрыть') + ' рабочую область'"
+                @click="showSelect=!showSelect"
+        ></button>
+      </div>
+    </div>
+    <div class="row" v-if="showSelect">
       <div class="col-12">
         <nav>
           <ul class="nav nav-tabs " id="nav-tab" role="tablist">
@@ -37,18 +45,7 @@
                 ></button>
               </div>
             </div>
-            <div class="row mb-5">
-              <div class="col-12">
-                <autocomplete
-                    :search="searchProduct"
-                    placeholder="Наименование товара"
-                    aria-label="Наименование товара"
-                    :get-result-value="getProductSearchValue"
-                    @submit="addItem"
 
-                ></autocomplete>
-              </div>
-            </div>
           </div>
           <div class="tab-pane fade" id="nav-sales" role="tabpanel"
                aria-labelledby="nav-sales-tab">
@@ -87,6 +84,28 @@
         </div>
       </div>
     </div>
+    <div class="row mb-5">
+      <div class="col-12">
+        <vue-bootstrap-autocomplete
+            ref="productSearch"
+            class="product-search"
+            v-model="productsQuery"
+            :ieCloseFix="false"
+            :data="searchedProducts"
+            :serializer="(item) => item.sku"
+            :maxMatches="999"
+            @hit="onProductSelect($event)"
+            placeholder="Введите артикул заготовки"
+            @input="searchProduct">
+          <template slot="suggestion" slot-scope="{ data, htmlText }">
+            <div>
+              <span class="ml-4" v-html="htmlText"></span>
+              <small class="ml-4 gray" v-text="data.group_name"></small>
+            </div>
+          </template>
+        </vue-bootstrap-autocomplete>
+      </div>
+    </div>
 
     <h3 class="">Заявка <span v-if="request.id">{{ request.id }}</span>
       <button class="btn btn-primary float-right " @click="save()">Отправить</button>
@@ -99,7 +118,8 @@
             <th>№</th>
             <th>Группа</th>
             <th>Наименование</th>
-            <th>Кол</th>
+            <th>Кол-во</th>
+            <th>Примечание</th>
             <th></th>
           </tr>
           </thead>
@@ -108,8 +128,11 @@
             <td v-text="idx+1"></td>
             <td v-text="x.item.group_name"></td>
             <td v-text="x.item.sku"></td>
-            <td>
-              <input v-model="x.qty" type="number" step="1" min="0">
+            <td class="form-group qty">
+              <input v-model="x.qty" type="number" step="1" min="0" class="form-control form-control-sm">
+            </td>
+            <td class="form-group">
+              <input type="text" v-model="x.comment" class="form-control form-control-sm">
             </td>
             <td>
               <button class="btn btn-sm btn-danger" @click="delItem(idx)">
@@ -129,35 +152,20 @@
 </template>
 
 <script>
+import {debounce} from "lodash";
+
 const categories = JSON.parse(document.getElementById('key-types').innerText)
 // const products = JSON.parse(document.getElementById('AllProducts').innerText)
 // const productX = {}
 const axios = require('axios')
 axios.defaults.xsrfHeaderName = "X-CSRFToken";
 axios.defaults.xsrfCookieName = 'csrftoken';
-import '@trevoreyre/autocomplete-vue/dist/style.css'
+import VueBootstrapAutocomplete from '@vue-bootstrap-components/vue-bootstrap-autocomplete';
 
 // import { HotTable, HotColumn } from '@handsontable/vue';
-import {registerAllModules} from 'handsontable/registry';
-import Autocomplete from '@trevoreyre/autocomplete-vue'
-import 'handsontable/dist/handsontable.full.css';
 
-import {
-  registerCellType, // cell types' registering function
-  NumericCellType,
-  CheckboxCellType,
-} from 'handsontable/cellTypes';
 
-import {
-  registerPlugin, // plugins' registering function
-  UndoRedo,
-} from 'handsontable/plugins';
 
-registerCellType(NumericCellType);
-registerCellType(CheckboxCellType)
-registerPlugin(UndoRedo);
-
-registerAllModules()
 
 
 // const priceTypes = [
@@ -175,14 +183,18 @@ const initialRequest = {
 }
 export default {
   name: 'ProductsRequest',
-  components: {Autocomplete},
+  components: {VueBootstrapAutocomplete},
   data() {
     return {
       categories: categories,
       currentCategory: null,
       categoryProducts: null,
       lastSales: [],
-      request: initialRequest
+      request: initialRequest,
+      showSelect: false,
+      productsQuery: null,
+      searchedProducts:[],
+
 
     }
   },
@@ -208,7 +220,7 @@ export default {
       })
     },
     addItem(item) {
-      this.request.items.push({qty: 1, item: item})
+      this.request.items.push({qty: 1, item: item, comment: null})
     },
     delItem(idx) {
       this.request.items.splice(idx, 1)
@@ -216,24 +228,24 @@ export default {
     getProductSearchValue(result) {
       return result.sku
     },
-    searchProduct(input) {
+    onProductSelect(item) {
+      this.request.items.push({qty: 1, item: item, comment: null})
+      this.productsQuery = null
+    },
+    searchProduct: debounce(function(){
       let self = this
-      if (!input) {
+      if(!self.productsQuery){
         self.searchedProducts = []
       }
-      const url = `/api/product-search/?q=${encodeURI(input)}`
-      return new Promise((resolve) => {
-        if (input.length < 3) {
-          return resolve([])
-        }
-        axios.get(url).then(function (res) {
-          return resolve(res.data)
-
-        }).catch(function (err) {
-          console.log(err)
-        })
+      const url = `/api/product-search/?q=${encodeURI(self.productsQuery)}&area=workspace`
+      axios.get(url).then(function (resp) {
+        self.searchedProducts = resp.data
+      }).catch(function (err){
+        console.log(err);
       })
-    },
+
+    }, 0),
+
     save() {
       let self = this
       axios.post('/api/products-request/', self.request).then(function (resp) {
@@ -254,7 +266,7 @@ export default {
 }
 </script>
 
-<style scoped>
+<style>
 .h400 {
   height: 400px;
   overflow-y: scroll;
@@ -264,5 +276,15 @@ export default {
 }
 .btn-group-xs > .btn-xs {
   padding: 0.1rem 0.1rem !important;
+}
+.product-search .list-group-item {
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+}
+.form-group.qty {
+  max-width: 5%;
+}
+.qty input[type=number] {
+  max-width: 5em;
 }
 </style>

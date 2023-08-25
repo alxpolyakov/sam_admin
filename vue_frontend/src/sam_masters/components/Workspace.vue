@@ -61,7 +61,7 @@
       </div>
     </div>
     <div class="row">
-      <div class="col-5">
+      <div class="col-7 product-search">
         <vue-bootstrap-autocomplete
             ref="productSearch"
             class=""
@@ -69,6 +69,7 @@
             :ieCloseFix="false"
             :data="searchedProducts"
             :serializer="(item) => item.sku"
+            :maxMatches="999"
             @hit="onProductSelect($event)"
             placeholder="Введите артикул заготовки"
             @input="searchProduct">
@@ -507,7 +508,7 @@ export default {
 }
 </script>
 
-<style scoped>
+<style>
 .h500 {
   height: 500px;
   overflow-y: scroll;
@@ -562,7 +563,7 @@ td.btn-group-xs {
   /*font-size: 90%;*/
 }
 .btn-sm {
-  padding: 0 0.2rem !important;
+  padding: 0.2rem 0.2rem !important;
 }
 . {
   font-size: 16px;
@@ -576,5 +577,9 @@ td.btn-group-xs {
 }
 .table-sm {
   font-size: 0.8rem;
+}
+.product-search li.list-group-item {
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
 }
 </style>

@@ -106,7 +106,8 @@ class OrderView(APIView):
                 client=order.client,
                 total1=0,
                 total2=0,
-                worker_sub_total=0
+                worker_sub_total=0,
+                payment_type=order.payment_type
             )
             Waste.objects.create(order=new_order, ts=now(),
                                  waste_qty=int(request.data.get('waste', '0')))
@@ -130,7 +131,8 @@ class OrderView(APIView):
                 client=order.client,
                 total1=-order.price1*qty,
                 total2=-order.price2*qty,
-                worker_sub_total=-(order.price1*qty+order.price2*qty) * order.product.worker_percent/100
+                worker_sub_total=-(order.price1*qty+order.price2*qty) * order.product.worker_percent/100,
+                payment_type=order.payment_type
             )
             # order.quantity -= qty
             # order.total1 = order.price1*order.quantity
@@ -432,11 +434,12 @@ class ProductsRequestView(APIView):
                 if x['qty'] == 0:
                     ProductRequestItem.objects.filter(id=x['id'], request=req).delete()
 
-                ProductRequestItem.objects.update_or_create(id=x['id'], request=req,
-                                                            defaults=dict(qty=x['qty']))
+                ProductRequestItem.objects.update_or_create(
+                    id=x['id'], request=req,
+                    defaults=dict(qty=x['qty'], comment=x['comment']))
             else:
-                item = ProductRequestItem.objects.create(item_id=item_id, qty=x['qty'],
-                                                         request=req)
+                item = ProductRequestItem.objects.create(
+                    item_id=item_id, qty=x['qty'], comment=x['comment'], request=req)
                 _ids.append(item.id)
         ProductRequestItem.objects.filter(request=req).exclude(id__in=_ids).delete()
         req.is_created = True
