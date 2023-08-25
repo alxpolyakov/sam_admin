@@ -156,14 +156,23 @@ class ReportView(APIView):
     def get(self, request, *args, **kwargs):
         date_from = request.GET.get('dateFrom', now().date())
         date_to = request.GET.get('dateTo', now().date())
+
         qs = Order.objects.filter(
             ts__date__gte=date_from, ts__date__lte=date_to,
-            user=request.user, shop_id=request.session.get('shop_id')
                                       ).select_related(
             'product', 'product__group', 'user').annotate(
             waste_qty=Sum('waste__waste_qty'),
             back_qty=Sum('waste__back_qty')
-        ).order_by('-ts')
+        )
+        area = request.GET.get('area', 'shop')
+        if area == 'shop':
+            qs = qs.filter(shop_id=request.session.get('shop_id'))
+        elif area == 'user':
+            qs = qs.filter(user=request.user)
+        if request.GET.get('sort', None) is None:
+            qs = qs.order_by('-ts')
+        else:
+            qs = qs.order_by(request.GET.get('sort', None))
         ser = OrderSerializer(qs, many=True)
         res = {
             'orders': ser.data,

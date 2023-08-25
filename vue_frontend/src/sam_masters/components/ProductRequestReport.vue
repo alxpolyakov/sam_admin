@@ -94,7 +94,7 @@ export default {
       staticRoot: '',
       categories: categories,
       productRequests: [],
-      dateFrom: moment().add(-7, 'days').format('YYYY-MM-DD'),
+      dateFrom: moment().add(-28, 'days').format('YYYY-MM-DD'),
       dateTo:  moment().format('YYYY-MM-DD'),
       sourceURL: null,
     }

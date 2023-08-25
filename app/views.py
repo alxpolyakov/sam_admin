@@ -23,8 +23,11 @@ from openpyxl.utils import get_column_letter
 from openpyxl.styles import Font
 from urllib.parse import quote
 from .serializers import ProductsRequestSerializer
-alphabet = string.ascii_uppercase + string.digits
 from .constants import Group
+from datetime import date
+from dateutil.relativedelta import relativedelta, MO
+
+alphabet = string.ascii_uppercase + string.digits
 
 
 def send_shop_sms(shop, message):
@@ -166,8 +169,10 @@ class ProductsRequestView(TemplateView):
             ctx['products_request'] = json.loads(json.dumps(ser.data))
         else:
             ctx['products_request'] = None
+        today = now().date()
+        last_monday = today + relativedelta(weekday=MO(-1))
         qs = Order.objects.filter(shop_id=shop_id,
-                                  ts__gte=now()-timedelta(days=10)
+                                  ts__date__gte=last_monday
                                   ).values('product_id').annotate(sold=Sum('quantity'))
         pids = []
         qty_x = {}
@@ -186,7 +191,8 @@ class ProductsRequestView(TemplateView):
         qs = list(qs)
         for x in qs:
             x['sold_qty'] = qty_x[x['id']]
-        ctx['sold_qty'] = qs
+        sorted_items = sorted(qs,  key=lambda d: d['sold_qty'])
+        ctx['sold_qty'] = sorted_items
         return ctx
 
 

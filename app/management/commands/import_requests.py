@@ -4,7 +4,6 @@ from ...models import ProductRequest, ProductRequestItem, Shop, User, Product
 from django.utils import timezone
 
 
-
 class Command(BaseCommand):
     def handle(self, *args, **options):
         uids = list(User.objects.values_list('id', flat=True))
@@ -39,7 +38,8 @@ class Command(BaseCommand):
                     shop_id=r['ID_SHOP'] if r['ID_SHOP'] in sids else None,
                     user_id=r['ID_MASTER'] if r['ID_MASTER'] in uids else None,
                     is_created=True,
-                    mail_log=r['MAIL_REPORT']
+                    mail_log=r['MAIL_REPORT'],
+                    is_received=bool(r['OPRIHODOVONA'])
                 )
                 requests_data.append(
                     list(_d.values())
@@ -64,22 +64,23 @@ class Command(BaseCommand):
                 qty=r['KOL'],
                 is_sent=bool(r['SEND_FROM_SKALD']),
                 is_received=bool(r['OPRIHODOVONA']),
-                supplier_notified=bool(r['SEND_TO_PASTOVSCHIK']),
+                supplier_notified=True,
                 comment=r['COMENT']
 
             )
             items_data.append(list(_d.values()))
         print('INSERTING')
         cur = connections['default'].cursor()
-        sql = 'INSERT INTO app_productrequest (id, ts, shop_id, user_id, is_created, mail_log) VALUES {}'
-        fmt = ', '.join(['(%s, %s, %s, %s, %s, %s)'] * len(requests_data))
+        sql = 'INSERT INTO app_productrequest (id, ts, shop_id, user_id, is_created, mail_log, is_received) VALUES {}'
+        fmt = ', '.join(['(%s, %s, %s, %s, %s, %s, %s)'] * len(requests_data))
         sql = sql.format(fmt)
         values = []
         for x in requests_data:
             values += x
         cur.execute(sql, values)
         print('REQUESTS READY')
-        sql = 'INSERT INTO app_productrequestitem (id, request_id, item_id, qty, is_sent, is_received, ' \
+        sql = 'INSERT INTO app_productrequestitem (id, request_id, item_id, qty, is_sent, ' \
+              'is_received, ' \
               'supplier_notified, comment) VALUES {}'
         fmt = ', '.join(['(%s, %s, %s, %s, %s, %s, %s, %s)'] * len(items_data))
         sql = sql.format(fmt)

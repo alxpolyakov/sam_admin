@@ -413,7 +413,7 @@ export default {
     getReport: function () {
       let self = this;
       let dateFrom = moment(self.dateFrom).format('YYYY-MM-DD');
-      axios.get(`/api/shop/report/?dateFrom=${dateFrom}&dateTo=${dateFrom}`).then(function (resp) {
+      axios.get(`/api/shop/report/?dateFrom=${dateFrom}&dateTo=${dateFrom}&area=shop`).then(function (resp) {
         console.log(resp.data)
         self.report = resp.data
       }).catch(function (err) {

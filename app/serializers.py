@@ -139,7 +139,10 @@ class ProductsRequestItemSerializer(serializers.ModelSerializer):
     user_name = serializers.SerializerMethodField('get_user_name')
 
     def get_user_name(self, obj):
-        return obj.user.name
+        try:
+            return obj.request.user.name
+        except AttributeError:
+            return None
 
     class Meta:
         fields = ['id', 'item', 'qty', 'comment', 'user_name']
