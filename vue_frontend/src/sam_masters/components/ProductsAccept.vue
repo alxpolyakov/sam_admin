@@ -81,7 +81,6 @@
             </tr>
           </tbody>
         </table>
-      {{items}}
     </div>
   </div>
   </div>
