@@ -88,6 +88,17 @@ class Command(BaseCommand):
         for x in items_data:
             values += x
         cur.execute(sql, values)
+        print('ITEMS READY')
+        values = []
+        c = 0
+        for r in ProductRequest.objects.all():
+            values += [r.id, r.shop_id, r.ts]
+            c += 1
+        sql = 'INSERT INTO app_productrequestdocument (id, shop_id, ts) VALUES {}'
+        fmt = ', '.join(['(%s, %s, %s)'] * c)
+        sql = sql.format(fmt)
+        cur.execute(sql, values)
+        print('DOX READY')
         cur.close()
 
 

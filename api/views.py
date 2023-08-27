@@ -1,10 +1,13 @@
+import json
+
 from rest_framework.generics import ListAPIView
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from app.serializers import ProductSerializer, ShopSerializer, OrgClientSerializer, OrderSerializer, \
-    ProductsRequestSerializer, ProductAcceptSerializer, WasteSerializer
+    ProductsRequestSerializer, ProductAcceptSerializer, WasteSerializer, \
+    ProductRequestDocumentSerializer
 from app.models import Product, Order, ShopUserAssign, Shop, User, UserShops, City, OrgClient, \
-    ProductRequest, ProductRequestItem, Waste, ShopStock, ProductAccept
+    ProductRequest, ProductRequestItem, Waste, ShopStock, ProductAccept, ProductRequestDocument
 from django.utils.timezone import now
 from django.db.models import Sum, Q, F
 from django.db.models.expressions import RawSQL
@@ -389,7 +392,11 @@ class ProductSearchView(ListAPIView):
         q = self.request.GET.get('q', '')
         if len(q) < 3:
             return []
-        qs = Product.objects.filter(sku__icontains=q, is_active=True).order_by('sku')
+        qs = Product.objects.filter(
+            sku__icontains=q, is_active=True
+                                    ).select_related(
+            'group'
+        ).order_by('sku')
         if self.request.GET.get('type', None) in ['G', 'S']:
             qs = qs.filter(type=self.request.GET.get('type', None))
         if 'stock' in self.request.GET:
@@ -431,10 +438,23 @@ class ProductsRequestView(APIView):
             return Response({}, status=400)
         # print("data.get('id', None)", data.get('id', None))
         if data.get('id', None) is None:
-            req = ProductRequest.objects.create(ts=now(), shop_id=shop_id)
+            req = ProductRequest.objects.create(ts=now(), shop_id=shop_id, user=request.user)
         else:
             req = ProductRequest.objects.get(id=data.get('id'), shop_id=shop_id)
         items = data.get('items')
+        sunday = now() + timedelta(days=(6 - now().date().weekday()) % 7)
+        sunday = sunday.replace(hour=19, minute=15, second=0, microsecond=0)
+
+        try:
+            doc = ProductRequestDocument.objects.get(ts__lte=sunday, shop_id=shop_id,
+                                                     ts__gte=sunday-timedelta(days=7)
+                                                     )
+        except ProductRequestDocument.DoesNotExist:
+            doc = ProductRequestDocument.objects.create(
+                ts=now(), shop_id=shop_id
+            )
+        req.document = doc
+        req.save()
         _ids = []
         for x in items:
             item_id = x['item']['id']
@@ -453,7 +473,7 @@ class ProductsRequestView(APIView):
         ProductRequestItem.objects.filter(request=req).exclude(id__in=_ids).delete()
         req.is_created = True
         req.save()
-        return Response({'success': True})
+        return Response({'success': True, 'id': req.id})
 
 
 class ProductRequestsListAPIView(APIView):
@@ -461,29 +481,78 @@ class ProductRequestsListAPIView(APIView):
         date_from = request.GET.get('dateFrom', now().date())
         date_to = request.GET.get('dateTo', now().date())
         shop_id = self.request.session.get('shop_id', None)
-        qs = ProductRequest.objects.filter(shop_id=shop_id, ts__gte=date_from,
-                                           ts__date__lte=date_to,).order_by('-ts')
-        ser = ProductsRequestSerializer(qs, many=True)
-        return Response(ser.data)
+        qs = ProductRequestDocument.objects.filter(shop_id=shop_id, ts__gte=date_from,
+                                                   ts__date__lte=date_to,).order_by('-ts')
+        ser = ProductRequestDocumentSerializer(qs, many=True,
+                                               context={'request': request, 'shop_id': shop_id}
+                                               )
+        data = json.loads(json.dumps(ser.data))
+
+        for r in data:
+            c = 1
+            for x in r['product_requests']:
+                for z in x['items']:
+                    z['number'] = c
+                    c += 1
+        return Response(data)
 
     def post(self, request, *args, **kwargs):
-        req = ProductRequest.objects.get(id=request.data['request'])
+        doc = ProductRequestDocument.objects.get(id=request.data['request'])
         shop_id = int(self.request.session.get('shop_id', None))
-        if req.shop_id != shop_id:
+        if doc.shop_id != shop_id:
             return Response({'error': 'Incorrect shop %s' % (shop_id,)}, status=400)
-        for z in req.items.all():
-            stock_record = ShopStock.objects.get_or_create(product=z.item,
-                                                           shop_id=shop_id,
-                                                           defaults={'in_stock': 0})[0]
-            stock_record.in_stock += z.qty
-            stock_record.save()
-        req.is_received = True
-        req.save()
+        is_ok = True
+        doc_ids = list(doc.product_requests.values_list('items__id', flat=True))
+        accept_ids = []
+        is_ok = True
+        for x in request.data['items']:
+            try:
+                x['accepted_qty'] = int(x['accepted_qty'])
+            except ValueError:
+                is_ok = False
+                print('here 509')
+                break
+            if x['accepted_qty'] < 0:
+                is_ok = False
+                print('here 513')
+                break
+            accept_ids.append(x['id'])
+        if set(accept_ids) != set(doc_ids):
+            print('here 517')
+            is_ok = False
+        if not is_ok:
+            return Response({'error': 'Incorrect data'}, status=400)
+
+        for x in request.data['items']:
+            item = ProductRequestItem.objects.get(id=x['id'])
+            item.accepted_qty = x['accepted_qty']
+            item.save()
+            sr = ShopStock.objects.get_or_create(shop_id=shop_id, product=item.item,
+                                                 defaults={'in_stock': 0})[0]
+            sr.in_stock += x['accepted_qty']
+            sr.save()
+        doc.accepted_at = now()
+        doc.accepted_by = request.user
+        doc.save()
         return Response({'result': 'Ok'})
 
     def delete(self, request, pk, *args, **kwargs):
         item = ProductRequestItem.objects.get(id=pk)
         item.delete()
+        return Response({'result': 'Ok'})
+
+    def put(self, request, *args, **kwargs):
+        doc = ProductRequestDocument.objects.get(id=request.data['request'])
+        shop_id = int(self.request.session.get('shop_id', None))
+        if doc.shop_id != shop_id and 1 not in request.user.get_gids():
+            return Response({'error': 'Incorrect shop %s' % (shop_id,)}, status=400)
+        for x in request.data['items']:
+            item = ProductRequestItem.objects.get(id=x['id'])
+            try:
+                item.qty = int(x['qty'])
+                item.save()
+            except ValueError:
+                continue
         return Response({'result': 'Ok'})
 
 
@@ -514,3 +583,21 @@ class ProductAcceptListView(APIView):
                 }
             )
         return Response(data)
+
+
+class ProductAcceptAPIView(APIView):
+    def post(self, request, *args, **kwargs):
+        shop_id = self.request.session.get('shop_id', None)
+        for x in request.data:
+            z = ProductAccept.objects.create(
+                user=request.user,
+                shop_id=shop_id,
+                ts=now(),
+                product_id=x['id'],
+                qty=x['qty']
+            )
+            sr = ShopStock.objects.get_or_create(
+                shop_id=shop_id, product_id=z.product_id, defaults={'in_stock': 0})[0]
+            sr.in_stock += int(z.qty)
+            sr.save()
+        return Response({'result': 'Ok'})

@@ -1,6 +1,6 @@
 <template>
   <div class="container">
-    <div class="row">
+    <div class="row" v-if="user.gids.indexOf('1')!==-1">
       <div class="col-2">
         <button class="btn btn-primary btn-block" @click="save()">Сохранить</button>
       </div>
@@ -27,7 +27,7 @@
         </div>
       </div>
     </div>
-    <div class="row">
+    <div class="row" v-if="user.gids.indexOf('1')!==-1">
       <div class="col-12">
           <hot-table :data="items" :settings="settings" ref="hotTableComponent"
                      :rowHeaders="true"
@@ -37,6 +37,28 @@
             <hot-column title="Количество" data="in_stock" ></hot-column>
           </hot-table>
 
+      </div>
+    </div>
+    <div class="row" v-if="user.gids.indexOf('1')===-1">
+      <div class="col-12">
+        <table class="table table-striped table-sm">
+          <thead>
+            <tr>
+              <th>№</th>
+              <th>Группа</th>
+              <th>Артикул</th>
+              <th>Количество</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="(x, i) in items" :key="i">
+              <td>{{i+1}}</td>
+              <td>{{x.group_name}}</td>
+              <td>{{x.sku}}</td>
+              <td>{{x.in_stock}}</td>
+            </tr>
+          </tbody>
+        </table>
       </div>
     </div>
   </div>
@@ -86,7 +108,8 @@ export default {
         height: 'auto',
         licenseKey: 'non-commercial-and-evaluation',
         colWidths: [400, 540, 80]
-      }
+      },
+      user: JSON.parse(document.getElementById('userData').innerText)
     }
   },
   components: {HotTable, HotColumn},

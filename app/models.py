@@ -284,14 +284,18 @@ class ProductRequest(models.Model):
     is_created = models.BooleanField(default=False)
     mail_log = models.TextField(null=True)
     is_received = models.BooleanField(default=False)
+    document = models.ForeignKey('ProductRequestDocument', null=True,
+                                 on_delete=models.SET_NULL,
+                                 related_name='product_requests')
     # items = models.ManyToManyField(Product, blank=True, through='ProductRequestItem')
 
 
 class ProductRequestItem(models.Model):
     request = models.ForeignKey(ProductRequest, on_delete=models.CASCADE, related_name='items')
     item = models.ForeignKey(Product, on_delete=models.CASCADE)
-    qty = models.IntegerField(default=0)
-    sent_qty = models.IntegerField(null=True)
+    qty = models.IntegerField(default=0, verbose_name="")
+    sent_qty = models.IntegerField(null=True, verbose_name="")
+    accepted_qty = models.IntegerField(null=True, verbose_name="")
     comment = models.TextField(null=True)
     is_sent = models.BooleanField(default=False, verbose_name='Отправлена со склада',
                                   db_comment='Отправлена со склада')
@@ -303,10 +307,18 @@ class ProductRequestItem(models.Model):
     document = models.ForeignKey('ProductRequestDocument', null=True, blank=True,
                                  related_name='items', on_delete=models.SET_NULL)
 
+    class Meta:
+        ordering = ['id']
+
 
 class ProductRequestDocument(models.Model):
-    ts = models.DateField()
-    shop = models.ForeignKey(Shop, on_delete=models.CASCADE)
+    ts = models.DateTimeField()
+
+    shop = models.ForeignKey(Shop, on_delete=models.CASCADE, verbose_name="Мастерская")
+    accepted_by = models.ForeignKey(User, null=True, on_delete=models.SET_NULL,
+                                       related_name='acceptor', verbose_name="Принял")
+    accepted_at = models.DateTimeField(null=True, verbose_name='Дата получения')
+    is_sent = models.BooleanField(default=False, verbose_name='Отправлен в мастерскую')
 
 
 class Waste(models.Model):

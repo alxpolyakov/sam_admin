@@ -1,8 +1,11 @@
 from rest_framework import serializers
 from .models import KeyType, Product, Shop, ShopStock, OrgClient, \
-    ProductRequest, ProductRequestItem, Order, User, ProductAccept, Waste
+    ProductRequest, ProductRequestItem, Order, User, ProductAccept, Waste, \
+    ProductRequestDocument
 from django.db.models import Count, Q, F, Sum
 from decimal import Decimal
+from django.utils.timezone import now
+from datetime import timedelta
 
 
 class ProductSerializer(serializers.ModelSerializer):
@@ -140,12 +143,12 @@ class ProductsRequestItemSerializer(serializers.ModelSerializer):
 
     def get_user_name(self, obj):
         try:
-            return obj.request.user.name
+            return obj.request.user.username
         except AttributeError:
             return None
 
     class Meta:
-        fields = ['id', 'item', 'qty', 'comment', 'user_name']
+        fields = ['id', 'item', 'qty', 'accepted_qty', 'comment', 'user_name']
         model = ProductRequestItem
 
 
@@ -154,7 +157,7 @@ class ProductsRequestSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = ProductRequest
-        fields = ['id', 'ts', 'items', 'is_received']
+        fields = ['id', 'ts', 'items', 'is_received', 'user_id']
 
 
 class UserSerializer(serializers.ModelSerializer):
@@ -162,9 +165,57 @@ class UserSerializer(serializers.ModelSerializer):
 
     def get_gids(self, obj):
         return obj.get_gids()
+
     class Meta:
         model = User
         fields = ['id', 'username', 'gids']
+
+
+class ProductRequestDocumentSerializer(serializers.ModelSerializer):
+    product_requests = ProductsRequestSerializer(many=True)
+    accepted_by = UserSerializer()
+    can_edit_qty = serializers.SerializerMethodField('get_can_edit_qty')
+    can_edit_accepted_qty = serializers.SerializerMethodField('get_can_edit_accepted_qty')
+
+    def get_can_edit_qty(self, obj):
+        # Оприходован
+        if obj.accepted_at is not None or obj.is_sent:
+            return
+
+        request = self.context['request']
+        # Не админ и не своя мастерская
+        if int(obj.shop_id) != int(self.context['shop_id']) and 1 not in request.user.get_gids():
+            print('here')
+            return False
+        sunday = now() + timedelta(days=(6 - now().date().weekday()) % 7)
+        sunday = sunday.replace(hour=19, minute=15, second=0, microsecond=0)
+        # Запрос пошел в обработку
+        if obj.ts > sunday and 1 not in request.user.get_gids():
+            return False
+
+        return True
+
+    def get_can_edit_accepted_qty(self, obj):
+        # Оприходован
+        if obj.accepted_at is not None:
+            return False
+
+        sunday = now() + timedelta(days=(6 - now().date().weekday()) % 7)
+        sunday = sunday.replace(hour=19, minute=15, second=0, microsecond=0)
+        # Еще заполняется
+        # print(obj.ts, sunday, obj.ts < sunday)
+        if not obj.is_sent and obj.ts < sunday:
+            return False
+        request = self.context['request']
+        shop_id = self.context['shop_id']
+        if int(shop_id) == int(obj.shop_id) or 1 in request.user.get_gids():
+            return True
+        return False
+
+    class Meta:
+        model = ProductRequestDocument
+        fields = ['id', 'shop_id', 'product_requests', 'accepted_by', 'accepted_at',
+                  'can_edit_qty', 'can_edit_accepted_qty', 'is_sent']
 
 
 class ProductAcceptSerializer(serializers.ModelSerializer):

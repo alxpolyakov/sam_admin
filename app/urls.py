@@ -4,7 +4,7 @@ from django.conf.urls.static import static
 from django.conf import settings
 from app.views import LoginView, HomeView, SMSRedirectView, LogoutView, \
     WorkScheduleView, StockView, stock_report, ProductsView, ProductsRequestView, \
-    ProductRequestListView, JobReportView, RequestAcceptListView, ProductRequestReport, \
+    ProductAcceptView, JobReportView, RequestAcceptListView, ProductRequestReport, \
     LoginControlView, set_shop
 
 urlpatterns = [
@@ -19,8 +19,8 @@ urlpatterns = [
     path('products/', ProductsView.as_view(), name='products'),
     path('products-request/', ProductsRequestView.as_view(), name='products-request'),
     path('job-report/', JobReportView.as_view(), name='job-report'),
-    path('product-requests-list/', ProductRequestListView.as_view(), name='product-requests-list'),
-    path('product-request-accept-report/', RequestAcceptListView.as_view(), name='product-request-accept-report'),
+    path('products-accept/', ProductAcceptView.as_view(), name='products-accept'),
+    # path('product-request-accept-report/', RequestAcceptListView.as_view(), name='product-request-accept-report'),
     path('product-request-report/', ProductRequestReport.as_view(), name='product-request-report'),
     path('login-control/', LoginControlView.as_view(), name='login-control')
 

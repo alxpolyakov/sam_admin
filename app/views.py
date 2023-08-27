@@ -198,8 +198,8 @@ class ProductsRequestView(TemplateView):
         return ctx
 
 
-class ProductRequestListView(TemplateView):
-    template_name = 'app/product_requests_list.html'
+class ProductAcceptView(TemplateView):
+    template_name = 'app/product_accept.html'
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)

@@ -9,29 +9,34 @@
       </div>
     </div>
     <div class="row">
-       <div class="accordion" id="accordionExample">
-        <div class="card" v-for="(req, idx) in productRequests" :key="req.id"
+       <div class="accordion col-12" id="accordionExample">
+        <div class="card" v-for="(doc, idx) in documents" :key="doc.id"
              >
             <div class="card-header" data-toggle="collapse"
-                 :data-target="'#collapse-'+req.id"
+                 :data-target="'#collapse-'+doc.id"
                  :aria-expanded="(idx==0)?true:false"
-                 :class="req.is_received?'':'bg-light-green'"
+                 :class="doc.accepted_at === null ?'':'bg-light-green'"
             >
-                <h4 class="title">
-                  Заявка №{{req.id}} от {{ formatDate(req.ts) }}
-                  <span v-if="req.is_received">(получено)</span>
+                <h6 class="title">
+                  Заявка №{{doc.id}} от {{ formatDate(doc.ts) }}
+                  <span v-if="doc.accepted_at !== null ">
+                    (получено {{formatDate(doc.accepted_at)}}, {{doc.accepted_by.username}})</span>
                   <span class="accicon">
                   <i class="fas fa-angle-down rotate-icon"></i>
                 </span>
-                </h4>
+                </h6>
             </div>
-            <div :id="'collapse-'+req.id" class="collapse"
+            <div :id="'collapse-'+doc.id" class="collapse"
                  :class="(idx==0)?'show':''"
                  data-parent="#accordionExample">
                 <div class="card-body">
-                  <p v-if="!req.is_received">
-                    <button class="btn btn-sm btn-outline-secondary"
-                    @click="acceptRequest(req)">Приходовать</button>
+                  <p class="text-right" >
+                    <button v-if="doc.can_edit_accepted_qty"
+                        class="btn btn-sm btn-info"
+                    @click="acceptDocument(doc)">Приходовать</button>
+                    <button v-if="doc.can_edit_qty" title="Сохранить количество"
+                            @click="updateQty(doc)"
+                        class="btn btn-sm btn-info">Сохранить</button>
                   </p>
                     <table class="table table-sm table-condensed">
                       <thead>
@@ -39,21 +44,48 @@
                           <th>№</th>
                           <th>Группа</th>
                           <th>Артикул</th>
-                          <th>Количество</th>
+                          <th>Запрошено</th>
+                          <th
+                              v-if="doc.can_edit_accepted_qty || doc.accepted_at !== null">Получено</th>
                           <th>Мастер</th>
                           <th>Примечание</th>
-                          <th v-if="!req.is_received"></th>
+                          <th v-if="doc.can_edit_qty"></th>
                         </tr>
                       </thead>
-                      <tbody>
-                        <tr v-for="(x, i) in req.items" :key="x.id">
-                          <td>{{i+1}}</td>
+                      <tbody v-for="req in doc.product_requests" :key="req.id">
+                        <tr v-for="x in req.items" :key="x.id">
+                          <td>{{x.number}}</td>
                           <td>{{x.item.group_name}}</td>
                           <td>{{x.item.sku}}</td>
-                          <td>{{x.qty}}</td>
+                          <td>
+                            <span v-if="!doc.can_edit_qty" v-text="x.qty"></span>
+                            <div v-if="doc.can_edit_qty"
+                                 class="form-group form-group-sm mb-0 w-5em">
+                              <input  type="number" class="form-control form-control-sm"
+                                   step="1" v-model="x.qty">
+                            </div>
+                            <span class="btn-group-xs float-right">
+                              <button class="btn btn-secondary btn-xs" title="Подставить значение"
+                                v-if="doc.can_edit_accepted_qty"
+                                    @click="x.accepted_qty = x.qty"
+                            >
+                              <i class="fa fa-forward"></i>
+                            </button>
+
+                            </span>
+
+                          </td>
+                          <td class="" v-if="doc.can_edit_accepted_qty || doc.accepted_at !== null">
+                            <div class="form-group form-group-sm w-5em mb-0" v-if="doc.can_edit_accepted_qty">
+                              <input class="form-control form-control-xs"
+                                   type="number" min="0" step="1" v-model="x.accepted_qty">
+                            </div>
+                            <span v-if="doc.accepted_at !== null" v-text="x.accepted_qty"></span>
+
+                          </td>
                           <td>{{x.user_name}}</td>
                           <td>{{x.comment}}</td>
-                          <td v-if="!req.is_received">
+                          <td  v-if="doc.can_edit_qty">
                             <button class="btn btn-danger btn-sm">
                               <i class="fa-solid fa-trash" @click="delItem(x.id)"></i>
                             </button>
@@ -90,7 +122,7 @@ export default {
     return {
       staticRoot: '',
       categories: categories,
-      productRequests: [],
+      documents: [],
       dateFrom: moment().format('YYYY-MM'),
       dateTo:  moment().format('YYYY-MM-DD'),
       sourceURL: null,
@@ -114,21 +146,58 @@ export default {
       let  dateFrom = moment(self.dateFrom).format('YYYY-MM-DD')
       let dateTo = moment(self.dateFrom).add(1, 'M').format('YYYY-MM-DD')
       axios.get(`/api/product-requests-list/?dateFrom=${dateFrom}&dateTo=${dateTo}`).then(function (resp) {
-        self.productRequests = resp.data
+        resp.data.forEach(function (doc) {
+          console.log(doc.can_edit_accepted_qty)
+          doc.product_requests.forEach(function (r) {
+            r.items.forEach(function (item) {
+              if (doc.can_edit_accepted_qty && item.accepted_qty === null){
+
+                item.accepted_qty = 0
+                console.log(item)
+              }
+            })
+          })
+        })
+        self.documents = resp.data
       }).catch(function (err) {
         console.log(err)
       })
     },
-
-    acceptRequest(item) {
+    updateQty(doc){
       let self = this
-      axios.post('/api/product-requests-list/', {request: item.id}).then(function (resp) {
+      let data = {request: doc.id, items: []}
+        doc.product_requests.forEach(function (req) {
+          req.items.forEach(function (item) {
+            data.items.push({id: item.id, qty: item.qty})
+        })
+      })
+      axios.put('/api/product-requests-list/', data).then(function (resp) {
         console.log(resp.data)
         if(resp.data.result){
           self.initData()
         }
       }).catch(function (err) {
         console.log(err);
+        alert('Заполните все значения')
+      })
+    },
+
+    acceptDocument(document) {
+      let self = this
+      let data = {request: document.id, items: []}
+      document.product_requests.forEach(function (req) {
+        req.items.forEach(function (item) {
+          data.items.push({id: item.id, accepted_qty: item.accepted_qty})
+        })
+      })
+      axios.post('/api/product-requests-list/', data).then(function (resp) {
+        console.log(resp.data)
+        if(resp.data.result){
+          self.initData()
+        }
+      }).catch(function (err) {
+        console.log(err);
+        alert('Заполните все значения')
       })
 
     },
@@ -153,11 +222,4 @@ export default {
 </script>
 
 <style scoped>
-.bg-light-green {
-  background-color: #8fd19e;
-}
-.btn-sm {
-  padding: 0 0.2rem !important;
-}
-
 </style>
