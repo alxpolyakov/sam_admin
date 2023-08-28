@@ -164,6 +164,12 @@ export default {
     delItem(idx){
       this.items.splice(idx, 1)
     },
+    addItem(item){
+      this.items.push({
+        product: item,
+        qty: 1
+      })
+    },
     saveAccept(){
       let data = []
       let self = this
