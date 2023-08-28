@@ -149,9 +149,22 @@ class OrderView(APIView):
                                  )
             return Response('Ok')
         if request.data.get('request', None) and int(request.data.get('request', '0')):
-            _req = ProductRequest.objects.create(ts=now(), shop=order.shop)
+            sunday = now() + timedelta(days=(6 - now().date().weekday()) % 7)
+            sunday = sunday.replace(hour=19, minute=15, second=0, microsecond=0)
+
+            try:
+                doc = ProductRequestDocument.objects.get(ts__lte=sunday, shop_id=order.shop_id,
+                                                         ts__gte=sunday - timedelta(days=7)
+                                                         )
+            except ProductRequestDocument.DoesNotExist:
+                doc = ProductRequestDocument.objects.create(
+                    ts=now(), shop_id=order.shop_id
+                )
+
+            _req = ProductRequest.objects.create(ts=now(), shop=order.shop, document=doc)
             ProductRequestItem.objects.create(request=_req, item=order.product,
                                               qty=int(request.data.get('request', '0')))
+
             return Response('Ok')
 
 
