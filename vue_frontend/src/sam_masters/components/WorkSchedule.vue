@@ -185,5 +185,6 @@ export default {
 }
 .table-sm th, .table-sm td {
    padding: 0.15rem;
+  font-size: 1rem;
 }
 </style>
