@@ -140,11 +140,12 @@
     </div>
 
     <div class="container-fluid">
-
       {% if messages %}
           {% bootstrap_messages %}
       {% endif %}
-
+      {% if weekday == 0 %}
+        <h5 class="text-danger">Сегодня последний день отправки заявки. Прием заявок заканчивается в 19:15</h5>
+      {% endif %}
       {% block content %}
       {% endblock content %}
 

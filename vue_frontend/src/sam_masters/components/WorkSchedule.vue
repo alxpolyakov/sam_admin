@@ -49,9 +49,9 @@
           </thead>
           <tbody v-if="showRows">
           <tr v-for="(x, num) in schedule.users" :key="x.id" :class="(user.id === x.id)?'currentUser':''">
-            <td class="small" v-text="num+1"></td>
-            <td class="small" v-text="x.username"></td>
-            <td class="small"  v-for="(r, _i) in x.assign" :key="_i">
+            <td  v-text="num+1"></td>
+            <td  v-text="x.username"></td>
+            <td   v-for="(r, _i) in x.assign" :key="_i">
               <div class="form-group">
                 <select v-model="r.shop_id" class="form-control form-control-sm"
                         v-if="user.gids.indexOf(1) !== -1">
@@ -184,7 +184,8 @@ export default {
   background-color: yellow;
 }
 .table-sm th, .table-sm td {
-    padding: 0.15rem;
-  line-height: 100%;
+   padding: 0.15rem;
+    padding-bottom: 0;
+    padding-top: 0.3rem;
 }
 </style>

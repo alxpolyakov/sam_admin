@@ -2,6 +2,7 @@ from .models import Shop, KeyType, Product, City
 from .serializers import ShopSerializer, KeyTypeSerializer, ProductSerializer, UserSerializer
 import json
 from .forms import ShopSelectForm
+from django.utils.timezone import now
 from django.db.models import Count, Q, Sum
 
 
@@ -45,6 +46,7 @@ def common_datas(request):
         'shop': current_shop,
         'shop_form': shop_form,
         'cities': cities,
-        'user_data': user_data
+        'user_data': user_data,
+        'weekday': now().weekday()
             }
     return res

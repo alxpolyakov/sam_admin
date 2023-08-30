@@ -2,7 +2,10 @@
   <div class="container-fluid">
     <div class="row">
       <div class="col-2 form-group">
-        <input type="month" class="form-control" v-model="dateFrom">
+        <input type="date" class="form-control" v-model="dateFrom">
+      </div>
+      <div class="col-2 form-group">
+        <input type="date" class="form-control" v-model="dateTo">
       </div>
       <div class="col-2">
         <button class=" btn btn-primary" @click="initData()">Показать</button>
@@ -84,7 +87,12 @@
 
                           </td>
                           <td>{{x.user_name}}</td>
-                          <td>{{x.comment}}</td>
+                          <td>
+                            <div class="form-group form-group-sm mb-0" v-if="doc.can_edit_qty">
+                              <input type="text" v-model="x.comment" class="form-control form-control-xs">
+                            </div>
+                            <span v-if="!doc.can_edit_qty">{{x.comment}}</span>
+                          </td>
                           <td  v-if="doc.can_edit_qty">
                             <button class="btn btn-danger btn-sm">
                               <i class="fa-solid fa-trash" @click="delItem(x.id)"></i>
@@ -123,7 +131,7 @@ export default {
       staticRoot: '',
       categories: categories,
       documents: [],
-      dateFrom: moment().format('YYYY-MM'),
+      dateFrom: moment().subtract(1, 'M').format('YYYY-MM-DD'),
       dateTo:  moment().format('YYYY-MM-DD'),
       sourceURL: null,
     }
@@ -144,7 +152,7 @@ export default {
 
       // self.dateFrom = new Date().getDate()
       let  dateFrom = moment(self.dateFrom).format('YYYY-MM-DD')
-      let dateTo = moment(self.dateFrom).add(1, 'M').format('YYYY-MM-DD')
+      let dateTo =  moment(self.dateTo).format('YYYY-MM-DD')
       axios.get(`/api/product-requests-list/?dateFrom=${dateFrom}&dateTo=${dateTo}`).then(function (resp) {
         resp.data.forEach(function (doc) {
           console.log(doc.can_edit_accepted_qty)
@@ -168,7 +176,7 @@ export default {
       let data = {request: doc.id, items: []}
         doc.product_requests.forEach(function (req) {
           req.items.forEach(function (item) {
-            data.items.push({id: item.id, qty: item.qty})
+            data.items.push({id: item.id, qty: item.qty, comment: item.comment})
         })
       })
       axios.put('/api/product-requests-list/', data).then(function (resp) {

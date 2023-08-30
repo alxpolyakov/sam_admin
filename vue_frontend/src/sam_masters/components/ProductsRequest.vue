@@ -1,6 +1,6 @@
 <template>
   <div class="container">
-        <div class="row mb-3">
+    <div class="row mb-3">
       <div class="col-12 ">
         <button class="btn btn-sm btn-secondary"
                 v-text="(!showSelect? 'Показать':'Скрыть') + ' рабочую область'"
@@ -31,7 +31,7 @@
                role="tabpanel" aria-labelledby="nav-products-tab">
             <div class="row mb-5">
               <div class="col-6 h400">
-                <button class="btn btn-sm btn-secondary mr-2 mt-1"
+                <button class="btn btn-outline-secondary mr-2 mt-1 btn-sm"
                         :class="c!==currentCategory ? 'btn-default': 'btn-success'"
                         v-for="(c, idx) in categories"
                         v-bind:key="idx" v-text="c.name"
@@ -83,6 +83,9 @@
 
         </div>
       </div>
+    </div>
+    <div class="row">
+      <h5 class="text-danger">Заявка будет отправлена {{nextSunday()}} в 19:15</h5>
     </div>
     <div class="row mb-5">
       <div class="col-12">
@@ -161,7 +164,7 @@ const axios = require('axios')
 axios.defaults.xsrfHeaderName = "X-CSRFToken";
 axios.defaults.xsrfCookieName = 'csrftoken';
 import VueBootstrapAutocomplete from '@vue-bootstrap-components/vue-bootstrap-autocomplete';
-
+const moment = require('moment');
 // import { HotTable, HotColumn } from '@handsontable/vue';
 
 
@@ -181,6 +184,19 @@ const initialRequest = {
   ts: null,
   items: []
 }
+
+function getNextSunday(date = new Date()) {
+  const dateCopy = new Date(date.getTime());
+
+  const nextSunday = new Date(
+    dateCopy.setDate(
+      dateCopy.getDate() + ((7 - dateCopy.getDay()) % 7 || 7),
+    ),
+  );
+
+  return nextSunday;
+}
+
 export default {
   name: 'ProductsRequest',
   components: {VueBootstrapAutocomplete},
@@ -255,10 +271,14 @@ export default {
           ts: null,
           items: []
           }
+        window.location = '/product-request-report/'
       }).catch(function (err) {
         console.log(err)
       })
     },
+    nextSunday(){
+      return moment(getNextSunday()).format('DD.MM.YYYY')
+    }
   },
 
   computed: {},

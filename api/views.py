@@ -161,7 +161,8 @@ class OrderView(APIView):
                     ts=now(), shop_id=order.shop_id
                 )
 
-            _req = ProductRequest.objects.create(ts=now(), shop=order.shop, document=doc)
+            _req = ProductRequest.objects.create(ts=now(), shop=order.shop, user=request.user,
+                                                 document=doc)
             ProductRequestItem.objects.create(request=_req, item=order.product,
                                               qty=int(request.data.get('request', '0')))
 
@@ -563,6 +564,7 @@ class ProductRequestsListAPIView(APIView):
             item = ProductRequestItem.objects.get(id=x['id'])
             try:
                 item.qty = int(x['qty'])
+                item.comment = x['comment']
                 item.save()
             except ValueError:
                 continue

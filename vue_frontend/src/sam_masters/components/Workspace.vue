@@ -149,7 +149,7 @@
             <td>{{ idx+1 }}</td>
             <td class="btn-group-xs nowrap" style="white-space: nowrap;">
 
-              <button class="btn btn-xs btn-danger" title="Удалить запись"
+              <button class="btn btn-xs btn-danger" title="Удалить запись" v-if="is_today(item.ts)"
                       @click="deleteOrder(item)">
                 <i class="fa-solid fa-trash"></i>
               </button>
@@ -309,7 +309,8 @@ export default {
       searchedProducts:[],
       productsQuery: null,
       selectedProduct: null,
-      currentQty: 1
+      currentQty: 1,
+      today: moment().format('YYYY-MM-DD')
     }
   },
   mounted() {
@@ -329,6 +330,14 @@ export default {
     },
     formatDate(value) {
       return moment(value).format('DD.MM.YYYY kk:mm:ss')
+    },
+    is_today(value){
+      let now = moment().format('YYYY-MM-DD')
+      if(moment(value).format('YYYY-MM-DD') !== now){
+        return false
+      }
+      return true
+
     },
     addItem: function (item) {
       this.selectedProduct = item
