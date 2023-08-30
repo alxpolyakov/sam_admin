@@ -517,6 +517,7 @@ class ProductRequestsListAPIView(APIView):
 
         for r in data:
             c = 1
+            x['items'] = sorted(x['items'], key=lambda d: (d['group_name'], d['sku'],))
             for x in r['product_requests']:
                 for z in x['items']:
                     z['number'] = c
