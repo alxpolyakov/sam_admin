@@ -244,6 +244,19 @@ class ReportView(APIView):
                 cnt += 1
             cnt += 1
 
+        keys = ['workerTotal',
+                'cacheTotal1',
+                'cardTotal1',
+                'bankTotal1',
+                'cacheTotal2',
+                'cardTotal2',
+                'bankTotal2',
+                'total1',
+                'total2',
+                'serviceTotal',
+                'goodsTotal']
+        for k in keys:
+            res[k] = float(res[k])
         return Response(res)
 
 
