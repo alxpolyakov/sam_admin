@@ -52,7 +52,7 @@
             <td  v-text="num+1"></td>
             <td  v-text="x.username"></td>
             <td   v-for="(r, _i) in x.assign" :key="_i">
-              <div class="form-group">
+              <div class="form-group mb-0">
                 <select v-model="r.shop_id" class="form-control form-control-sm"
                         v-if="user.gids.indexOf(1) !== -1">
                   <option :value="null">Не назначено</option>
@@ -185,7 +185,5 @@ export default {
 }
 .table-sm th, .table-sm td {
    padding: 0.15rem;
-    padding-bottom: 0;
-    padding-top: 0.3rem;
 }
 </style>
