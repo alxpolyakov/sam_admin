@@ -308,7 +308,7 @@ class ProductRequestItem(models.Model):
                                  related_name='items', on_delete=models.SET_NULL)
 
     class Meta:
-        ordering = ['item']
+        ordering = ['item__group__name', 'item__sku']
 
 
 class ProductRequestDocument(models.Model):
