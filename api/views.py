@@ -523,7 +523,7 @@ class ProductRequestsListAPIView(APIView):
                 for z in x['items']:
                     z['number'] = c
                     c += 1
-                r['items'].append(z)
+                    r['items'].append(z)
             r['items'] = sorted(r['items'], key=lambda d: (d['item']['group_name'], d['item']['sku'],))
         return Response(data)
 
