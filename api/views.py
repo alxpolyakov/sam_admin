@@ -514,15 +514,17 @@ class ProductRequestsListAPIView(APIView):
                                                context={'request': request, 'shop_id': shop_id}
                                                )
         data = json.loads(json.dumps(ser.data))
-
         for r in data:
             c = 1
-
+            r['items'] = []
             for x in r['product_requests']:
-                x['items'] = sorted(x['items'], key=lambda d: (d['group_name'], d['sku'],))
+                # print(x['items'][0])
+                # x['items'] = sorted(x['items'], key=lambda d: (d['item']['group_name'], d['item']['sku'],))
                 for z in x['items']:
                     z['number'] = c
                     c += 1
+                r['items'].append(z)
+            r['items'] = sorted(r['items'], key=lambda d: (d['item']['group_name'], d['item']['sku'],))
         return Response(data)
 
     def post(self, request, *args, **kwargs):

@@ -55,9 +55,9 @@
                           <th v-if="doc.can_edit_qty"></th>
                         </tr>
                       </thead>
-                      <tbody v-for="req in doc.product_requests" :key="req.id">
-                        <tr v-for="x in req.items" :key="x.id">
-                          <td>{{x.number}}</td>
+                      <tbody>
+                        <tr v-for="(x, idx) in doc.items" :key="x.id">
+                          <td>{{idx+1}}</td>
                           <td>{{x.item.group_name}}</td>
                           <td>{{x.item.sku}}</td>
                           <td>
