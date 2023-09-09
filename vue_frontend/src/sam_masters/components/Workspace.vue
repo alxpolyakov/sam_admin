@@ -132,8 +132,20 @@
             <tr>
               <th>№</th>
               <th></th>
-              <th>Группа</th>
-              <th>Наименование</th>
+              <th @click="setSort('group_name')" class="sort">
+                Группа
+                <span v-if="sortBy === 'group_name'">
+                  <i v-if="sortDir > 0" class="fa-solid fa-arrow-up"></i>
+                  <i v-if="sortDir < 0" class="fa-solid fa-arrow-down"></i>
+                </span>
+              </th>
+              <th @click="setSort('sku')"  class="sort">
+                Наименование
+                <span v-if="sortBy === 'sku'">
+                  <i v-if="sortDir > 0" class="fa-solid fa-arrow-up"></i>
+                  <i v-if="sortDir < 0" class="fa-solid fa-arrow-down"></i>
+                </span>
+              </th>
               <th>Секция</th>
               <th>Вид оплаты</th>
               <th>Кол-во</th>
@@ -141,7 +153,7 @@
               <th>Сумма</th>
               <th>З/п</th>
               <th>Мастер</th>
-              <th>Время</th>
+              <th @click="setSort('ts')">Время</th>
             </tr>
           </thead>
           <tbody v-if="report && report.orders.length > 0">
@@ -278,6 +290,7 @@ const priceTypes = [
 // products.forEach(function (p) {
 //   productX[p.id] = p
 // })
+
 export default {
   name: 'Workspace',
   components: {VueBootstrapAutocomplete, Autocomplete},
@@ -310,7 +323,9 @@ export default {
       productsQuery: null,
       selectedProduct: null,
       currentQty: 1,
-      today: moment().format('YYYY-MM-DD')
+      today: moment().format('YYYY-MM-DD'),
+      sortBy: 'ts',
+      sortDir: 1
     }
   },
   mounted() {
@@ -318,6 +333,28 @@ export default {
     this.getReport()
   },
   methods: {
+    compareObjects(a, b) {
+      let dir =this.sortDir
+      if(this.sortBy !== 'ts'){
+        if(dir>0){
+        return a.product[this.sortBy] > b.product[this.sortBy] ? -1:1
+      } else {
+        return a.product[this.sortBy] < b.product[this.sortBy] ? -1:1
+      }
+
+      }
+
+    },
+    setSort(key){
+      if(this.sortBy === key){
+        this.sortDir = -this.sortDir
+      } else {
+        this.sortBy = key
+        this.sortDir = 1
+      }
+      console.log(this.sortBy, this.sortDir)
+      this.report.orders.sort(this.compareObjects)
+    },
     setCategory: function (category) {
       this.currentCategory = category;
       let self = this;
@@ -518,5 +555,7 @@ export default {
 </script>
 
 <style>
-
+.sort {
+  cursor: pointer;
+}
 </style>

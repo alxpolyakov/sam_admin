@@ -7,7 +7,8 @@ from app.serializers import ProductSerializer, ShopSerializer, OrgClientSerializ
     ProductsRequestSerializer, ProductAcceptSerializer, WasteSerializer, \
     ProductRequestDocumentSerializer
 from app.models import Product, Order, ShopUserAssign, Shop, User, UserShops, City, OrgClient, \
-    ProductRequest, ProductRequestItem, Waste, ShopStock, ProductAccept, ProductRequestDocument
+    ProductRequest, ProductRequestItem, Waste, ShopStock, ProductAccept, ProductRequestDocument, \
+    UserShopAssign, AuthLog
 from django.utils.timezone import now
 from django.db.models import Sum, Q, F
 from django.db.models.expressions import RawSQL
@@ -633,3 +634,49 @@ class ProductAcceptAPIView(APIView):
             sr.in_stock += int(z.qty)
             sr.save()
         return Response({'result': 'Ok'})
+
+
+class LoginControlView(APIView):
+    def get(self, request, *args, **kwargs):
+        dt = request.GET.get('date', now().strftime('%Y-%m-%d'))
+        shops = Shop.objects.filter(id__gt=0).order_by('sort')
+        shops_x = {}
+        for x in shops:
+            shops_x[x.id] = x
+        assign_x = {}
+        for x in UserShopAssign.objects.filter(date=dt).select_related('user', 'shop'):
+            assign_x[x.shop_id] = x
+        login_x = {}
+        for x in AuthLog.objects.filter(login_ts__date=dt):
+            login_x[x.shop_id] = x
+        res = []
+        for x in shops:
+            d = {
+                'id': x.id,
+                'city_id': x.city_id,
+                'name': x.name,
+                'time_on': x.time_on,
+                'assigned': None,
+                'login_data': None
+            }
+            if x.id in login_x:
+                d['login_data'] = {
+                    'id': login_x[x.id].user.id,
+                    'username': login_x[x.id].user.username,
+                    'time': login_x[x.id].login_ts.strftime("%H:%M:%S"),
+                    'login_ts': login_x[x.id].login_ts,
+                }
+            if x.id in assign_x:
+                u = assign_x[x.id].user
+                if u is not None:
+                    d['assigned'] = {
+                        'id': u.id,
+                        'username': u.username
+                    }
+            res.append(d)
+        return Response(res)
+
+
+
+
+
