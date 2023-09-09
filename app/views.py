@@ -11,7 +11,7 @@ from django.urls import reverse
 from django.db.models import Sum, F
 from django.db.models.expressions import RawSQL
 from django.contrib import messages
-from .models import Shop, User, ShopPassword, ShopStock, ProductRequest, Product, GOOD, Order
+from .models import Shop, User, ShopPassword, ShopStock, ProductRequest, Product, GOOD, Order, AuthLog
 from .serializers import ProductSerializer
 from urllib.parse import urlencode
 from django.utils.timezone import now
@@ -63,6 +63,13 @@ class LoginView(LoginView):
 
     def form_valid(self, form):
         self.request.session['shop_id'] = self.request.COOKIES.get('shop_id', None)
+        user = form.user_cache
+        try:
+            AuthLog.objects.get(shop_id=self.request.session['shop_id'], user=user,
+                                login_ts__date=now().date())
+        except AuthLog.DoesNotExist:
+            AuthLog.objects.get(shop_id=self.request.session['shop_id'], user=user,
+                                login_ts=now())
         return super(LoginView, self).form_valid(form)
 
 
