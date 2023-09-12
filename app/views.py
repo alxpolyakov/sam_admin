@@ -68,8 +68,8 @@ class LoginView(LoginView):
             AuthLog.objects.get(shop_id=self.request.session['shop_id'], user=user,
                                 login_ts__date=now().date())
         except AuthLog.DoesNotExist:
-            AuthLog.objects.get(shop_id=self.request.session['shop_id'], user=user,
-                                login_ts=now())
+            AuthLog.objects.create(shop_id=self.request.session['shop_id'], user=user,
+                                   login_ts=now())
         return super(LoginView, self).form_valid(form)
 
 
