@@ -88,3 +88,6 @@ td.btn-group-xs {
 .w-5em {
   width: 5em;
 }
+.nav-item {
+  margin-right: 0.5rem;
+}
