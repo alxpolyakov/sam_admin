@@ -58,11 +58,13 @@
                   <option :value="null">Не назначено</option>
                   <option v-for="(s, _j) in shop_options(x.shops)" :key="_j"
                           :value="s.id" v-text="s.name"></option>
+                  <option :value="-3">Больничный</option>
                   <option :value="-1">Выходной</option>
                   <option :value="-2">Отпуск</option>
                 </select>
                 <span v-else>
                   <span v-if="r.shop_id===null">Не назначено</span>
+                  <span v-else-if="r.shop_id===-3">Больничный</span>
                   <span v-else-if="r.shop_id===-1">Выходной</span>
                   <span v-else-if="r.shop_id===-2">Отпуск</span>
                   <span v-else v-text="schedule.shop_x[r.shop_id].name"></span>
