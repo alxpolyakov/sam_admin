@@ -100,7 +100,7 @@
           </ul>
           <ul class="nav navbar-nav navbar-right nav-list ">
             <li class="nav-item current-shop">
-              {% if not request.iser.is_anonymous %}
+              {% if not request.user.is_anonymous %}
                 {% if 1 in request.user.get_gids  %}
               <div class="dropdown">
                 <a class="btn btn-secondary dropdown-toggle"
