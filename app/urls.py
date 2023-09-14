@@ -5,7 +5,7 @@ from django.conf import settings
 from app.views import LoginView, HomeView, SMSRedirectView, LogoutView, \
     WorkScheduleView, StockView, stock_report, ProductsView, ProductsRequestView, \
     ProductAcceptView, JobReportView, RequestAcceptListView, ProductRequestReport, \
-    LoginControlView, set_shop
+    LoginControlView, set_shop, WorkersListView, ShopsListView, ReportCardView
 
 urlpatterns = [
     path('', HomeView.as_view(), name='home'),
@@ -22,6 +22,9 @@ urlpatterns = [
     path('products-accept/', ProductAcceptView.as_view(), name='products-accept'),
     # path('product-request-accept-report/', RequestAcceptListView.as_view(), name='product-request-accept-report'),
     path('product-request-report/', ProductRequestReport.as_view(), name='product-request-report'),
-    path('login-control/', LoginControlView.as_view(), name='login-control')
+    path('login-control/', LoginControlView.as_view(), name='login-control'),
+    path('workers/', WorkersListView.as_view(), name='workers-list'),
+    path('shops/', ShopsListView.as_view(), name='shops-list'),
+    path('report-card/', ReportCardView.as_view(), name='report-card'),
 
 ]

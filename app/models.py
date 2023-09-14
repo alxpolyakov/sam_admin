@@ -103,12 +103,12 @@ class City(models.Model):
 class Shop(models.Model):
     city = models.ForeignKey(City, on_delete=models.SET_NULL, null=True, blank=True)
     name = models.CharField(max_length=255)
-    phone = models.CharField(max_length=200, null=True, blank=True)
+    phone = models.CharField(max_length=200, null=True)
     sort = models.PositiveSmallIntegerField(default=0)
     sort_orders = models.PositiveSmallIntegerField(default=0)
     time_on = models.TimeField()
     time_off = models.TimeField()
-    firm = models.ForeignKey('Firm', blank=True, null=True, on_delete=models.CASCADE)
+    firm = models.ForeignKey('Firm', null=True, on_delete=models.CASCADE)
 
     workers = models.ManyToManyField('User', through='UserShopAssign')
 

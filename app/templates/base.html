@@ -1,49 +1,57 @@
-{% load static i18n bootstrap4 compress%}<!DOCTYPE html>
+{% load static i18n bootstrap4 compress %}<!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8">
-    <meta http-equiv="x-ua-compatible" content="ie=edge">
-    <title>{% block title %}sam-masters{% endblock title %}</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="">
-    <link rel="icon" href="{% static 'images/favicons/favicon.ico' %}">
-    {% block css %}
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="x-ua-compatible" content="ie=edge">
+  <title>{% block title %}sam-masters{% endblock title %}</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="">
+  <link rel="icon" href="{% static 'images/favicons/favicon.ico' %}">
+  {% block css %}
     <!-- Latest compiled and minified Bootstrap CSS -->
     {% compress css %}
       <link rel="stylesheet" href="{% static 'bootstrap/dist/css/bootstrap.css' %}">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link href="{% static 'css/project.css' %}" rel="stylesheet">
-      <script src="https://code.jquery.com/jquery-3.2.1.slim.min.js" integrity="sha384-KJ3o2DKtIkvYIK3UENzmM7KCkRr/rE9/Qpg6aAZGJwFDMVNA/GpGFF93hXpG5KkN" crossorigin="anonymous"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/popper.js/1.12.9/umd/popper.min.js" integrity="sha384-ApNbgh9B+Y1QKtv3Rn7W3mgPxhU9K/ScQsAP7hUibX39j7fakFPskvXusvfa0b4Q" crossorigin="anonymous"></script>
-<script src="https://maxcdn.bootstrapcdn.com/bootstrap/4.0.0/js/bootstrap.min.js" integrity="sha384-JZR6Spejh4U02d8jOt6vLEHfe/JQGiRRSQQxSfFWpi1MquVdAyjUar5+76PVCmYl" crossorigin="anonymous"></script>
+      <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+      <link href="{% static 'css/project.css' %}" rel="stylesheet">
+      <script src="https://code.jquery.com/jquery-3.2.1.slim.min.js"
+              integrity="sha384-KJ3o2DKtIkvYIK3UENzmM7KCkRr/rE9/Qpg6aAZGJwFDMVNA/GpGFF93hXpG5KkN"
+              crossorigin="anonymous"></script>
+      <script src="https://cdnjs.cloudflare.com/ajax/libs/popper.js/1.12.9/umd/popper.min.js"
+              integrity="sha384-ApNbgh9B+Y1QKtv3Rn7W3mgPxhU9K/ScQsAP7hUibX39j7fakFPskvXusvfa0b4Q"
+              crossorigin="anonymous"></script>
+      <script src="https://maxcdn.bootstrapcdn.com/bootstrap/4.0.0/js/bootstrap.min.js"
+              integrity="sha384-JZR6Spejh4U02d8jOt6vLEHfe/JQGiRRSQQxSfFWpi1MquVdAyjUar5+76PVCmYl"
+              crossorigin="anonymous"></script>
 
     {% endcompress %}
-    {% endblock %}
-    {% block json_data %}
+  {% endblock %}
+  {% block json_data %}
     {{ current_shop|json_script:"current-shop" }}
     {{ shops|json_script:"all-shops" }}
     {{ key_types|json_script:"key-types" }}
     {{ cities|json_script:"cities" }}
     {{ user_data|json_script:"userData" }}
-    {% endblock %}
-  </head>
+  {% endblock %}
+</head>
 
-  <body>
-    <div class="mb-1">
-      <nav class="navbar navbar-expand-md navbar-light bg-light">
-        <button class="navbar-toggler navbar-toggler-right" type="button" data-toggle="collapse" data-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
-          <span class="navbar-toggler-icon"></span>
-        </button>
-        {% if not request.user.is_anonymious  %}
+<body>
+<div class="mb-1">
+  <nav class="navbar navbar-expand-md navbar-light bg-light">
+    <button class="navbar-toggler navbar-toggler-right" type="button" data-toggle="collapse"
+            data-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false"
+            aria-label="Toggle navigation">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    {% if not request.user.is_anonymious %}
 
-        <a class="navbar-brand" href="{% url 'home' %}">
+      <a class="navbar-brand" href="{% url 'home' %}">
         <img src="{% static 'images/logo-sam-masters.webp' %}" style="width: 190px">
 
-        </a>
+      </a>
 
-        <div class="collapse navbar-collapse" id="navbarSupportedContent">
-          <ul class="navbar-nav mr-auto">
-            {% if 5 in request.user.get_gids %}
+      <div class="collapse navbar-collapse" id="navbarSupportedContent">
+        <ul class="navbar-nav mr-auto">
+          {% if 5 in request.user.get_gids %}
             <li class="nav-item">
               <div class="dropdown">
                 <a class="dropdown-toggle"
@@ -51,7 +59,7 @@
                    href="#" role="button" data-toggle="dropdown"
                    aria-expanded="false"
                 >Мастер</a>
-                <div class="dropdown-menu"  aria-labelledby="dropdown02">
+                <div class="dropdown-menu" aria-labelledby="dropdown02">
                   <div class="dropdown-item">
                     <a href="{% url 'job-report' %}">Отчет по работе</a>
                   </div>
@@ -74,16 +82,16 @@
                 </div>
               </div>
             </li>
-            {% endif %}
-            {% if 1 in request.user.get_gids %}
-              <li class="nav-item">
+          {% endif %}
+          {% if 1 in request.user.get_gids %}
+            <li class="nav-item">
               <div class="dropdown">
                 <a class="dropdown-toggle"
                    id="dropdown03"
                    href="#" role="button" data-toggle="dropdown"
                    aria-expanded="false"
                 >Администратор</a>
-                <div class="dropdown-menu"  aria-labelledby="dropdown03">
+                <div class="dropdown-menu" aria-labelledby="dropdown03">
                   <div class="dropdown-item">
                     <a href="{% url 'work-schedule' %}">График работы</a>
                   </div>
@@ -93,33 +101,40 @@
                   <div class="dropdown-item">
                     <a href="{% url 'products' %}">Редактирование базы данных</a>
                   </div>
-              </div>
-              </li>
-
-            {% endif %}
-          </ul>
-          <ul class="nav navbar-nav navbar-right nav-list ">
-            <li class="nav-item current-shop">
-              {% if not request.user.is_anonymous %}
-                {% if 1 in request.user.get_gids  %}
-              <div class="dropdown">
-                <a class="btn btn-secondary dropdown-toggle"
-                   id="dropdown01"
-                   href="#" role="button" data-toggle="dropdown"
-                   aria-expanded="false">{{ shop.name }}</a>
-                <div class="dropdown-menu"  aria-labelledby="dropdown01">
                   <div class="dropdown-item">
-                    <form method="post" action="{% url 'set-shop' %}?next={{ request.path }}">
-                    {% csrf_token %}
-                    {% bootstrap_field shop_form.shop addon_after='<button class="btn btn-primary" type="submit">&gt;&gt;</button>' addon_after_class=None %}
-                    </form>
+                    <a href="{% url 'workers-list' %}">Мастера</a>
+                  </div>
+                  <div class="dropdown-item">
+                    <a href="{% url 'shops-list' %}">Мастерские</a>
+                  </div>
+                  <div class="dropdown-item" style="display: none">
+                    <a href="{% url 'report-card' %}">Табель</a>
                   </div>
                 </div>
-              </div>
+            </li>
 
+          {% endif %}
+        </ul>
+        {% if not request.user.is_anonymous %}
+          <ul class="nav navbar-nav navbar-right nav-list ">
+            <li class="nav-item current-shop">
+              {% if 1 in request.user.get_gids %}
+                <div class="dropdown">
+                  <a class="btn btn-secondary dropdown-toggle"
+                     id="dropdown01"
+                     href="#" role="button" data-toggle="dropdown"
+                     aria-expanded="false">{{ shop.name }}</a>
+                  <div class="dropdown-menu" aria-labelledby="dropdown01">
+                    <div class="dropdown-item">
+                      <form method="post" action="{% url 'set-shop' %}?next={{ request.path }}">
+                        {% csrf_token %}
+                        {% bootstrap_field shop_form.shop addon_after='<button class="btn btn-primary" type="submit">&gt;&gt;</button>' addon_after_class=None %}
+                      </form>
+                    </div>
+                  </div>
+                </div>
               {% else %}
-                  <strong>{{ shop.name }}</strong>
-                  {% endif %}
+                <strong>{{ shop.name }}</strong>
               {% endif %}
             <li class="nav-item username">{{ request.user.username }}</li>
             <li class="nav-item">
@@ -128,38 +143,38 @@
                 <button class="btn btn-secondary">
                   <i class="fa fa-power-off" aria-hidden="true"></i>
                 </button>
-
               </form>
             </li>
           </ul>
-        </div>
-
         {% endif %}
-      </nav>
+      </div>
 
-    </div>
+    {% endif %}
+  </nav>
 
-    <div class="container-fluid">
-      {% if messages %}
-          {% bootstrap_messages %}
-      {% endif %}
-      {% if weekday == 0 %}
-        <h5 class="text-danger">Сегодня последний день отправки заявки. Прием заявок заканчивается в 19:15</h5>
-      {% endif %}
-      {% block content %}
-      {% endblock content %}
+</div>
 
-    </div> <!-- /container -->
+<div class="container-fluid">
+  {% if messages %}
+    {% bootstrap_messages %}
+  {% endif %}
+  {% if weekday == 0 %}
+    <h5 class="text-danger">Сегодня последний день отправки заявки. Прием заявок заканчивается в 19:15</h5>
+  {% endif %}
+  {% block content %}
+  {% endblock content %}
 
-    {% block modal %}{% endblock modal %}
-    {% block javascript %}
-      {% compress js %}
-      <script src="{% static 'js-cookie/js-cookie.min.js' %}"></script>
-      <script src="{% static 'js/project.js' %}"></script>
-      {% endcompress %}
-    {% endblock javascript %}
-    {% block extra_js %}
-    {% endblock %}
-  </body>
+</div> <!-- /container -->
+
+{% block modal %}{% endblock modal %}
+{% block javascript %}
+  {% compress js %}
+    <script src="{% static 'js-cookie/js-cookie.min.js' %}"></script>
+    <script src="{% static 'js/project.js' %}"></script>
+  {% endcompress %}
+{% endblock javascript %}
+{% block extra_js %}
+{% endblock %}
+</body>
 </html>
 

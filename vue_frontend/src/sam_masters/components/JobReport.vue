@@ -14,7 +14,7 @@
     </div>
     <div class="row mt-3" >
       <div class="col-12">
-        <table class="table table-sm table-sm small table-striped">
+        <table class="table table-sm small table-striped">
           <thead>
           <tr>
             <th colspan="5"></th>

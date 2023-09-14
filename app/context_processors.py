@@ -7,7 +7,7 @@ from django.db.models import Count, Q, Sum
 
 
 def common_datas(request):
-    shops_qs = Shop.objects.all()
+    shops_qs = Shop.objects.filter(id__gt=0)
     shops_ser = ShopSerializer(shops_qs, many=True)
     first_shop_id = Shop.objects.first().id
     current_shop_id = request.session.get('shop_id', first_shop_id)

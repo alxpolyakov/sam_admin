@@ -14,6 +14,7 @@
     "axios": "^0.19.2",
     "bootstrap": "^4.6.1",
     "bootstrap-vue": "^2.23.1",
+    "bootstrap4": "^0.0.1-security",
     "core-js": "^3.6.5",
     "handsontable": "^13.0.0",
     "lodash": "^4.17.21",
@@ -22,6 +23,7 @@
     "node-sass": "6.0",
     "sass": "^1.62.1",
     "vue": "^2.6.11",
+    "vue-masked-input": "^0.5.2",
     "vuex": "^3.4.0",
     "vuex-persistedstate": "^3.0.1"
   },

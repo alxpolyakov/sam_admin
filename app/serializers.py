@@ -62,9 +62,17 @@ class KeyTypeSerializer(serializers.ModelSerializer):
 
 
 class ShopSerializer(serializers.ModelSerializer):
+    city_name = serializers.SerializerMethodField()
+
+    def get_city_name(self, obj):
+        try:
+            return obj.city.name
+        except AttributeError:
+            return
+
     class Meta:
         model = Shop
-        fields = ['id', 'name', 'phone', 'time_on', 'time_off', 'city_id']
+        fields = ['id', 'name', 'phone', 'time_on', 'time_off', 'city_id', 'sort', 'city_name']
 
 
 class WasteSerializer(serializers.ModelSerializer):
@@ -162,13 +170,21 @@ class ProductsRequestSerializer(serializers.ModelSerializer):
 
 class UserSerializer(serializers.ModelSerializer):
     gids = serializers.SerializerMethodField('get_gids')
+    shops = serializers.SerializerMethodField('get_shops')
+
+    def get_shops(self, obj):
+        res = []
+        for x in obj.shops.all():
+            if x.id > 0:
+                res.append(x.id)
+        return res
 
     def get_gids(self, obj):
         return obj.get_gids()
 
     class Meta:
         model = User
-        fields = ['id', 'username', 'gids']
+        fields = ['id', 'username', 'gids', 'shops', 'is_active', 'phone']
 
 
 class ProductRequestDocumentSerializer(serializers.ModelSerializer):

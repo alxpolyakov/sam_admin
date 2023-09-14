@@ -16,50 +16,27 @@
     <div class="row mb-3">
       <div class="col-3 ">
         <label class="col-form-label control-label">
-          Установить скидку от цены1
+          Установить скидку
           </label>
           <div class="input-group">
-          <input v-model="multi_1_d" type="number" class="form-control">
+          <input v-model="multi_d" type="number" class="form-control">
           <div class="input-group-append">
             <button class="btn btn-secondary" type="button"
-            @click="setDiscount(1 , 1)">Ok</button>
+            @click="setDiscount(1)">Ok</button>
           </div>
           </div>
 
       </div>
       <div class="col-3">
         <label class="col-form-label control-label">
-          Установить скидку от цены2
+          Установить скидку 2
           </label>
         <div class=" input-group">
-          <input v-model="multi_2_d" type="number" class="form-control">
+          <input v-model="multi_d2" type="number" class="form-control">
           <div class="input-group-append">
-            <button class="btn btn-secondary" @click="setDiscount(2, 1)" type="button">Ok</button>
+            <button class="btn btn-secondary" @click="setDiscount(2)" type="button">Ok</button>
           </div>
         </div>
-
-
-      </div>
-      <div class="col-3 input-group">
-        <label class="col-form-label control-label">
-          Установить скидку2 от цены1</label>
-           <div class=" input-group">
-          <input v-model="multi_1_d2" type="number" class="form-control">
-        <div class="input-group-append">
-            <button class="btn btn-secondary" type="button"
-            @click="setDiscount(1, 2)">Ok</button>
-          </div>
-           </div>
-      </div>
-      <div class="col-3 input-group">
-        <label class="col-form-label control-label">
-          Установить скидку2 от цены2</label>
-         <div class=" input-group">
-          <input v-model="multi_2_d2" type="number" class="form-control">
-        <div class="input-group-append">
-            <button class="btn btn-secondary" type="button" @click="setDiscount(2, 2)">Ok</button>
-          </div>
-         </div>
       </div>
     </div>
     <div class="row mb-4">
@@ -134,10 +111,8 @@ export default {
       categories: categories,
       products: [],
       catID: null,
-      multi_1_d: 100,
-      multi_2_d: 100,
-      multi_1_d2: 100,
-      multi_2_d2: 100,
+      multi_d: 100,
+      multi_d2: 100,
       settings: {
        height: 'auto',
         licenseKey: 'non-commercial-and-evaluation',
@@ -164,27 +139,17 @@ export default {
     this.getProducts()
   },
   methods: {
-    setDiscount(col, idx){
+    setDiscount(col){
       let multi
-      let price_idx= 'price1'
       let suffix = '_d'
-      if(idx === 1 && col == 1){
-        multi = this.multi_1_d
-      } else if (idx===1 && col ===2){
-        multi = this.multi_2_d
-        price_idx= 'price2'
-      } else if (idx === 2 && col ===1) {
-        multi = this.multi_1_d2
-        suffix = '_d2'
-      } else if (idx===2 && col===2) {
-        multi = this.multi_2_d2
-        price_idx= 'price2'
-        suffix = '_d2'
+      if(col == 1){
+        multi = this.multi_d
+      } else if (col ===2){
+        multi = this.multi_d2
       }
-      console.log(price_idx, suffix)
       this.products.forEach(function (p) {
-        console.log(p[price_idx + suffix])
-        p[price_idx + suffix] = Math.round(p[price_idx]*2*multi/100)/2
+        p['price1' + suffix] = Math.round(p.price1*2*multi/100)/2
+        p['price2' + suffix] = Math.round(p.price2*2*multi/100)/2
       })
       this.$refs.hotTableComponent.hotInstance.loadData(this.products)
     },

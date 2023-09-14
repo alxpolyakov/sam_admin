@@ -1,4 +1,4 @@
-import Vue from "vue/dist/vue.js";
+import Vue from "vue/dist/vue.esm";
 
 import { BootstrapVue } from 'bootstrap-vue';
 
@@ -12,6 +12,9 @@ const ProductsAccept = () => import(/* webpackChunkName: "chunk-products-accept"
 const ProductRequestAcceptList = () => import(/* webpackChunkName: "chunk-product-request-accept-list" */'../components/ProductRequestAcceptList');
 const ProductRequestReport = () => import(/* webpackChunkName: "chunk-product-request-report" */ '../components/ProductRequestReport.vue');
 const LoginControl = () => import(/* webpackChunkName: "chunk-login-control" */  '../components/LoginControl.vue');
+const ReportCard = () => import(/* webpackChunkName: "chunk-report-card" */  '../components/ReportCard.vue');
+const Workers = () => import(/* webpackChunkName: "chunk-workers" */  '../components/Workers.vue');
+const Shops = () => import(/* webpackChunkName: "chunk-shops" */  '../components/Shops.vue');
 // import './app.scss';
 
 // import 'bootstrap/dist/css/bootstrap.css';
@@ -27,6 +30,6 @@ new Vue({
   components: {Workspace, WorkSchedule, ShopStock, Products,
     ProductsRequest, ProductsAccept, JobReport,
   ProductRequestAcceptList, ProductRequestReport,
-  LoginControl}
+  LoginControl, ReportCard, Workers, Shops}
 });
 Vue.use(BootstrapVue);

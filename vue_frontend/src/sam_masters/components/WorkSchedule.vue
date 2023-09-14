@@ -13,7 +13,7 @@
         <button v-if="user.gids.indexOf('1')!==-1" class="btn-sm btn btn-primary" @click="save()">Сохранить</button>
       </div>
     </div>
-    <div class="row">
+    <div class="row" v-if="showCities">
       <div class="col-12 form-group">
         <div class="form-check form-check-inline" v-for="x in cities" :key="x.id">
           <input class="form-check-input"
@@ -107,7 +107,8 @@ export default {
       cities: cities,
       showRows: true,
       message: null,
-      user: JSON.parse(document.getElementById('userData').innerText)
+      user: JSON.parse(document.getElementById('userData').innerText),
+      showCities: false
     }
   },
   mounted() {

@@ -147,6 +147,7 @@ def stock_report(request, pk):
     return response
 
 
+@method_decorator(check_user_permission(Group.admins), name="dispatch")
 class ProductsView(TemplateView):
     template_name = 'app/products.html'
 
@@ -254,3 +255,29 @@ def set_shop(request):
         request.session['shop_id'] = form.cleaned_data['shop'].id
         return redirect(request.GET.get('next', '/'))
 
+
+@method_decorator(check_user_permission(Group.admins), name="dispatch")
+class WorkersListView(TemplateView):
+    template_name = 'app/workers_list.html'
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        return ctx
+
+
+@method_decorator(check_user_permission(Group.admins), name="dispatch")
+class ShopsListView(TemplateView):
+    template_name = 'app/shops_list.html'
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        return ctx
+
+
+@method_decorator(check_user_permission(Group.admins), name="dispatch")
+class ReportCardView(TemplateView):
+    template_name = 'app/report_card.html'
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        return ctx

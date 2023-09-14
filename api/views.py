@@ -5,7 +5,7 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from app.serializers import ProductSerializer, ShopSerializer, OrgClientSerializer, OrderSerializer, \
     ProductsRequestSerializer, ProductAcceptSerializer, WasteSerializer, \
-    ProductRequestDocumentSerializer
+    ProductRequestDocumentSerializer, UserSerializer
 from app.models import Product, Order, ShopUserAssign, Shop, User, UserShops, City, OrgClient, \
     ProductRequest, ProductRequestItem, Waste, ShopStock, ProductAccept, ProductRequestDocument, \
     UserShopAssign, AuthLog
@@ -589,7 +589,6 @@ class ProductRequestsListAPIView(APIView):
         return Response({'result': 'Ok'})
 
 
-
 class ProductAcceptListView(APIView):
     def get(self, request, *args, **kwargs):
         date_from = request.GET.get('dateFrom', now().date())
@@ -675,6 +674,40 @@ class LoginControlView(APIView):
                     }
             res.append(d)
         return Response(res)
+
+
+class ShopListAPIView(APIView):
+    def get(self, request, *args, **kwargs):
+        qs = Shop.objects.filter(id__gt=0).order_by('sort')
+        ser = ShopSerializer(qs, many=True)
+        return Response(ser.data)
+
+    def post(self, request, *args, **kwargs):
+        errors = []
+        for x in request.data:
+            shop = Shop.objects.get(id=x['id'])
+            ser = ShopSerializer(data=x, instance=shop)
+            if ser.is_valid(raise_exception=False):
+                ser.save()
+            else:
+                errors.append({'id': x['id'], 'errors': ser.errors})
+        if len(errors) == 0:
+            return Response({'success': True})
+        return Response(errors, status=400)
+
+
+class UserListAPIView(APIView):
+    def get(self, request, *args, **kwargs):
+        qs = User.objects.exclude(is_superuser=True).order_by('username')
+        ser = UserSerializer(qs, many=True)
+        return Response(ser.data)
+
+    def post(self, request, *args, **kwargs):
+        errors = []
+
+        if len(errors) == 0:
+            return Response({'success': True})
+        return Response(errors, status=400)
 
 
 
