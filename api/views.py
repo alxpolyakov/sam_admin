@@ -293,13 +293,17 @@ class WorkScheduleView(APIView):
         admin_groups = Group.objects.filter(id__in=[1])
         cities_cnd = [Q(shops__city=c) for c in cities]
         users = list(User.objects.filter(reduce(or_, cities_cnd)).exclude(
-            is_superuser=True, groups__in=admin_groups
+            is_superuser=True, shop__city__in=cities
         ).distinct().order_by('username').values('id', 'username'))
         user_shops = {}
+        user_cities = {}
         for x in UserShops.objects.filter(shop_id__gt=0):
             if x.user_id not in user_shops:
                 user_shops[x.user_id] = []
+                user_cities[x.user_id] = []
             user_shops[x.user_id].append(x.shop_id)
+            if x.shop.city_id not in user_cities[x.user_id]:
+                user_cities[x.user_id].append(x.shop.city_id)
 
         qs = ShopUserAssign.objects.filter(date__gte=date_from, date__lte=date_to).order_by('date')
         shop_user_assign = {}
@@ -310,8 +314,10 @@ class WorkScheduleView(APIView):
 
         for x in users:
             x['shops'] = []
+            x['cities'] = []
             if x['id'] in user_shops:
                 x['shops'] = user_shops[x['id']]
+            x['cities'] = user_cities[x['id']]
             x['assign'] = []
             _assign = {}
             qs = shop_user_assign.get(x['id'], [])
@@ -451,11 +457,18 @@ class ProductListEditView(ListAPIView):
         return Product.objects.filter(group_id=cat_id)
     serializer_class = ProductSerializer
 
-    # def post(self, request, *args, **kwargs):
-    #     for x in request.data:
-    #         pid = x.pop('id')
-    #         Product.objects.filter(id=pid).update(**x)
-    #     return Response({'ok': True})
+    def post(self, request, *args, **kwargs):
+        for x in request.data:
+            pid = x.pop('id')
+            Product.objects.filter(id=pid).update(**x)
+        return Response({'ok': True})
+
+    def put(self, request, *args, **kwargs):
+        ser = ProductSerializer(data=request.data)
+        if ser.is_valid():
+            item = ser.save()
+            return Response({'id': item.id, 'ok': True})
+        return Response({'ok': False}, status=400)
 
 
 class ProductsRequestView(APIView):
@@ -635,6 +648,21 @@ class ProductAcceptAPIView(APIView):
         return Response({'result': 'Ok'})
 
 
+def get_delta(obj):
+    login_data = obj.get('login_data', None)
+    if login_data is None:
+        return timedelta(seconds=-1e6)
+    login_ts = login_data.get('login_ts')
+    if login_ts is None:
+        return timedelta(seconds=-1e6)
+    date = login_ts.date()
+    time_on = obj.get('time_on')
+    expected_ts = datetime(year=date.year, month=date.month,
+                           day=date.day, hour=time_on.hour, minute=time_on.minute,
+                           second=time_on.second, tzinfo=login_ts.tzinfo)
+    return expected_ts - login_ts
+
+
 class LoginControlView(APIView):
     def get(self, request, *args, **kwargs):
         dt = request.GET.get('date', now().strftime('%Y-%m-%d'))
@@ -652,6 +680,7 @@ class LoginControlView(APIView):
         for x in shops:
             d = {
                 'id': x.id,
+                'sort': x.sort,
                 'city_id': x.city_id,
                 'name': x.name,
                 'time_on': x.time_on,
@@ -662,8 +691,11 @@ class LoginControlView(APIView):
                 d['login_data'] = {
                     'id': login_x[x.id].user.id,
                     'username': login_x[x.id].user.username,
-                    'time': login_x[x.id].login_ts.strftime("%H:%M:%S"),
+                    'login_time': login_x[x.id].login_ts.strftime("%H:%M:%S"),
                     'login_ts': login_x[x.id].login_ts,
+                    'logout_ts': login_x[x.id].logout_ts,
+                    'logout_time': login_x[x.id].logout_ts.strftime("%H:%M:%S")
+                    if login_x[x.id].logout_ts is not None else None,
                 }
             if x.id in assign_x:
                 u = assign_x[x.id].user
@@ -672,7 +704,9 @@ class LoginControlView(APIView):
                         'id': u.id,
                         'username': u.username
                     }
+            d['delta'] = get_delta(d)
             res.append(d)
+        res.sort(key=get_delta)
         return Response(res)
 
 

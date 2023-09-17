@@ -25,7 +25,6 @@
             @click="setDiscount(1)">Ok</button>
           </div>
           </div>
-
       </div>
       <div class="col-3">
         <label class="col-form-label control-label">
@@ -38,23 +37,76 @@
           </div>
         </div>
       </div>
+      <div class="col-6 text-right">
+        <button class="btn btn-info" data-toggle="modal" data-target="#add-product-modal">+&nbsp;Добавить</button>
+        <div class="modal fade" id="add-product-modal" tabindex="-1" role="dialog" aria-labelledby="add-product-modal-lbl" aria-hidden="true">
+          <div class="modal-dialog" role="document">
+            <div class="modal-content">
+              <div class="modal-header">
+                <h5 class="modal-title" id="add-product-modal-lbl">Добавить продукт</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                  <span aria-hidden="true">&times;</span>
+                </button>
+              </div>
+              <div class="modal-body text-left">
+                <div class="form-group">
+                  <label>Тип</label>
+                  <select v-model="newProduct.group" class="form-control">
+                  <option v-for="x in categories" :key="x.id" :value="x.id" v-text="x.name"></option>
+                </select>
+                </div>
+                <div class="form-group">
+                  <label>Артикул</label>
+                  <input type="text" class="form-control" v-model="newProduct.sku">
+                </div>
+                <div class="form-group">
+                  <label>Реализация</label>
+                  <input type="text" class="form-control" v-model="newProduct.price1">
+                </div>
+                <div class="form-group">
+                  <label>Реализация - скидка</label>
+                  <input type="text" class="form-control" v-model="newProduct.price1_d">
+                </div>
+                <div class="form-group">
+                  <label>Реализация - скидка 2</label>
+                  <input type="text" class="form-control" v-model="newProduct.price1_d2">
+                </div>
+
+
+              </div>
+              <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">Закрыть</button>
+                <button type="button" class="btn btn-primary" @click="addProduct()">Добавить</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
     <div class="row mb-4">
       <button class="btn btn-primary">Сохранить</button>
     </div>
     <div class="row">
-      <div class="col-12 form-group">
+      <div class="col-12" v-if="productType === 'S'">
         <hot-table :data="products" :settings="settings" ref="hotTableComponent"
                      :rowHeaders="true"
                      :colHeaders="true">
           <hot-column title="Артикул" data="sku" ></hot-column>
           <hot-column title="Активен" data="is_active" :settings="cbSettings" ></hot-column>
-          <hot-column title="Цена1" data="price1" :settings="numSettings"></hot-column>
-          <hot-column title="Цена2" data="price2" :settings="numSettings"></hot-column>
-          <hot-column title="Цена1 скидка" data="price1_d" :settings="numSettings"></hot-column>
-          <hot-column title="Цена2 скидка" data="price2_d" :settings="numSettings"></hot-column>
-          <hot-column title="Цена1 скидка2" data="price1_d2" :settings="numSettings"></hot-column>
-          <hot-column title="Цена2 скидка2" data="price2_d2" :settings="numSettings"></hot-column>
+          <hot-column  title="Цена" data="price2" :settings="numSettings"></hot-column>
+          <hot-column title="Скидка1" data="price2_d" :settings="numSettings"></hot-column>
+          <hot-column title="Скидка2" data="price2_d2" :settings="numSettings"></hot-column>
+        </hot-table>
+      </div>
+      <div class="col-12" v-if="productType === 'G'">
+        <hot-table :data="products" :settings="settings" ref="hotTableComponent"
+                     :rowHeaders="true"
+                     :colHeaders="true">
+          <hot-column title="Артикул" data="sku" ></hot-column>
+          <hot-column title="Активен" data="is_active" :settings="cbSettings" ></hot-column>
+          <hot-column  title="Цена" data="price1" :settings="numSettings"></hot-column>
+          <hot-column title="Скидка1" data="price1_d" :settings="numSettings"></hot-column>
+          <hot-column title="Скидка2" data="price1_d2" :settings="numSettings"></hot-column>
         </hot-table>
       </div>
     </div>
@@ -107,16 +159,27 @@ export default {
   components: {HotColumn, HotTable},
   data() {
     return {
+      newProduct: {
+        group: null,
+        sku: null,
+        price1: 0,
+        price2: 0,
+        price1_d: 0,
+        price2_d: 0,
+        price1_d2: 0,
+        price2_d2: 0,
+      },
       staticRoot: '',
       categories: categories,
       products: [],
+      category: null,
       catID: null,
       multi_d: 100,
       multi_d2: 100,
       settings: {
        height: 'auto',
         licenseKey: 'non-commercial-and-evaluation',
-        colWidths: [250, 60, 60, 90, 90, 100, 100, 100],
+        colWidths: [250, 60, 90, 100, 100],
         // columns: [
         //   {data: 'sku', },
         //   {data: 'is_active', type: 'checkbox'}
@@ -159,14 +222,31 @@ export default {
         this.products = []
         return
       }
-      if (this.catID){
-        url = `/api/products/?cat_id=${this.catID}`
-      }
       let self = this
+      if (self.catID){
+        url = `/api/products/?cat_id=${self.catID}`
+        self.categories.forEach(function (c) {
+
+          if(c.id===self.catID){
+            self.category = c;
+          }
+        })
+      }
+
       axios.get(url).then(function (resp) {
         self.products = resp.data
+        console.log(self.products)
         self.$refs.hotTableComponent.hotInstance.loadData(self.products)
         // self.products.unshift({id: null, name: "Все"})
+      }).catch(function (err) {
+        console.log(err)
+      })
+    },
+    addProduct() {
+      let self = this;
+      axios.put('/api/products/', self.newProduct).then(function () {
+        alert('Продукт добавлен')
+        self.getProducts()
       }).catch(function (err) {
         console.log(err)
       })
@@ -183,6 +263,12 @@ export default {
     }
   },
   computed: {
+    productType(){
+      if(this.category) {
+        return this.category.product_type
+      }
+      return 'G'
+    }
   },
 
 }

@@ -135,15 +135,15 @@
               <th @click="setSort('group_name')" class="sort">
                 Группа
                 <span v-if="sortBy === 'group_name'">
-                  <i v-if="sortDir > 0" class="fa-solid fa-arrow-up"></i>
-                  <i v-if="sortDir < 0" class="fa-solid fa-arrow-down"></i>
+                  <i v-if="sortDir < 0" class="fa-solid fa-arrow-up"></i>
+                  <i v-if="sortDir > 0" class="fa-solid fa-arrow-down"></i>
                 </span>
               </th>
               <th @click="setSort('sku')"  class="sort">
                 Наименование
                 <span v-if="sortBy === 'sku'">
-                  <i v-if="sortDir > 0" class="fa-solid fa-arrow-up"></i>
-                  <i v-if="sortDir < 0" class="fa-solid fa-arrow-down"></i>
+                  <i v-if="sortDir < 0" class="fa-solid fa-arrow-up"></i>
+                  <i v-if="sortDir > 0" class="fa-solid fa-arrow-down"></i>
                 </span>
               </th>
               <th>Секция</th>
@@ -153,7 +153,12 @@
               <th>Сумма</th>
               <th>З/п</th>
               <th>Мастер</th>
-              <th @click="setSort('ts')">Время</th>
+              <th @click="setSort('ts')" class="sort text-nowrap">Время
+                <span v-if="sortBy === 'ts'">
+                  <i v-if="sortDir < 0" class="fa-solid fa-arrow-up"></i>
+                  <i v-if="sortDir > 0" class="fa-solid fa-arrow-down"></i>
+                </span>
+              </th>
             </tr>
           </thead>
           <tbody v-if="report && report.orders.length > 0">
@@ -188,10 +193,6 @@
               >
                 <span>z</span>
               </button>
-
-
-
-
             </td>
             <td>{{ item.product.group_name }}</td>
             <td>
@@ -301,6 +302,10 @@ export default {
       currentCategory: null,
       categoryProducts: [],
       productX: {},
+      sort: {
+        by: 'ts',
+        dir: -1,
+      },
       order: {
         paymentType: 'N',
         priceType: priceTypes[0].value,
@@ -325,7 +330,7 @@ export default {
       currentQty: 1,
       today: moment().format('YYYY-MM-DD'),
       sortBy: 'ts',
-      sortDir: 1
+      sortDir: 1,
     }
   },
   mounted() {
@@ -333,15 +338,21 @@ export default {
     this.getReport()
   },
   methods: {
-    compareObjects(a, b) {
-      let dir =this.sortDir
-      if(this.sortBy !== 'ts'){
-        if(dir>0){
-        return a.product[this.sortBy] > b.product[this.sortBy] ? -1:1
-      } else {
-        return a.product[this.sortBy] < b.product[this.sortBy] ? -1:1
-      }
 
+    compareObjects(a, b) {
+      let dir = this.sortDir
+      if (this.sortBy !== 'ts') {
+        if (dir > 0) {
+          return a.product[this.sortBy] > b.product[this.sortBy] ? -1 : 1
+        } else {
+          return a.product[this.sortBy] < b.product[this.sortBy] ? -1 : 1
+        }
+      } else {
+        if (dir>0) {
+          return a.ts > b.ts ? -1 : 1
+        } else {
+          return a.ts > b.ts ? 1 : -1
+        }
       }
 
     },
@@ -352,7 +363,6 @@ export default {
         this.sortBy = key
         this.sortDir = 1
       }
-      console.log(this.sortBy, this.sortDir)
       this.report.orders.sort(this.compareObjects)
     },
     setCategory: function (category) {

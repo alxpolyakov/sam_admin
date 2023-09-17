@@ -9,8 +9,22 @@
           Обновить
         </button>
       </div>
+      <div class="col-3">
+                <div class="btn-group btn-group-toggle" data-toggle="buttons">
+          <label class="btn btn-warning" @click="changeCities(1)" for="minskOrRegion1">
+            Минск
+            <input type="radio" v-model="minskOrRegion" :value="1"
+                   :name="'minskOrRegion'" id="minskOrRegion1"
+                   @input="changeCities(1)"></label>
+          <label class="btn btn-warning" @click="changeCities(-1)" for="minskOrRegion2">
+            <input type="radio" v-model="minskOrRegion" :value="0" id="minskOrRegion2"
+                   :name="'minskOrRegion'"
+                   @input="changeCities(-1)"> Регионы
+          </label>
+        </div>
+      </div>
     </div>
-    <div class="row">
+    <div class="row" style="display: none">
       <div class="col-12 form-group">
         <div class="form-check form-check-inline" v-for="x in cities" :key="x.id">
           <input class="form-check-input"
@@ -28,17 +42,18 @@
             <tr>
               <th>№</th>
               <th>Мастерская</th>
-              <th>Назначен</th>
+              <th v-if="minskOrRegion > 0">Назначен</th>
               <th>Пришел</th>
               <th>Время открытия</th>
               <th>Время входа</th>
+              <th>Время выхода</th>
             </tr>
           </thead>
           <tbody>
             <tr v-for="(x, idx) in activeShops" :key="x.id">
-              <td>{{idx+1}}</td>
+              <td :class="'num-'+idx">{{x.sort}}</td>
               <td v-text="x.name"></td>
-              <td>
+              <td v-if="minskOrRegion > 0">
                 <span v-if="x.assigned === null">нет</span>
                 <span v-if="x.assigned && x.assigned.username !== undefined" >{{x.assigned.username}}</span>
               </td>
@@ -48,8 +63,14 @@
               </td>
               <td v-text="x.time_on"></td>
               <td>
-                <span v-if="x.login_data !== null && x.login_data.time !== undefined">
-                  {{x.login_data.time}}
+                <span v-if="x.login_data !== null && x.login_data.login_time !== undefined">
+                  {{x.login_data.login_time}}
+                </span>
+                <span v-else>нет</span>
+              </td>
+              <td>
+                <span v-if="x.login_data !== null && x.login_data.logout_time !== undefined">
+                  {{x.login_data.logout_time}}
                 </span>
                 <span v-else>нет</span>
               </td>
@@ -88,7 +109,8 @@ export default {
       cities: cities,
       showRows: true,
       message: null,
-      user: JSON.parse(document.getElementById('userData').innerText)
+      user: JSON.parse(document.getElementById('userData').innerText),
+      minskOrRegion: 1
     }
   },
   mounted() {
@@ -117,6 +139,33 @@ export default {
       let date = moment(this.date).format('YYYY-MM-DD')
       return `/api/login-control/?date=${date}`
     },
+        changeCities(val) {
+
+      let self = this;
+      self.minskOrRegion = val;
+      console.log(self.minskOrRegion)
+      self.activeCities = []
+      for (let c=0;c<self.cities.length;c++){
+        if(self.minskOrRegion > 0) {
+          if(self.cities[c].id === 1) {
+            self.activeCities.push(self.cities[c].id)
+            self.cities[c].active = true
+          } else {
+            self.cities[c].active = false
+          }
+        } else {
+          if(self.cities[c].id === 1) {
+            self.cities[c].active = false
+          } else {
+            self.cities[c].active = true
+            self.activeCities.push(self.cities[c].id)
+          }
+
+
+        }
+      }
+      self.getSchedule()
+    },
   },
   computed: {
     activeShops() {
@@ -127,7 +176,9 @@ export default {
           selectedCities.push(c.id)
         }
       })
+      console.log(selectedCities)
       this.schedule.forEach(function (el) {
+        console.log(el.id, el.city_id)
         if (selectedCities.indexOf(el.city_id) !== -1){
           ret.push(el)
         }

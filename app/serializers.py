@@ -58,7 +58,7 @@ class KeyTypeSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = KeyType
-        fields = ['id', 'name', 'is_internal', 'is_active']
+        fields = ['id', 'name', 'is_internal', 'is_active', 'product_type']
 
 
 class ShopSerializer(serializers.ModelSerializer):
@@ -172,6 +172,15 @@ class UserSerializer(serializers.ModelSerializer):
     gids = serializers.SerializerMethodField('get_gids')
     shops = serializers.SerializerMethodField('get_shops')
 
+    cities = serializers.SerializerMethodField('get_cities')
+
+    def get_cities(self, obj):
+        res = []
+        for x in obj.shops.all():
+            if x.city_id is not None:
+                res.append(x.city_id)
+            return res
+
     def get_shops(self, obj):
         res = []
         for x in obj.shops.all():
@@ -184,7 +193,7 @@ class UserSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = User
-        fields = ['id', 'username', 'gids', 'shops', 'is_active', 'phone']
+        fields = ['id', 'username', 'gids', 'shops', 'is_active', 'phone', 'cities']
 
 
 class ProductRequestDocumentSerializer(serializers.ModelSerializer):

@@ -38,7 +38,8 @@
                         <div class="form-check form-check-inline"  v-for="s in appShops" :key="s.id">
                           <input class="form-check-input" :value="s.id"
                                  type="checkbox" :id="`cb-${s.id}-${u.id}`" v-model="u.shops">
-                            <label class="form-check-label" :for="`cb-${s.id}-${u.id}`" v-text="s.name"></label>
+                            <label class="form-check-label" :for="`cb-${s.id}-${u.id}`"
+                                   v-text="s.sort + '-' + s.name"></label>
                         </div>
                       </div>
                       <div class="modal-footer">
