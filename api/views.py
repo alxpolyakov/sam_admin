@@ -676,7 +676,7 @@ class LoginControlView(APIView):
         for x in shops:
             shops_x[x.id] = x
         assign_x = {}
-        for x in UserShopAssign.objects.filter(date=dt).select_related('user', 'shop'):
+        for x in ShopUserAssign.objects.filter(date=dt).select_related('user', 'shop'):
             assign_x[x.shop_id] = x
         login_x = {}
         for x in AuthLog.objects.filter(login_ts__date=dt):
