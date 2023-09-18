@@ -217,6 +217,15 @@ export default {
   },
 
   computed: {
+    assignedShops() {
+      let res = {}
+      let self = this
+      self.schedule.dates.forEach(function (d) {
+        res[d.string] = {
+          sid: []
+        }
+      })
+    }
 
   }
 

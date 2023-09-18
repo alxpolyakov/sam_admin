@@ -287,7 +287,8 @@ class WorkScheduleView(APIView):
             dates.append(
                 {
                     'text': _d,
-                    'dow': int(current.strftime('%w'))
+                    'dow': int(current.strftime('%w')),
+                    'string': current.strftime('%Y-%m-%d')
                 }
             )
             current += timedelta(days=1)
@@ -295,7 +296,7 @@ class WorkScheduleView(APIView):
         cities_cnd = [Q(shops__city=c) for c in cities]
         users = list(User.objects.filter(reduce(or_, cities_cnd)).exclude(
             is_superuser=True, is_active=False
-        ).filter(shop__city__in=cities).distinct().order_by('username').values('id', 'username'))
+        ).filter(shops__city__in=cities).distinct().order_by('username').values('id', 'username'))
         user_shops = {}
         user_cities = {}
         for x in UserShops.objects.filter(shop_id__gt=0):

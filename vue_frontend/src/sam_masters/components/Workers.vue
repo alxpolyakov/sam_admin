@@ -177,6 +177,10 @@ export default {
     }
   },
   computed: {
+    assignedShops(){
+      let res = {}
+
+    }
   }
 }
 </script>
