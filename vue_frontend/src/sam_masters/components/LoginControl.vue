@@ -55,7 +55,7 @@
               <td v-text="x.name"></td>
               <td v-if="minskOrRegion > 0">
                 <span v-if="x.assigned === null">нет</span>
-                <span v-if="x.assigned && x.assigned.username !== undefined" >{{x.assigned.username}}</span>
+                <span v-if="x.assigned && x.assigned.username !== undefined" :title="x.assigned.phone">{{x.assigned.username}}</span>
               </td>
               <td>
                 <span v-if="x.login_data === null">нет</span>

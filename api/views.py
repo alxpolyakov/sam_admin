@@ -707,7 +707,8 @@ class LoginControlView(APIView):
                 if u is not None:
                     d['assigned'] = {
                         'id': u.id,
-                        'username': u.username
+                        'username': u.username,
+                        'phone': u.phone
                     }
             d['delta'] = get_delta(d)
             res.append(d)
