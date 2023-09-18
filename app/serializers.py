@@ -8,6 +8,24 @@ from django.utils.timezone import now
 from datetime import timedelta
 
 
+class ProductCreateSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Product
+        fields = ['id', 'sku', 'group', 'type',
+                  'price1',
+                  'price2',
+                  'price1_d', 'price2_d',
+                  'price1_d2', 'price2_d2',
+                  'is_active']
+
+
+class UserCreateSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = User
+        fields = [
+            'id', 'username', 'phone',
+        ]
+
 class ProductSerializer(serializers.ModelSerializer):
     shop_stock = serializers.SerializerMethodField('get_shop_stock')
     group_name = serializers.SerializerMethodField('get_group_name')
@@ -34,7 +52,7 @@ class ProductSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Product
-        fields = ['id', 'sku', 'shop_stock', 'group_name',
+        fields = ['id', 'sku', 'shop_stock', 'group_name', 'group_id',
                   'price1',
                   'price2',
                   'price1_d', 'price2_d',
@@ -193,7 +211,20 @@ class UserSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = User
-        fields = ['id', 'username', 'gids', 'shops', 'is_active', 'phone', 'cities']
+        fields = ['id', 'username', 'gids', 'shops', 'is_active', 'groups',
+                  'phone', 'cities', 'is_visible']
+
+
+class UserUpdateSerializer(serializers.ModelSerializer):
+    def update(self, instance, validated_data):
+        print(self.initial_data)
+        res = super().update(instance, validated_data)
+        qs = Shop.objects.filter(id__in=self.initial_data['shops'])
+        instance.shops.set(qs)
+        return res
+    class Meta:
+        model = User
+        fields = ['id', 'username', 'phone', 'is_active', 'shops']
 
 
 class ProductRequestDocumentSerializer(serializers.ModelSerializer):

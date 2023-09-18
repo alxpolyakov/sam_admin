@@ -21,5 +21,7 @@ urlpatterns = [
     path('products/', ProductListEditView.as_view(), name='products-edit'),
     path('login-control/', LoginControlView.as_view(), name='login-control'),
     path('shops/', ShopListAPIView.as_view(), name='shops'),
-    path('workers/', UserListAPIView.as_view(), name='workers')
+    path('workers/', UserListAPIView.as_view(), name='workers'),
+    path('workers/<pk>/update/', UserListAPIView.as_view(), name='worker-update'),
+    path('workers/add/', UserListAPIView.as_view(), name='worker-add'),
 ]

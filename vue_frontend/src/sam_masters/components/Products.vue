@@ -16,7 +16,7 @@
     <div class="row mb-3">
       <div class="col-3 ">
         <label class="col-form-label control-label">
-          Установить скидку
+          Установить скидку 1
           </label>
           <div class="input-group">
           <input v-model="multi_d" type="number" class="form-control">
@@ -168,6 +168,7 @@ export default {
         price2_d: 0,
         price1_d2: 0,
         price2_d2: 0,
+        type: null
       },
       staticRoot: '',
       categories: categories,
@@ -244,8 +245,30 @@ export default {
     },
     addProduct() {
       let self = this;
+      let pt
+      self.categories.forEach(function (c) {
+        if(c.id === self.newProduct.group){
+          pt = c.product_type
+          self.newProduct.type = pt
+        }
+      })
       axios.put('/api/products/', self.newProduct).then(function () {
         alert('Продукт добавлен')
+        self.newProduct = {
+          group: null,
+          sku: null,
+          price1: 0,
+          price2: 0,
+          price1_d: 0,
+          price2_d: 0,
+          price1_d2: 0,
+          price2_d2: 0,
+          type: null
+        }
+        document.querySelector(".modal-backdrop").style.display = "none"
+        document.getElementById("add-product-modal").style.display = "none"
+        document.getElementById("add-product-modal").classList.remove("show")
+
         self.getProducts()
       }).catch(function (err) {
         console.log(err)

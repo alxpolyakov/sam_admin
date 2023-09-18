@@ -1,6 +1,39 @@
 <template>
   <div class="container">
     <div class="row">
+      <div class="col-12 text-right">
+        <button class="btn btn-info" data-toggle="modal" data-target="#add-worker-modal">+&nbsp;Добавить</button>
+        <div class="modal fade" id="add-worker-modal" tabindex="-1" role="dialog" aria-labelledby="add-worker-modal-lbl" aria-hidden="true">
+          <div class="modal-dialog" role="document">
+            <div class="modal-content">
+              <div class="modal-header">
+                <h5 class="modal-title" id="add-worker-modal-lbl">Добавить сотрудника</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                  <span aria-hidden="true">&times;</span>
+                </button>
+              </div>
+              <div class="modal-body text-left">
+                <div class="form-group">
+                  <label>ФИО</label>
+                  <input type="text" class="form-control" v-model="newUser.username">
+
+                </div>
+                <div class="form-group">
+                  <label>Телефон</label>
+                  <input type="text" class="form-control" v-model="newUser.phone">
+                </div>
+              </div>
+              <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">Закрыть</button>
+                <button type="button" class="btn btn-primary" @click="addUser()">Добавить</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+    <div class="row">
       <div class="col-12">
         <table class="table table-responsive table-striped w-100">
           <thead class="w-100">
@@ -10,6 +43,7 @@
               <th>Телефон</th>
               <th>Доступные мастерские</th>
               <th>Активен</th>
+              <th></th>
             </tr>
           </thead>
           <tbody class="w-100">
@@ -54,6 +88,11 @@
                   <input class="form-check-input" v-model="u.is_active" type="checkbox">
                 </div>
               </td>
+              <td>
+                <button class="btn btn-sm btn-info" @click="saveWorker(u)" title="Сохранить">
+                  <i class="fa-solid fa-floppy-disk"></i>
+                </button>
+              </td>
             </tr>
           </tbody>
         </table>
@@ -89,7 +128,12 @@ export default {
       user: JSON.parse(document.getElementById('userData').innerText),
       workers: [],
       shopsX: shopsX,
-      appShops: appShops
+      appShops: appShops,
+      newUser: {
+        username: null,
+        phone: null,
+
+      }
     }
   },
   components: {},
@@ -105,8 +149,32 @@ export default {
         console.log(err)
       })
     },
-    save() {
+    saveWorker(worker) {
+      let self = this
+      axios.post(`/api/workers/${worker.id}/update/`, worker).then(function (resp) {
+        console.log(resp.data)
+        self.init()
+      }).catch(function (err) {
+        console.log(err)
+      })
     },
+    addUser() {
+      let self = this
+      axios.put('/api/workers/add/', self.newUser).then(function (resp) {
+        console.log(resp.data)
+        self.newUser = {
+          username: null,
+          phone: null,
+        }
+        document.querySelector(".modal-backdrop").style.display = "none"
+        document.getElementById("add-worker-modal").style.display = "none"
+        document.getElementById("add-worker-modal").classList.remove("show")
+        self.init()
+
+      }).catch(function () {
+        self.init()
+      })
+    }
   },
   computed: {
   }

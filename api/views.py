@@ -5,7 +5,8 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from app.serializers import ProductSerializer, ShopSerializer, OrgClientSerializer, OrderSerializer, \
     ProductsRequestSerializer, ProductAcceptSerializer, WasteSerializer, \
-    ProductRequestDocumentSerializer, UserSerializer
+    ProductRequestDocumentSerializer, UserSerializer, ProductCreateSerializer, UserCreateSerializer, \
+    UserUpdateSerializer
 from app.models import Product, Order, ShopUserAssign, Shop, User, UserShops, City, OrgClient, \
     ProductRequest, ProductRequestItem, Waste, ShopStock, ProductAccept, ProductRequestDocument, \
     UserShopAssign, AuthLog
@@ -293,8 +294,8 @@ class WorkScheduleView(APIView):
         admin_groups = Group.objects.filter(id__in=[1])
         cities_cnd = [Q(shops__city=c) for c in cities]
         users = list(User.objects.filter(reduce(or_, cities_cnd)).exclude(
-            is_superuser=True, shop__city__in=cities
-        ).distinct().order_by('username').values('id', 'username'))
+            is_superuser=True, is_active=False
+        ).filter(shop__city__in=cities).distinct().order_by('username').values('id', 'username'))
         user_shops = {}
         user_cities = {}
         for x in UserShops.objects.filter(shop_id__gt=0):
@@ -464,11 +465,14 @@ class ProductListEditView(ListAPIView):
         return Response({'ok': True})
 
     def put(self, request, *args, **kwargs):
-        ser = ProductSerializer(data=request.data)
+        ser = ProductCreateSerializer(data=request.data)
+        # print(468, ser.data)
         if ser.is_valid():
             item = ser.save()
             return Response({'id': item.id, 'ok': True})
-        return Response({'ok': False}, status=400)
+        return Response({'ok': False, 'errors': ser.errors}, status=400)
+
+
 
 
 class ProductsRequestView(APIView):
@@ -736,13 +740,19 @@ class UserListAPIView(APIView):
         ser = UserSerializer(qs, many=True)
         return Response(ser.data)
 
-    def post(self, request, *args, **kwargs):
-        errors = []
+    def post(self, request, pk, *args, **kwargs):
+        user = User.objects.get(id=pk)
+        ser = UserUpdateSerializer(instance=user, data=request.data)
+        if ser.is_valid():
+            ser.save()
+            return Response({'success': True, 'id': ser.instance.id})
+        return Response(ser.errors, status=400)
 
-        if len(errors) == 0:
-            return Response({'success': True})
-        return Response(errors, status=400)
-
+    def put(self, request, *args, **kwargs):
+        ser = UserCreateSerializer(data=request.data)
+        if ser.is_valid():
+            item = ser.save()
+            return Response({'success': True, 'id': item.id})
 
 
 

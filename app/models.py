@@ -42,6 +42,7 @@ class User(AbstractUser):
     can_work_minsk = models.BooleanField(default=False, verbose_name='Минск')
     can_work_region = models.BooleanField(default=False, verbose_name='Регионы')
     position = models.ForeignKey(Position, null=True, on_delete=models.SET_NULL)
+    is_visible = models.BooleanField(default=True)
     phone = models.CharField(max_length=255)
     shops = models.ManyToManyField('Shop', null=True, through='UserShops')
     username = models.CharField(
