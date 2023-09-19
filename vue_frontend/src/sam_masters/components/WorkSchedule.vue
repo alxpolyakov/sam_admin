@@ -192,7 +192,16 @@ export default {
           options.push(this.schedule.shop_x[ids[c]])
         }
       }
-      return options
+      function cmp(a, b){
+        if(a.sort < b.sort) {
+          return -1
+        }
+        if(a.sort>b.sort) {
+          return 1
+        }
+        return 0
+      }
+      return options.sort(cmp)
     },
     save() {
       let postData = []
