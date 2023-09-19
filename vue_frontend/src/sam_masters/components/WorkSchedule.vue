@@ -58,9 +58,44 @@
           <tr>
             <th colspan="2"></th>
             <th v-for="(x, idx) in schedule.dates"
-                :key="idx" v-text="x.text"
-                :class="(x.dow === 0 || x.dow === 6)?'rest':''"
-            ></th>
+                :key="idx"
+
+            >
+              <div v-text="x.text" :class="(x.dow === 0 || x.dow === 6)?'rest':''"></div>
+              <button class="btn btn-sm" :class="assignedShops[x.string].doubles.length===0 ? 'btn-outline-secondary': 'btn-danger' "
+               data-toggle="modal" :data-target="'#status-modal-'+idx" >Статус</button>
+              <div class="modal fade" :id="'status-modal-'+idx" tabindex="-1" role="dialog"
+                   :aria-labelledby="'status-modal-lbl-'+idx" aria-hidden="true">
+                <div class="modal-dialog" role="document">
+                  <div class="modal-content">
+                    <div class="modal-header">
+                      <h5 class="modal-title" :id="'#status-modal-lbl-'+idx">Статус на {{x.text}}</h5>
+                      <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                      </button>
+                    </div>
+                    <div class="modal-body text-left">
+                      <div v-if="assignedShops[x.string].doubles.length > 0">
+                        <h5 class="text-danger">Дублирующиеся мастерские</h5>
+                        <ul>
+                          <li v-for="(d, dj) in assignedShops[x.string].doubles" :key="dj">
+                              <h6 v-text="d.shop.name"></h6>
+                              <div v-for="(du, duj) in d.users" :key="duj">
+                                {{du.username}}
+
+                              </div>
+                          </li>
+                        </ul>
+                      </div>
+                    </div>
+                    <div class="modal-footer">
+                      <button type="button" class="btn btn-secondary" data-dismiss="modal">Закрыть</button>
+                      <button type="button" class="btn btn-primary" @click="addUser()">Добавить</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </th>
           </tr>
           </thead>
           <tbody v-if="showRows">
@@ -73,7 +108,7 @@
                         v-if="user.gids.indexOf(1) !== -1">
                   <option :value="null">Не назначено</option>
                   <option v-for="(s, _j) in shop_options(x.shops)" :key="_j"
-                          :value="s.id" v-text="s.name"></option>
+                          :value="s.id" v-text="s.sort + ' - ' + s.name"></option>
                   <option :value="-3">Больничный</option>
                   <option :value="-1">Выходной</option>
                   <option :value="-2">Отпуск</option>
@@ -92,6 +127,7 @@
         </table>
       </div>
     </div>
+
   </div>
 
 </template>
@@ -104,7 +140,7 @@ const axios = require('axios')
 axios.defaults.xsrfHeaderName = "X-CSRFToken";
 axios.defaults.xsrfCookieName = 'csrftoken';
 const moment = require('moment');
-// import * as _ from 'lodash'
+import * as _ from 'lodash'
 let cities = JSON.parse(document.getElementById('cities').innerText)
 cities.forEach(function (c) {
   if(c.id!==1){
@@ -128,6 +164,7 @@ export default {
       user: JSON.parse(document.getElementById('userData').innerText),
       showCities: true,
       activeCities: [1]
+
     }
   },
   mounted() {
@@ -222,9 +259,66 @@ export default {
       let self = this
       self.schedule.dates.forEach(function (d) {
         res[d.string] = {
-          sid: []
+          shopByUser: {},
+          userByShop: {},
+          unassigned: [],
+          doubles: [],
+          assigned: []
         }
       })
+      self.schedule.users.forEach(function (u) {
+        if(!u.assign){
+          return
+        }
+        u.assign.forEach(function (a) {
+          if(!res[a.date]){
+            return
+          }
+          if(res[a.date].shopByUser[u.id] === undefined && a.shop_id !== null && a.shop_id > 0){
+            res[a.date].shopByUser[u.id] = []
+          }
+          if(a.shop_id !== null && a.shop_id > 0){
+            res[a.date].shopByUser[u.id].push(a.shop_id)
+          }
+          if(res[a.date].userByShop[a.shop_id] === undefined && a.shop_id !== null && a.shop_id > 0){
+            res[a.date].userByShop[a.shop_id] = []
+          }
+          if(a.shop_id !== null && a.shop_id > 0){
+            res[a.date].userByShop[a.shop_id].push(u.id)
+          }
+        })
+      })
+      Object.keys(res).forEach(function (k) {
+        Object.keys(res[k].userByShop).forEach(function (sk) {
+          if(self.schedule.shop_x[sk] === undefined){
+            return
+          }
+          if(res[k].userByShop[sk].length>1){
+            if(self.schedule.shop_x[sk] === undefined){
+              return
+            }
+            let _r = {
+              shop: self.schedule.shop_x[sk],
+              users: []
+            }
+            res[k].userByShop[sk].forEach(function(uid){
+              if(self.schedule.users_x[uid] === undefined) {
+                return
+              }
+              _r.users.push(self.schedule.users_x[uid])
+            })
+            res[k].doubles.push(_r)
+          }
+        })
+        let shops = Object.keys(res[k].userByShop)
+        let allShops = Object.keys(self.schedule.shop_x)
+        let unassignedSIDs= _.difference(allShops, shops)
+        unassignedSIDs.forEach(function (s) {
+          res[k].unassigned.push(self.schedule.shop_x[s])
+        })
+        res[k].assigned = shops
+      })
+
       return res
     }
 
@@ -247,5 +341,8 @@ export default {
 .table-sm th, .table-sm td {
    padding: 0.15rem;
   font-size: 1rem;
+}
+option.busy {
+  background-color: #721c24;
 }
 </style>

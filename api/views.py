@@ -296,7 +296,7 @@ class WorkScheduleView(APIView):
         cities_cnd = [Q(shops__city=c) for c in cities]
         users = list(User.objects.filter(reduce(or_, cities_cnd)).exclude(
             is_superuser=True, is_active=False
-        ).filter(shops__city__in=cities).distinct().order_by('username').values('id', 'username'))
+        ).filter(shops__city__in=cities).distinct().order_by('username').values('id', 'username', 'phone'))
         user_shops = {}
         user_cities = {}
         for x in UserShops.objects.filter(shop_id__gt=0):
@@ -308,12 +308,14 @@ class WorkScheduleView(APIView):
                 user_cities[x.user_id].append(x.shop.city_id)
 
         qs = ShopUserAssign.objects.filter(date__gte=date_from, date__lte=date_to).order_by('date')
+        print(qs.values_list('date', flat=True))
         shop_user_assign = {}
         for x in qs:
             if x.user_id not in shop_user_assign:
                 shop_user_assign[x.user_id] = []
             shop_user_assign[x.user_id].append(x)
 
+        users_x = {}
         for x in users:
             x['shops'] = []
             x['cities'] = []
@@ -329,19 +331,20 @@ class WorkScheduleView(APIView):
                 _assign[z.date.strftime('%Y-%m-%d')] = z.shop_id
             current = date_from + timedelta(days=0)
             while current <= date_to:
-                current += timedelta(days=1)
                 _dt = current.strftime('%Y-%m-%d')
                 assign.append({'shop_id': _assign.get(_dt, None), 'date': _dt, 'user_id': x['id']})
+                current += timedelta(days=1)
             x['assign'] = assign
+            users_x[x['id']] = x
 
         shops_qs = Shop.objects.all()
         shops_ser = ShopSerializer(shops_qs, many=True)
 
         res = {'shop_x': {}, 'shops': shops_ser.data, 'schedule': [], 'dates': dates,
-               'users': users
+               'users': users, 'users_x': users_x
                }
         for x in shops:
-            res['shop_x'][x.id] = {'id': x.id, 'name': x.name}
+            res['shop_x'][x.id] = {'id': x.id, 'name': x.name, 'sort': x.sort}
         res['message'] = self._message
         return Response(res)
 
@@ -472,8 +475,6 @@ class ProductListEditView(ListAPIView):
             item = ser.save()
             return Response({'id': item.id, 'ok': True})
         return Response({'ok': False, 'errors': ser.errors}, status=400)
-
-
 
 
 class ProductsRequestView(APIView):
