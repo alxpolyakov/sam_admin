@@ -52,7 +52,7 @@ class ProductSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Product
-        fields = ['id', 'sku', 'shop_stock', 'group_name', 'group_id',
+        fields = ['id', 'sku', 'shop_stock', 'group_name', 'group_id', 'stock_only',
                   'price1',
                   'price2',
                   'price1_d', 'price2_d',

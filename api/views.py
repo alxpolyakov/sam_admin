@@ -463,9 +463,14 @@ class ProductListEditView(ListAPIView):
     serializer_class = ProductSerializer
 
     def post(self, request, *args, **kwargs):
+        shop_id = self.request.session.get('shop_id', None)
         for x in request.data:
             pid = x.pop('id')
+            in_stock = x['shop_stock']
+            del x['shop_stock']
             Product.objects.filter(id=pid).update(**x)
+            ShopStock.objects.update_or_create(shop_id=shop_id, product_id=pid, defaults={'in_stock': in_stock})
+
         return Response({'ok': True})
 
     def put(self, request, *args, **kwargs):

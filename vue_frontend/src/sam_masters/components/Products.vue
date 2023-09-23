@@ -16,6 +16,18 @@
     <div class="row mb-3">
       <div class="col-3 ">
         <label class="col-form-label control-label">
+          Установить цену
+          </label>
+          <div class="input-group">
+          <input v-model="newPrice" type="number" class="form-control">
+          <div class="input-group-append">
+            <button class="btn btn-secondary" type="button"
+            @click="setPrice()">Ok</button>
+          </div>
+          </div>
+      </div>
+      <div class="col-3 ">
+        <label class="col-form-label control-label">
           Установить скидку 1
           </label>
           <div class="input-group">
@@ -93,9 +105,11 @@
                      :colHeaders="true">
           <hot-column title="Артикул" data="sku" ></hot-column>
           <hot-column title="Активен" data="is_active" :settings="cbSettings" ></hot-column>
-          <hot-column  title="Цена" data="price2" :settings="numSettings"></hot-column>
+          <hot-column title="Складская позиция" :settings="cbSettings" data="stock_only"></hot-column>
+          <hot-column  title="Цена" data="price2" ></hot-column>
           <hot-column title="Скидка1" data="price2_d" :settings="numSettings"></hot-column>
           <hot-column title="Скидка2" data="price2_d2" :settings="numSettings"></hot-column>
+          <hot-column title="Остаток" data="shop_stock" ></hot-column>
         </hot-table>
       </div>
       <div class="col-12" v-if="productType === 'G'">
@@ -104,9 +118,11 @@
                      :colHeaders="true">
           <hot-column title="Артикул" data="sku" ></hot-column>
           <hot-column title="Активен" data="is_active" :settings="cbSettings" ></hot-column>
+          <hot-column title="Складская позиция" :settings="cbSettings" data="stock_only"></hot-column>
           <hot-column  title="Цена" data="price1" :settings="numSettings"></hot-column>
           <hot-column title="Скидка1" data="price1_d" :settings="numSettings"></hot-column>
           <hot-column title="Скидка2" data="price1_d2" :settings="numSettings"></hot-column>
+          <hot-column title="Остаток" data="shop_stock" ></hot-column>
         </hot-table>
       </div>
     </div>
@@ -170,6 +186,7 @@ export default {
         price2_d2: 0,
         type: null
       },
+      newPrice: 0,
       staticRoot: '',
       categories: categories,
       products: [],
@@ -179,8 +196,8 @@ export default {
       multi_d2: 100,
       settings: {
        height: 'auto',
-        licenseKey: 'non-commercial-and-evaluation',
-        colWidths: [250, 60, 90, 100, 100],
+      licenseKey: 'non-commercial-and-evaluation',
+        // colWidths: [250, 60, 90, 100, 100],
         // columns: [
         //   {data: 'sku', },
         //   {data: 'is_active', type: 'checkbox'}
@@ -203,6 +220,18 @@ export default {
     this.getProducts()
   },
   methods: {
+    setPrice() {
+      let pt = this.category.product_type
+      let price = parseFloat(this.newPrice)
+      this.products.forEach(function (p) {
+        if(pt==='S') {
+          p.price2 = price
+        } else {
+          p.price1 = price
+        }
+      })
+      this.$refs.hotTableComponent.hotInstance.loadData(this.products)
+    },
     setDiscount(col){
       let multi
       let suffix = '_d'
@@ -227,8 +256,7 @@ export default {
       if (self.catID){
         url = `/api/products/?cat_id=${self.catID}`
         self.categories.forEach(function (c) {
-
-          if(c.id===self.catID){
+          if(c.id===parseInt(self.catID)){
             self.category = c;
           }
         })
