@@ -62,12 +62,12 @@
 
             >
               <div v-text="x.text" :class="(x.dow === 0 || x.dow === 6)?'rest':''"></div>
-              <button class="btn btn-sm"
-                      :class="assignedShops[x.string].doubles.length===0 ? 'btn-outline-secondary': 'btn-danger' "
+              <button class="btn btn-sm btn-block btn-primary"
+
                       v-if="assignedShops[x.string].doubles.length > 0"
                data-toggle="modal" :data-target="'#status-modal-'+idx" >Дубли</button>
               <button
-                  class="btn btn-sm btn-danger" data-toggle="modal" :data-target="'#unassigned-modal-'+idx"
+                  class="btn btn-sm btn-danger btn-block" data-toggle="modal" :data-target="'#unassigned-modal-'+idx"
                   v-if="assignedShops[x.string].unassigned.length > 0"
               >
                 Не назначено({{assignedShops[x.string].unassigned.length}})
