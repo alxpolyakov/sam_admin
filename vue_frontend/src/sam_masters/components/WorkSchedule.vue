@@ -84,7 +84,7 @@
                     </div>
                     <div class="modal-body text-left">
                       <ul>
-                        <li v-for="shop in assignedShops[x.string].unassigned" :key="shop.id" v-text="shop.name"></li>
+                        <li v-for="shop in assignedShops[x.string].unassigned" :key="shop.id" v-text="`${formatSort(shop.sort)} - ${shop.name}`"></li>
                       </ul>
 
                     </div>
