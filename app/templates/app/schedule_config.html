@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% load render_bundle from webpack_loader %}
+{% block title %}Настройки графика работы{% endblock %}
+{% block content %}
+  <h2>Настройки графика работы</h2>
+  <div id="app">
+    <schedule-config></schedule-config>
+  </div>
+{% endblock %}
+{% block extra_js %}
+  {% render_bundle 'chunk-common' %}
+  {% render_bundle 'chunk-schedule-config' %}
+  {% render_bundle 'main' %}
+{% endblock %}

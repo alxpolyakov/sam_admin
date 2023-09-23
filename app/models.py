@@ -38,7 +38,7 @@ class User(AbstractUser):
     firm = models.ForeignKey(Firm, null=True, on_delete=models.SET_NULL)
     edit_keys = models.BooleanField(default=False)
     sort = models.PositiveSmallIntegerField(default=0)
-    sort_sheet = models.PositiveSmallIntegerField(default=0)
+    sort_schedule = models.PositiveSmallIntegerField(null=True)
     can_work_minsk = models.BooleanField(default=False, verbose_name='Минск')
     can_work_region = models.BooleanField(default=False, verbose_name='Регионы')
     position = models.ForeignKey(Position, null=True, on_delete=models.SET_NULL)

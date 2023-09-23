@@ -9,7 +9,8 @@ const pages = {
           'chunk-shop-stock', 'chunk-products', 'chunk-products-request',
           'chunk-products-accept', 'chunk-job-report',
           'chunk-product-request-accept-list', 'chunk-product-request-report',
-          'chunk-login-control', 'chunk-workers', 'chunk-shops', 'chunk-report-card'
+          'chunk-login-control', 'chunk-workers', 'chunk-shops', 'chunk-report-card',
+          'chunk-schedule-config'
         ]
     },
 };

@@ -154,6 +154,7 @@ export default {
       axios.post(`/api/workers/${worker.id}/update/`, worker).then(function (resp) {
         console.log(resp.data)
         self.init()
+        alert(`Мастер ${worker.username} сохранен`)
       }).catch(function (err) {
         console.log(err)
       })
@@ -179,7 +180,7 @@ export default {
   computed: {
     assignedShops(){
       let res = {}
-
+      return res
     }
   }
 }

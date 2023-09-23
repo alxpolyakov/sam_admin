@@ -24,6 +24,7 @@
     "sass": "^1.62.1",
     "vue": "^2.6.11",
     "vue-masked-input": "^0.5.2",
+    "vuedraggable": "^2.24.3",
     "vuex": "^3.4.0",
     "vuex-persistedstate": "^3.0.1"
   },

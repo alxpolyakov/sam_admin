@@ -740,6 +740,8 @@ class ShopListAPIView(APIView):
 class UserListAPIView(APIView):
     def get(self, request, *args, **kwargs):
         qs = User.objects.exclude(is_superuser=True).order_by('username')
+        if request.GET.get('task', None) == 'schedule-config':
+            qs = qs.order_by('sort_schedule', 'username')
         ser = UserSerializer(qs, many=True)
         return Response(ser.data)
 
@@ -758,5 +760,22 @@ class UserListAPIView(APIView):
             return Response({'success': True, 'id': item.id})
 
 
+class UserSortView(APIView):
+    def post(self, request, *args, **kwargs):
+        data = []
+        values = []
+        for x in request.data:
+            data.append([x['id'], x['sort_schedule']])
+        print(data)
+        if len(data) > 0:
+            sql = 'UPDATE app_user AS u SET sort_schedule=u2.sort_schedule ' \
+                  'FROM (VALUES {}) AS u2 (id, sort_schedule) WHERE u.id=u2.id'
 
-
+            fmt = ',\n'.join(['(%s, %s)'] * len(data))
+            sql = sql.format(fmt)
+            for x in data:
+                values += x
+            cur = connection.cursor()
+            # print(cur.mogrify(sql, values).decode())
+            cur.execute(sql, values)
+        return Response({'ok': True})

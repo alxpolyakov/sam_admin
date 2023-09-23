@@ -211,7 +211,7 @@ class UserSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = User
-        fields = ['id', 'username', 'gids', 'shops', 'is_active', 'groups',
+        fields = ['id', 'username', 'gids', 'shops', 'is_active', 'groups', 'sort', 'sort_schedule',
                   'phone', 'cities', 'is_visible']
 
 

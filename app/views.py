@@ -109,6 +109,10 @@ class WorkScheduleView(TemplateView):
     template_name = 'app/work_schedule.html'
 
 
+class ScheduleConfigView(TemplateView):
+    template_name = 'app/schedule_config.html'
+
+
 class StockView(TemplateView):
     template_name = 'app/stock.html'
 

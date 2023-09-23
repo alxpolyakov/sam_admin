@@ -62,8 +62,37 @@
 
             >
               <div v-text="x.text" :class="(x.dow === 0 || x.dow === 6)?'rest':''"></div>
-              <button class="btn btn-sm" :class="assignedShops[x.string].doubles.length===0 ? 'btn-outline-secondary': 'btn-danger' "
-               data-toggle="modal" :data-target="'#status-modal-'+idx" >Статус</button>
+              <button class="btn btn-sm"
+                      :class="assignedShops[x.string].doubles.length===0 ? 'btn-outline-secondary': 'btn-danger' "
+                      v-if="assignedShops[x.string].doubles.length > 0"
+               data-toggle="modal" :data-target="'#status-modal-'+idx" >Дубли</button>
+              <button
+                  class="btn btn-sm btn-danger" data-toggle="modal" :data-target="'#unassigned-modal-'+idx"
+                  v-if="assignedShops[x.string].unassigned.length > 0"
+              >
+                Не назначено({{assignedShops[x.string].unassigned.length}})
+              </button>
+              <div class="modal fade" :id="'unassigned-modal-'+idx" tabindex="-1" role="dialog"
+                   :aria-labelledby="'unassigned-modal-lbl-'+idx" aria-hidden="true">
+                <div class="modal-dialog" role="document">
+                  <div class="modal-content">
+                    <div class="modal-header">
+                      <h5 class="modal-title" :id="'#unassigned-modal-lbl-'+idx">Не назначено на {{x.text}}</h5>
+                      <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                      </button>
+                    </div>
+                    <div class="modal-body text-left">
+                      <ul>
+                        <li v-for="shop in assignedShops[x.string].unassigned" :key="shop.id" v-text="shop.name"></li>
+                      </ul>
+
+                    </div>
+                  </div>
+                </div>
+
+
+              </div>
               <div class="modal fade" :id="'status-modal-'+idx" tabindex="-1" role="dialog"
                    :aria-labelledby="'status-modal-lbl-'+idx" aria-hidden="true">
                 <div class="modal-dialog" role="document">
@@ -108,7 +137,10 @@
                         v-if="user.gids.indexOf(1) !== -1">
                   <option :value="null">Не назначено</option>
                   <option v-for="(s, _j) in shop_options(x.shops)" :key="_j"
-                          :value="s.id" v-text="s.sort + ' - ' + s.name"></option>
+                          :value="s.id" v-text="formatSort(s.sort) + ' - ' + s.name"
+                          :disabled="(assignedShops[r.date].assigned.indexOf(s.id+'') !== -1 && r.shop_id +'' !== s.id + '') ? true:false"
+
+                  ></option>
                   <option :value="-3">Больничный</option>
                   <option :value="-1">Выходной</option>
                   <option :value="-2">Отпуск</option>
@@ -184,6 +216,9 @@ export default {
       }).catch(function (err) {
         console.log(err);
       });
+    },
+    formatSort(n){
+      return (n+'').padStart(2, '0')
     },
     shop_options(ids) {
       let options = []
