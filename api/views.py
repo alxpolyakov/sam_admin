@@ -741,7 +741,7 @@ class UserListAPIView(APIView):
     def get(self, request, *args, **kwargs):
         qs = User.objects.exclude(is_superuser=True).order_by('username')
         if request.GET.get('task', None) == 'schedule-config':
-            qs = qs.order_by('sort_schedule', 'username')
+            qs = qs.filter(sort_schedule__isnull=False).order_by('sort_schedule', 'username')
         ser = UserSerializer(qs, many=True)
         return Response(ser.data)
 
