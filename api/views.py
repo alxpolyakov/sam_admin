@@ -296,7 +296,7 @@ class WorkScheduleView(APIView):
         cities_cnd = [Q(shops__city=c) for c in cities]
         users = list(User.objects.filter(reduce(or_, cities_cnd)).exclude(
             is_superuser=True, is_active=False
-        ).filter(shops__city__in=cities).distinct().order_by('username').values('id', 'username', 'phone'))
+        ).filter(shops__city__in=cities, sort_schedule__isnull=False).distinct().order_by('username').values('id', 'username', 'phone'))
         user_shops = {}
         user_cities = {}
         for x in UserShops.objects.filter(shop_id__gt=0):
@@ -741,7 +741,7 @@ class UserListAPIView(APIView):
     def get(self, request, *args, **kwargs):
         qs = User.objects.filter(sort_schedule__isnull=False).exclude(is_superuser=True).order_by('username')
         if request.GET.get('task', None) == 'schedule-config':
-            qs = qs.filter(sort_schedule__isnull=False).order_by('sort_schedule', 'username')
+            qs = User.objects.exclude(is_superuser=True).order_by('sort_schedule', 'username')
         ser = UserSerializer(qs, many=True)
         return Response(ser.data)
 
