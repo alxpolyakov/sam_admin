@@ -44,13 +44,12 @@
               <th>Мастерская</th>
               <th v-if="minskOrRegion > 0">Назначен</th>
               <th>Пришел</th>
-              <th>Время открытия</th>
-              <th>Время входа</th>
-              <th>Время выхода</th>
+              <th>Время<br>входа</th>
+              <th>Время<br>выхода</th>
             </tr>
           </thead>
           <tbody>
-            <tr v-for="(x, idx) in activeShops" :key="x.id">
+            <tr v-for="(x, idx) in activeShops" :key="x.id" :class="getClass(x)">
               <td :class="'num-'+idx">{{x.sort}}</td>
               <td v-text="x.name"></td>
               <td v-if="minskOrRegion > 0">
@@ -61,7 +60,6 @@
                 <span v-if="x.login_data === null">нет</span>
                 <span v-if="x.login_data !== null">{{x.login_data.username}}</span>
               </td>
-              <td v-text="x.time_on"></td>
               <td>
                 <span v-if="x.login_data !== null && x.login_data.login_time !== undefined">
                   {{x.login_data.login_time}}
@@ -166,6 +164,15 @@ export default {
       }
       self.getSchedule()
     },
+    getClass(row){
+      if(row.login_data === null){
+        return 'unopened'
+      }
+      if(row.time_on < row.login_data.login_time) {
+        return 'late'
+      }
+      return ''
+    }
   },
   computed: {
     activeShops() {
@@ -204,5 +211,11 @@ export default {
 .table-sm th, .table-sm td {
     padding: 0.15rem;
   line-height: 100%;
+}
+.unopened td{
+  background-color: #b94a48;
+}
+.late td {
+  background: #ffdf7e;
 }
 </style>

@@ -2,8 +2,12 @@
   <div class="container-fluid">
     <div class="row">
       <div class="col-2 form-group">
-        <input type="week" class="form-control" v-model="dateFrom" >
+        <input type="date" class="form-control" v-model="dateFrom" >
       </div>
+      <div class="col-2 form-group">
+        <input type="date" class="form-control" v-model="dateTo" >
+      </div>
+
       <div class="col-2">
         <button class=" btn btn-secondary" @click="getSchedule(true)">
           <i class="fa fa-refresh" aria-hidden="true"></i>&nbsp;Обновить
@@ -24,7 +28,7 @@
         </div>
 
       </div>
-      <div class="col-5 text-right" v-if="user.gids.indexOf(1)!==-1">
+      <div class="col-3 text-right" v-if="user.gids.indexOf(1)!==-1">
         <button  class=" btn btn-primary" @click="save()"><i class="fa-solid fa-floppy-disk"></i>&nbsp;Сохранить</button>
       </div>
     </div>
@@ -193,7 +197,7 @@ export default {
   name: 'WorkSchedule',
   data() {
     return {
-      dateFrom: moment(prevMonday).format('YYYY')+'-W' +  moment(prevMonday).format('ww'),
+      dateFrom: moment(prevMonday).format('YYYY-MM-DD'),
       dateTo: moment(prevMonday).add(6, 'days').format('YYYY-MM-DD'),
       schedule: {},
       cities: cities,
@@ -397,8 +401,8 @@ export default {
 .rest {
   color: #721c24;
 }
-.currentUser {
-  background-color: yellow;
+.currentUser td {
+  background-color: yellow ;
 }
 option.busy {
   background-color: #721c24;
