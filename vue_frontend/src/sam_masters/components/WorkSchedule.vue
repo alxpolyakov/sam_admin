@@ -84,7 +84,14 @@
                     </div>
                     <div class="modal-body text-left">
                       <ul>
-                        <li v-for="shop in assignedShops[x.string].unassigned" :key="shop.id" v-text="`${formatSort(shop.sort)} - ${shop.name}`"></li>
+                        <li v-for="shop in assignedShops[x.string].unassigned" :key="shop.id"  >
+                          <a data-toggle="collapse" :href="'#collapse-' + idx + '-' + shop.id"
+                             role="button" aria-expanded="false" :aria-controls="'#collapse-' + idx + '-' + shop.id">{{formatSort(shop.sort)}} - {{shop.name}}
+                          </a>
+                          <div class="collapse" :id="'collapse-' + idx + '-' + shop.id">
+                          <div v-for="(user, ids) in availableUsers(shop)" :key="ids">{{user.username}}<span v-if="ids<availableUsers(shop).length">, </span></div>
+                            </div>
+                        </li>
                       </ul>
 
                     </div>
@@ -294,8 +301,18 @@ export default {
       }
 
     },
+    availableUsers(shop){
+      let res = []
+      this.schedule.users.forEach(function (u) {
+        if(u.shops.indexOf(parseInt(shop.id)) !== -1){
+          res.push(u)
+        }
+      })
+      return res
+    }
 
   },
+
 
   computed: {
     assignedShops() {
@@ -364,7 +381,8 @@ export default {
       })
 
       return res
-    }
+    },
+
 
   }
 
