@@ -1,14 +1,63 @@
 <template>
   <div class="container container-fluid">
     <div class="row mb-3">
-      <div class="col-12 text-right">
+      <div class="col-6 text-right">
+
+
+      </div>
+      <div class="col-6 text-right">
+        <button class="btn btn-info mr-3" data-toggle="modal" data-target="#add-shop-modal">+&nbsp;Добавить</button>
+        <div class="modal fade" id="add-shop-modal" tabindex="-1" role="dialog" aria-labelledby="add-shop-modal-lbl" aria-hidden="true">
+          <div class="modal-dialog" role="document">
+            <div class="modal-content">
+              <div class="modal-header">
+                <h5 class="modal-title" id="add-shop-modal-lbl">Добавить мастерскую</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                  <span aria-hidden="true">&times;</span>
+                </button>
+              </div>
+              <div class="modal-body text-left">
+                <div class="form-group">
+                  <label>Название</label>
+                  <input type="text" class="form-control" v-model="newShop.name">
+
+                </div>
+                <div class="form-group mt-5 mb-5">
+                  <label>Выберите город</label>
+                  <select class="form-control" v-model="newShop.city">
+                    <option></option>
+                    <option v-for="c in cities" :key="c.id" v-text="c.name" :value="c.id"></option>
+                  </select>
+                  <label>Новый город</label>
+                  <input type="text" class="form-control" v-model="newShop.new_city">
+                </div>
+                <div class="form-group">
+                  <label>Телефон для SMS</label>
+                  <input type="text" class="form-control" v-model="newShop.phone">
+                </div>
+                <div class="form-group">
+                  <label>Время открытия</label>
+                  <input class="form-control" type="time" v-model="newShop.time_on">
+                </div>
+                <div class="form-group">
+                  <label>Время закрытия</label>
+                  <input class="form-control" type="time" v-model="newShop.time_off">
+                </div>
+              </div>
+              <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">Закрыть</button>
+                <button type="button" class="btn btn-primary" @click="addShop()">Добавить</button>
+              </div>
+            </div>
+          </div>
+        </div>
         <button class="btn btn-primary" @click="save()">
           <i class="fa-solid fa-floppy-disk"></i>&nbsp;Сохранить</button>
       </div>
     </div>
     <div class="row">
       <div class="col-12">
-        <table class="table table-responsive">
+        <table class="table table-responsive table-sm">
           <thead>
           <tr>
             <th>#</th>
@@ -21,7 +70,9 @@
           <tbody>
           <tr v-for="shop in realShops" :key="shop.id">
             <td v-text="String(shop.sort).padStart(2, '0')"></td>
-            <td v-text="shop.name"></td>
+            <td class="form-group" >
+              <input class="form-control" v-model="shop.name" style="min-width: 40rem">
+            </td>
             <td class="form-group">
               <input class="form-control" type="time" v-model="shop.time_on">
             </td>
@@ -34,6 +85,7 @@
               <div class="text-danger small"
                    v-if="shop.errors && shop.errors.phone !== undefined" >{{shop.errors.phone[0]}}</div>
             </td>
+
           </tr>
           </tbody>
         </table>
@@ -60,7 +112,16 @@ export default {
       shops: allShops,
       user: JSON.parse(document.getElementById('userData').innerText),
       errors: [],
-      shopsX: {}
+      shopsX: {},
+      cities: JSON.parse(document.getElementById('cities').innerText),
+      newShop: {
+        name: null,
+        city: null,
+        phone: null,
+        time_on: null,
+        time_off: null,
+        new_city: null
+      }
     }
   },
   components: {},
@@ -92,6 +153,27 @@ export default {
         })
       })
     },
+    addShop() {
+      let self = this;
+      axios.put('/api/shops/', self.newShop).then(function (resp) {
+        console.log(resp)
+        self.newShop = {
+        name: null,
+        city: null,
+        phone: null,
+        time_on: null,
+        time_off: null,
+        new_city: null
+      }
+        document.querySelector(".modal-backdrop").style.display = "none"
+        document.getElementById("add-shop-modal").style.display = "none"
+        document.getElementById("add-shop-modal").classList.remove("show")
+        self.init()
+
+      }).catch(function (err) {
+        console.log(err)
+      })
+    }
   },
   computed: {
     realShops() {

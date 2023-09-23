@@ -741,6 +741,19 @@ class ShopListAPIView(APIView):
             return Response({'success': True})
         return Response(errors, status=400)
 
+    def put(self, request, *args, **kwargs):
+        data = request.data
+        new_city = data.get('new_city', None)
+        if new_city is not None:
+            new_city = City.objects.create(name=new_city)
+            data['city'] = new_city.id
+        del data['new_city']
+        ser = ShopSerializer(data=data)
+        if ser.is_valid():
+            s = ser.save()
+            return Response({'id': s.id})
+        return Response({'errors': ser.errors})
+
 
 class UserListAPIView(APIView):
     def get(self, request, *args, **kwargs):
