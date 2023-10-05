@@ -11,7 +11,7 @@ from app.models import Product, Order, ShopUserAssign, Shop, User, UserShops, Ci
     ProductRequest, ProductRequestItem, Waste, ShopStock, ProductAccept, ProductRequestDocument, \
     UserShopAssign, AuthLog
 from django.utils.timezone import now
-from django.db.models import Sum, Q, F
+from django.db.models import Sum, Q, F, Max
 from django.db.models.expressions import RawSQL
 from django.db import connection
 from decimal import Decimal
@@ -797,3 +797,74 @@ class UserSortView(APIView):
             # print(cur.mogrify(sql, values).decode())
             cur.execute(sql, values)
         return Response({'ok': True})
+
+
+class ReportCardsView(APIView):
+    def get(self, request, *args, **kwargs):
+        date_from = request.GET.get('dateFrom', now().date().strftime('%Y-%m-%d'))
+        date_from = datetime.strptime(date_from, '%Y-%m-%d')
+        day_from = date_from.day
+        date_to = request.GET.get('dateTo', now().date().strftime('%Y-%m-%d'))
+        date_to = datetime.strptime(date_to, '%Y-%m-%d')
+        day_to = date_to.day
+        days = []
+        current = date_from
+        while current <= date_to:
+            days.append(current.strftime('%Y-%m-%d'))
+            current += timedelta(days=1)
+        qs = AuthLog.objects.filter(
+            login_ts__date__gte=date_from, login_ts__date__lte=date_to
+        ).select_related('shop', 'user', ).order_by('user', 'login_ts')
+        print(qs.count(), User.objects.order_by('username').count())
+        users_x = {u.id: u for u in User.objects.order_by('username')}
+        shops_x = {s.id: s for s in Shop.objects.all()}
+        res = {u.id: {
+            'id': u.id,
+            'username': u.username,
+            'firm_name': u.firm.name if u.firm is not None else None,
+            'duty': u.position.name if u.position is not None else None,
+            'data': {
+                    _: {
+                        'login_ts': None,
+                        'logout_ts': None,
+                        'duration': 0,
+                        'processed': False
+                    } for _ in days
+                },
+            'total_days': 0,
+            'total_hours': 0,
+            'total_seconds': 0
+        } for u in User.objects.order_by('username').select_related('position', 'firm')}
+        for x in qs:
+            if x.login_ts is None:
+                continue
+            dt = x.login_ts.strftime('%Y-%m-%d')
+            res[x.user_id]['data'][dt]['login_ts'] = x.login_ts
+            if x.logout_ts is not None:
+                logout_ts = x.logout_ts
+            else:
+                logout_ts = x.login_ts.replace(
+                    hour=x.shop.time_off.hour, minute=x.shop.time_off.minute,
+                    second=x.shop.time_off.second
+                                               )
+            if res[x.user_id]['data'][dt]['processed']:
+                continue
+            res[x.user_id]['data'][dt]['logout_ts'] = logout_ts
+            res[x.user_id]['data'][dt]['duration'] = (logout_ts-x.login_ts).seconds
+            res[x.user_id]['total_days'] += 1
+            res[x.user_id]['total_seconds'] += (logout_ts-x.login_ts).seconds
+            res[x.user_id]['data'][dt]['processed'] = True
+        for k in res:
+            res[k]['total_hours'] = res[k]['total_seconds'] // 3600
+        return Response(
+            {
+                'users': list(res.values()),
+                'days': [_.split('-')[-1] for _ in days]
+            }
+        )
+
+
+
+
+
+
