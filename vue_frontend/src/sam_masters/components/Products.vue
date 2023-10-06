@@ -196,6 +196,7 @@ export default {
       multi_d2: 100,
       settings: {
        height: 'auto',
+        manualColumnResize: true,
       licenseKey: 'non-commercial-and-evaluation',
         // colWidths: [250, 60, 90, 100, 100],
         // columns: [

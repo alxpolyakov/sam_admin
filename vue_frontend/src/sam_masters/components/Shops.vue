@@ -71,17 +71,17 @@
           <tr v-for="shop in realShops" :key="shop.id">
             <td v-text="String(shop.sort).padStart(2, '0')"></td>
             <td class="form-group" >
-              <input class="form-control" v-model="shop.name" style="min-width: 40rem">
+              <input class="form-control input-sm" v-model="shop.name" style="min-width: 40rem">
             </td>
             <td class="form-group">
-              <input class="form-control" type="time" v-model="shop.time_on">
+              <input class="form-control input-sm" type="time" v-model="shop.time_on">
             </td>
             <td class="form-group">
-              <input class="form-control" type="time" v-model="shop.time_off">
+              <input class="form-control input-sm" type="time" v-model="shop.time_off">
             </td>
-            <td class="form-group">
+            <td class="form-group input-sm">
               <input v-model="shop.phone" type="text"
-                     class="form-control" required >
+                     class="form-control input-sm" required >
               <div class="text-danger small"
                    v-if="shop.errors && shop.errors.phone !== undefined" >{{shop.errors.phone[0]}}</div>
             </td>
@@ -186,5 +186,13 @@ export default {
 </script>
 
 <style scoped>
-
+.input-sm {
+  font-size: 0.8rem;
+  line-height: 1.2rem;
+  height: calc(1.5em + 0.35rem + 2px);
+  padding: 0.275rem 0.75rem;
+}
+.table-sm td.form-group {
+  padding-bottom: 0;
+}
 </style>

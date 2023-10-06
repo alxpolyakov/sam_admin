@@ -40,16 +40,11 @@
               <td v-text="u.total_days"></td>
             </tr>
           </tbody>
-
         </table>
-
       </div>
     </div>
-
   </div>
-
 </template>
-
 <script>
 
 // const products = JSON.parse(document.getElementById('AllProducts').innerText)

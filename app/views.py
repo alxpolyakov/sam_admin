@@ -282,6 +282,10 @@ class ShopsListView(TemplateView):
 class ReportCardView(TemplateView):
     template_name = 'app/report_card.html'
 
-    def get_context_data(self, **kwargs):
-        ctx = super().get_context_data(**kwargs)
-        return ctx
+
+class ReportShopsView(TemplateView):
+    template_name = 'app/report_shops.html'
+
+
+class ReportOrdersView(TemplateView):
+    template_name = 'app/report_orders.html'

@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% load render_bundle from webpack_loader %}
+{% block title %}Отчет по мастерским{% endblock %}
+{% block content %}
+  <h2>Отчет по мастерским</h2>
+  <div id="app">
+    <report-shops></report-shops>
+  </div>
+{% endblock %}
+{% block extra_js %}
+  {% render_bundle 'chunk-common' %}
+  {% render_bundle 'chunk-report-shops' %}
+  {% render_bundle 'main' %}
+{% endblock %}
