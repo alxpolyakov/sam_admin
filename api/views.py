@@ -279,8 +279,8 @@ class WorkScheduleView(APIView):
         all_cities = ','.join([str(_) for _ in all_cities])
         cities = request.GET.get('cities', '')
         cities = cities.split(',')
-        shops = Shop.objects.filter(city__in=cities).order_by('sort').exclude(id__lte=0,
-                                                                              name='test')
+        shops = Shop.objects.filter(city__in=cities).order_by('sort').exclude(
+            id__lte=0).exclude(sort=68)
         # print(shops)
         dates = []
         while current <= date_to:
