@@ -115,15 +115,26 @@
                     <a href="{% url 'report-card' %}">Табель</a>
                   </div>
                   <div class="dropdown-item">
+                    <a href="{% url 'products' %}">Редактирование базы данных</a>
+                  </div>
+                </div>
+            </li>
+            <li class="nav-item">
+              <div class="dropdown">
+                <a class="dropdown-toggle"
+                   id="dropdown06"
+                   href="#" role="button" data-toggle="dropdown"
+                   aria-expanded="false"
+                >Отчеты</a>
+                <div class="dropdown-menu" aria-labelledby="dropdown06">
+                  <div class="dropdown-item">
                     <a href="{% url 'report-shops' %}">Отчет по мастерским</a>
                   </div>
                   <div class="dropdown-item">
                     <a href="{% url 'report-orders' %}">Отчет по сотрудникам</a>
                   </div>
-                  <div class="dropdown-item">
-                    <a href="{% url 'products' %}">Редактирование базы данных</a>
-                  </div>
                 </div>
+              </div>
             </li>
             <li class="nav-item">
               <div class="dropdown">
