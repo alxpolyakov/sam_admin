@@ -338,7 +338,7 @@ class WorkScheduleView(APIView):
             x['assign'] = assign
             users_x[x['id']] = x
 
-        shops_qs = Shop.objects.all()
+        shops_qs = Shop.objects.exclude(sort=68)
         shops_ser = ShopSerializer(shops_qs, many=True)
 
         res = {'shop_x': {}, 'shops': shops_ser.data, 'schedule': [], 'dates': dates,
