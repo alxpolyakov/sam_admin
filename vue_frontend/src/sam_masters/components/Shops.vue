@@ -147,6 +147,7 @@ export default {
       let self = this;
       axios.post('/api/shops/', self.shops).then(function (resp) {
         console.log(resp.data)
+        self.init()
       }).catch(function (err) {
         console.log(err.response.data)
         err.response.data.forEach(function (e) {
