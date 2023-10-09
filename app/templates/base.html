@@ -79,6 +79,10 @@
                   <div class="dropdown-item">
                     <a href="{% url 'work-schedule' %}">График работы</a>
                   </div>
+                  <div class="dropdown-item">
+                    <a href="{% url 'login-control' %}">Контроль графика</a>
+                  </div>
+
                 </div>
               </div>
             </li>
@@ -119,10 +123,28 @@
                   <div class="dropdown-item">
                     <a href="{% url 'products' %}">Редактирование базы данных</a>
                   </div>
-
                 </div>
             </li>
-
+            <li class="nav-item">
+              <div class="dropdown">
+                <a class="dropdown-toggle"
+                   id="dropdown04"
+                   href="#" role="button" data-toggle="dropdown"
+                   aria-expanded="false"
+                >Склад</a>
+                <div class="dropdown-menu" aria-labelledby="dropdown04">
+                  <div class="dropdown-item">
+                    <a href="#">Комплектация заявок со склада</a>
+                  </div>
+                  <div class="dropdown-item">
+                    <a href="#">Отгруженные заявки со склада</a>
+                  </div>
+                  <div class="dropdown-item">
+                    <a href="#">Нераспределенные заявки</a>
+                  </div>
+                </div>
+              </div>
+            </li>
           {% endif %}
         </ul>
         {% if not request.user.is_anonymous %}

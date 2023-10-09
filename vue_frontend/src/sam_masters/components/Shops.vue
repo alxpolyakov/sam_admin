@@ -19,29 +19,29 @@
               <div class="modal-body text-left">
                 <div class="form-group">
                   <label>Название</label>
-                  <input type="text" class="form-control" v-model="newShop.name">
+                  <input type="text" class="form-control input-sm" v-model="newShop.name">
 
                 </div>
                 <div class="form-group mt-5 mb-5">
                   <label>Выберите город</label>
-                  <select class="form-control" v-model="newShop.city">
+                  <select class="form-control input-sm" v-model="newShop.city">
                     <option></option>
                     <option v-for="c in cities" :key="c.id" v-text="c.name" :value="c.id"></option>
                   </select>
                   <label>Новый город</label>
-                  <input type="text" class="form-control" v-model="newShop.new_city">
+                  <input type="text" class="form-control input-sm" v-model="newShop.new_city">
                 </div>
                 <div class="form-group">
                   <label>Телефон для SMS</label>
-                  <input type="text" class="form-control" v-model="newShop.phone">
+                  <input type="text" class="form-control input-sm" v-model="newShop.phone">
                 </div>
                 <div class="form-group">
                   <label>Время открытия</label>
-                  <input class="form-control" type="time" v-model="newShop.time_on">
+                  <input class="form-control input-sm" type="time" v-model="newShop.time_on">
                 </div>
                 <div class="form-group">
                   <label>Время закрытия</label>
-                  <input class="form-control" type="time" v-model="newShop.time_off">
+                  <input class="form-control" type="time input-sm" v-model="newShop.time_off">
                 </div>
               </div>
               <div class="modal-footer">
@@ -69,7 +69,9 @@
           </thead>
           <tbody>
           <tr v-for="shop in realShops" :key="shop.id">
-            <td v-text="String(shop.sort).padStart(2, '0')"></td>
+            <td class="form-group">
+              <input class="form-control input-sm" size="3" v-model="shop.sort">
+            </td>
             <td class="form-group" >
               <input class="form-control input-sm" v-model="shop.name" style="min-width: 40rem">
             </td>
@@ -194,5 +196,11 @@ export default {
 }
 .table-sm td.form-group {
   padding-bottom: 0;
+}
+.input-sm {
+  font-size: 0.8rem;
+  line-height: 1.2rem;
+  height: calc(1.5em + 0.35rem + 2px);
+  padding: 0.275rem 0.75rem;
 }
 </style>

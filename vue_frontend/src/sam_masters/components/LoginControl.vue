@@ -52,15 +52,15 @@
             <tr v-for="(x, idx) in activeShops" :key="x.id" :class="getClass(x)">
               <td :class="'num-'+idx">{{x.sort}}</td>
               <td v-text="x.name"></td>
-              <td v-if="minskOrRegion > 0">
+              <td v-if="minskOrRegion > 0" :class="user.id === x.login_data.id? 'own': ''">
                 <span v-if="x.assigned === null">нет</span>
                 <span v-if="x.assigned && x.assigned.username !== undefined" :title="x.assigned.phone">{{x.assigned.username}}</span>
               </td>
-              <td>
+              <td :class="user.id === x.login_data.id? 'own': ''">
                 <span v-if="x.login_data === null">нет</span>
                 <span v-if="x.login_data !== null">{{x.login_data.username}}</span>
               </td>
-              <td>
+              <td >
                 <span v-if="x.login_data !== null && x.login_data.login_time !== undefined">
                   {{x.login_data.login_time}}
                 </span>
@@ -171,7 +171,7 @@ export default {
       if(row.time_on < row.login_data.login_time) {
         return 'late'
       }
-      return ''
+      return 'ok'
     }
   },
   computed: {
@@ -213,9 +213,15 @@ export default {
   line-height: 100%;
 }
 .unopened td{
-  background-color: #b94a48;
+  /*background-color: #b94a48;*/
 }
 .late td {
   background: #ffdf7e;
+}
+.ok td {
+  background: darkseagreen;
+}
+td.me {
+  background-color: yellow;
 }
 </style>

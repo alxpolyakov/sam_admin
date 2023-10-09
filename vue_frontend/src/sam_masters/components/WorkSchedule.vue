@@ -274,7 +274,7 @@ export default {
         }
       })
       cities = cities.join(',')
-      let dateTo = moment(this.dateFrom).add(6, 'days').format('YYYY-MM-DD')
+      let dateTo = moment(this.dateTo).format('YYYY-MM-DD')
       let dateFrom = moment(this.dateFrom).format('YYYY-MM-DD')
       return `/api/work-schedule/?dateFrom=${dateFrom}&dateTo=${dateTo}&cities=${cities}`
     },

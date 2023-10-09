@@ -49,7 +49,8 @@
           </div>
         </div>
       </div>
-      <div class="col-6 text-right">
+      <div class="col-3 text-right">
+        <label class="d-block">&nbsp;</label>
         <button class="btn btn-info" data-toggle="modal" data-target="#add-product-modal">+&nbsp;Добавить</button>
         <div class="modal fade" id="add-product-modal" tabindex="-1" role="dialog" aria-labelledby="add-product-modal-lbl" aria-hidden="true">
           <div class="modal-dialog" role="document">
@@ -226,9 +227,9 @@ export default {
       let price = parseFloat(this.newPrice)
       this.products.forEach(function (p) {
         if(pt==='S') {
-          p.price2 = price
-        } else {
           p.price1 = price
+        } else {
+          p.price2 = price
         }
       })
       this.$refs.hotTableComponent.hotInstance.loadData(this.products)
