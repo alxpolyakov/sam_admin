@@ -156,6 +156,34 @@
                 </div>
               </div>
             </li>
+            <li class="nav-item">
+              <div class="dropdown">
+                <a class="dropdown-toggle"
+                   id="dropdown07"
+                   href="#" role="button" data-toggle="dropdown"
+                   aria-expanded="false"
+                >Не готово</a>
+              <div class="dropdown-menu" aria-labelledby="dropdown07">
+                <div class="dropdown-item">
+                  <a href="#">Приход на склад</a>
+                </div>
+                <div class="dropdown-item">
+                  <a href="#">Статистика заявок</a>
+                </div>
+                <div class="dropdown-item">
+                  <a href="#">Остатки на дату</a>
+                </div>
+                <div class="dropdown-item">
+                  <a href="#"> Заявка в мастерскую со склада </a>
+                </div>
+                <div class="dropdown-item">
+                  <a href="#"> Создать заявку на пополнение склада</a>
+                </div>
+                <div class="dropdown-item">
+                  <a href="#">Отчет по заявкам на пополнение склада</a>
+                </div>
+              </div>
+              </div>
           {% endif %}
         </ul>
         {% if not request.user.is_anonymous %}
