@@ -71,7 +71,7 @@ let dateTo = `${df.getFullYear()}-${(df.getMonth()+1+'').padStart(2, '0')}-${(''
 console.log(dateTo)
 
 export default {
-  name: 'ReportOrders',
+  name: 'ReportWorkers',
   data() {
     return {
       user: JSON.parse(document.getElementById('userData').innerText),

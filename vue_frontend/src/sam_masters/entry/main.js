@@ -16,7 +16,7 @@ const ReportCard = () => import(/* webpackChunkName: "chunk-report-card" */  '..
 const Workers = () => import(/* webpackChunkName: "chunk-workers" */  '../components/Workers.vue');
 const Shops = () => import(/* webpackChunkName: "chunk-shops" */  '../components/Shops.vue');
 const ScheduleConfig = () => import(/* webpackChunkName: "chunk-schedule-config" */  '../components/ScheduleConfig.vue');
-const ReportOrders = () => import(/* webpackChunkName: "chunk-report-orders" */  '../components/ReportOrders.vue');
+const ReportWorkers = () => import(/* webpackChunkName: "chunk-report-workers" */  '../components/ReportWorkers.vue');
 const ReportShops = () => import(/* webpackChunkName: "chunk-report-shops" */  '../components/ReportShops.vue');
 // import './app.scss';
 
@@ -34,6 +34,6 @@ new Vue({
     ProductsRequest, ProductsAccept, JobReport,
   ProductRequestAcceptList, ProductRequestReport,
   LoginControl, ReportCard, Workers, Shops, ScheduleConfig,
-  ReportOrders, ReportShops}
+  ReportWorkers, ReportShops}
 });
 Vue.use(BootstrapVue);

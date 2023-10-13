@@ -24,7 +24,7 @@
         </div>
       </div>
     </div>
-    <div class="row" style="display: none">
+    <div class="row" v-if="false">
       <div class="col-12 form-group">
         <div class="form-check form-check-inline" v-for="x in cities" :key="x.id">
           <input class="form-check-input"
@@ -48,15 +48,15 @@
               <th>Время<br>выхода</th>
             </tr>
           </thead>
-          <tbody>
-            <tr v-for="(x, idx) in activeShops" :key="x.id" :class="getClass(x)">
+          <tbody >
+            <tr v-for="(x, idx) in activeShops" :key="idx" :class="getClass(x)">
               <td :class="'num-'+idx">{{x.sort}}</td>
               <td v-text="x.name"></td>
-              <td v-if="minskOrRegion > 0" :class="user.id === x.login_data.id? 'own': ''">
+              <td v-if="minskOrRegion > 0" :class="(x.login_data !== null && user.id === x.login_data.id ) ? 'own': ''">
                 <span v-if="x.assigned === null">нет</span>
                 <span v-if="x.assigned && x.assigned.username !== undefined" :title="x.assigned.phone">{{x.assigned.username}}</span>
               </td>
-              <td :class="user.id === x.login_data.id? 'own': ''">
+              <td :class="(x.login_data !== null && user.id === x.login_data.id)? 'own': ''">
                 <span v-if="x.login_data === null">нет</span>
                 <span v-if="x.login_data !== null">{{x.login_data.username}}</span>
               </td>
