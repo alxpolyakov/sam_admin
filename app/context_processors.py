@@ -1,4 +1,4 @@
-from .models import Shop, KeyType, Product, City
+from .models import Shop, KeyType, Product, City, User
 from .serializers import ShopSerializer, KeyTypeSerializer, ProductSerializer, UserSerializer
 import json
 from .forms import ShopSelectForm
@@ -37,6 +37,8 @@ def common_datas(request):
         user_data = {'id': 0, 'gids': [], 'username': None}
     for x in cities:
         x['active'] = True
+    users = User.objects.order_by('username').distinct()
+    users_ser = UserSerializer(users, many=True)
     res = {
         'current_shop': json.loads(json.dumps(current_shop_ser.data)),
         'shops': json.loads(json.dumps(shops_ser.data)),
@@ -47,6 +49,7 @@ def common_datas(request):
         'shop_form': shop_form,
         'cities': cities,
         'user_data': user_data,
-        'weekday': now().weekday()
+        'weekday': now().weekday(),
+        'users': json.dumps(users_ser.data, ensure_ascii=False)
             }
     return res

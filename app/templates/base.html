@@ -31,6 +31,7 @@
     {{ key_types|json_script:"key-types" }}
     {{ cities|json_script:"cities" }}
     {{ user_data|json_script:"userData" }}
+    {% if request.user.is_superuser  or 1 in request.user.get_gids %}<script id="allUsers">{{ users|safe }}</script>{% endif %}
   {% endblock %}
 </head>
 
@@ -174,10 +175,10 @@
                   <a href="#">Остатки на дату</a>
                 </div>
                 <div class="dropdown-item">
-                  <a href="#"> Заявка в мастерскую со склада </a>
+                  <a href="#">Заявка в мастерскую со склада</a>
                 </div>
                 <div class="dropdown-item">
-                  <a href="#"> Создать заявку на пополнение склада</a>
+                  <a href="#">Создать заявку на пополнение склада</a>
                 </div>
                 <div class="dropdown-item">
                   <a href="#">Отчет по заявкам на пополнение склада</a>

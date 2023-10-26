@@ -1,5 +1,20 @@
 <template>
   <div class="container-fluid">
+    <div class="row mb-5">
+      <div class="col-12">
+        <button class="btn btn-sm btn-default" @click="showUsers=!showUsers">
+          <span v-text="showUsers?'Скрыть':'Показать'"></span> мастеров
+        </button>
+      </div>
+      <div class="col-12" v-if="showUsers">
+        <div class="row">
+          <div class="col-3 form-group" v-for="u in allUsers" :key="u.id">
+            <input type="checkbox" class="form-check-input" :id="'user-'+u.id" v-model="u.showReport">
+            <label class="form-check-label" :for="'user-'+u.id" v-text="u.username"></label>
+          </div>
+        </div>
+      </div>
+    </div>
     <div class="row">
       <div class="input-group col-6">
         <div class="input-group-prepend">
@@ -8,7 +23,8 @@
         <input type="date" class="form-control" v-model="dateFrom">
         <input type="date" class="form-control" v-model="dateTo">
         <div class="input-group-append">
-          <button class="btn btn-outline-secondary" type="button" @click="getReport()">Показать</button>
+          <button class="btn btn-outline-secondary" type="button"
+                  @click="getReport()">Показать</button>
         </div>
       </div>
     </div>
@@ -19,7 +35,6 @@
             <tr>
               <th>№</th>
               <th>ФИО</th>
-              <th>Предприятие</th>
               <th>Наличные</th>
               <th>Безнал</th>
               <th>Карточка</th>
@@ -31,15 +46,13 @@
           <tbody>
             <tr v-for="(u, idx) in users" :key="u.id">
               <td v-text="idx+1"></td>
-              <td v-text="u.firm_name"></td>
               <td v-text="u.username"></td>
-              <td v-text="u.duty"></td>
-              <td v-for="(d, j) in u.data" :key="j">
-                <span v-if="d.duration === 0" >В</span>
-                <span v-else v-text="Math.round(d.duration/3600)"></span>
-              </td>
-              <td v-text="u.total_hours"></td>
-              <td v-text="u.total_days"></td>
+              <td v-text="u.cache"></td>
+              <td v-text="u.bank"></td>
+              <td v-text="u.card"></td>
+              <td v-text="u.total"></td>
+              <td v-text="u.salary"></td>
+              <td v-text="u.days"></td>
             </tr>
           </tbody>
         </table>
@@ -52,6 +65,7 @@
 // const products = JSON.parse(document.getElementById('AllProducts').innerText)
 // const productX = {}
 const axios = require('axios')
+const moment = require('moment');
 axios.defaults.xsrfHeaderName = "X-CSRFToken";
 axios.defaults.xsrfCookieName = 'csrftoken';
 // const currentShop = JSON.parse(document.getElementById('current-shop').innerText)
@@ -70,6 +84,10 @@ console.log(df)
 let dateTo = `${df.getFullYear()}-${(df.getMonth()+1+'').padStart(2, '0')}-${(''+df.getDate()).padStart(2, '0')}`
 console.log(dateTo)
 
+const allUsers  = JSON.parse(document.getElementById('allUsers').innerText)
+allUsers.forEach(function (u) {
+  u.showReport = true
+})
 export default {
   name: 'ReportWorkers',
   data() {
@@ -77,8 +95,10 @@ export default {
       user: JSON.parse(document.getElementById('userData').innerText),
       dateFrom: dateFrom,
       dateTo: dateTo,
-      days: [],
-      users: []
+      users: [],
+      allUsers: allUsers,
+      showUsers: false
+
     }
   },
   components: {},
@@ -92,6 +112,20 @@ export default {
       if(self.dateFrom === null || self.dateTo === null){
         return
       }
+      let uid= []
+      self.allUsers.forEach(function (u) {
+        if(u.showReport){
+          uid.push(u.id)
+        }
+      })
+      uid=uid.join(',')
+      let dateFrom = moment(self.dateFrom).format('YYYY-MM-DD')
+      let dateTo = moment(self.dateTo).format('YYYY-MM-DD')
+      axios.get(`/api/reports/workers/?dateFrom=${dateFrom}&dateTo=${dateTo}&workers=${uid}`).then(function (resp) {
+        self.users = resp.data
+      }).catch(function (err) {
+        console.log(err)
+      })
     }
   },
   computed: {

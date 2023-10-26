@@ -9,9 +9,9 @@ from app.serializers import ProductSerializer, ShopSerializer, OrgClientSerializ
     UserUpdateSerializer
 from app.models import Product, Order, ShopUserAssign, Shop, User, UserShops, City, OrgClient, \
     ProductRequest, ProductRequestItem, Waste, ShopStock, ProductAccept, ProductRequestDocument, \
-    UserShopAssign, AuthLog
+    UserShopAssign, AuthLog, CARD, BANK, CACHE
 from django.utils.timezone import now
-from django.db.models import Sum, Q, F, Max
+from django.db.models import Sum, Q, F, Max, Count
 from django.db.models.expressions import RawSQL
 from django.db import connection
 from decimal import Decimal
@@ -19,6 +19,7 @@ from django.contrib.auth.models import Group
 from datetime import timedelta, datetime
 from functools import reduce
 from operator import or_
+
 
 import locale
 locale.setlocale(locale.LC_ALL, 'ru_RU.UTF-8')
@@ -260,7 +261,6 @@ class ReportView(APIView):
         for k in keys:
             res[k] = float(res[k])
         return Response(res)
-
 
 class WorkScheduleView(APIView):
     _message = None
@@ -865,7 +865,54 @@ class ReportCardsView(APIView):
         )
 
 
+class ReportWorkersView(APIView):
+    def get(self, request, *args, **kwargs):
+        date_from = request.GET.get('dateFrom', now().date().strftime('%Y-%m-%d'))
+        date_from = datetime.strptime(date_from, '%Y-%m-%d')
+        date_to = request.GET.get('dateTo', now().date().strftime('%Y-%m-%d'))
+        date_to = datetime.strptime(date_to, '%Y-%m-%d')
+        date_kwargs = {
+            'order__ts__date__gte': date_from,
+            'order__ts__date__lte': date_to,
+        }
+        wid = request.GET.get('workers', '').split(',')
+        # print(workers.query)
+        workers = User.objects.filter(
+            id__in=wid
+        ).annotate(
+            sub_total=F('order__total1')+F('order__total2')
+        ).annotate(
+            cache=Sum('sub_total', filter=Q(order__payment_type=CACHE, **date_kwargs)),
+            bank=Sum('sub_total', filter=Q(order__payment_type=BANK, **date_kwargs)),
+            card=Sum('sub_total', filter=Q(order__payment_type=CARD, **date_kwargs)),
+            total=Sum('sub_total', filter=Q(**date_kwargs)),
+            salary=Sum('order__worker_sub_total', filter=Q(**date_kwargs)),
+            days=Count('order__ts__date', filter=Q(**date_kwargs), distinct=True)
+        ).distinct().order_by('username')
+        res = workers.values('id', 'username', 'total', 'cache', 'card', 'bank', 'days', 'salary')
+        print(res.query)
+        keys = ['total', 'cache', 'card', 'bank', 'salary']
 
+        for x in res:
+            for k in keys:
+                if x[k] is None:
+                    x[k] = 0
+                x[k] = '%.2f' % x[k]
+            if x['days'] is None:
+                x['days'] = 0
+        return Response(res)
 
+'''
+SELECT DISTINCT u."id",
+                u."username",
+                SUM((o."total1" + o."total2")) FILTER (WHERE (o."payment_type" = 'N' AND (o."ts" AT TIME ZONE 'Europe/Minsk')::date >= '2020-05-01' AND (o."ts" AT TIME ZONE 'Europe/Minsk')::date <= '2023-06-30')) AS "cache",
+                SUM(("app_order"."total1" + "app_order"."total2")) FILTER ((o."ts" AT TIME ZONE 'Europe/Minsk')::date >= '2020-05-01' AND (o."ts" AT TIME ZONE 'Europe/Minsk')::date <= '2023-06-30')) AS "total",
+                SUM("app_order"."worker_sub_total") AS FILTER ((o."ts" AT TIME ZONE 'Europe/Minsk')::date >= '2020-05-01' AND (o."ts" AT TIME ZONE 'Europe/Minsk')::date <= '2023-06-30')) "salary",
+                COUNT(DISTINCT ("app_order"."ts" AT TIME ZONE 'Europe/Minsk')::date) FILTER (
+                                                                                           WHERE (("app_order"."ts" AT TIME ZONE 'Europe/Minsk')::date >= '2020-05-01'
+                                                                                                  AND ("app_order"."ts" AT TIME ZONE 'Europe/Minsk')::date <= '2023-06-30')) AS "days"
+FROM "app_user" AS u
+LEFT OUTER JOIN "app_order" AS o ON ("app_user"."id" = "app_order"."user_id")
+GROUP BY "app_user"."id" ORDER BY "app_user"."username" ASC
 
-
+'''
