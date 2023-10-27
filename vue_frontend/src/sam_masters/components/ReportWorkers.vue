@@ -2,7 +2,7 @@
   <div class="container-fluid">
     <div class="row mb-5">
       <div class="col-12">
-        <button class="btn btn-sm btn-default" @click="showUsers=!showUsers">
+        <button class="btn btn-sm btn-secondary" @click="showUsers=!showUsers">
           <span v-text="showUsers?'Скрыть':'Показать'"></span> мастеров
         </button>
       </div>
@@ -122,7 +122,7 @@ export default {
       let dateFrom = moment(self.dateFrom).format('YYYY-MM-DD')
       let dateTo = moment(self.dateTo).format('YYYY-MM-DD')
       axios.get(`/api/reports/workers/?dateFrom=${dateFrom}&dateTo=${dateTo}&workers=${uid}`).then(function (resp) {
-        self.users = resp.data
+        self.shops = resp.data
       }).catch(function (err) {
         console.log(err)
       })

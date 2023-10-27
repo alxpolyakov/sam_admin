@@ -19,6 +19,7 @@ from django.contrib.auth.models import Group
 from datetime import timedelta, datetime
 from functools import reduce
 from operator import or_
+from .serializers import ShopReportSerializer
 
 
 import locale
@@ -902,17 +903,55 @@ class ReportWorkersView(APIView):
                 x['days'] = 0
         return Response(res)
 
-'''
-SELECT DISTINCT u."id",
-                u."username",
-                SUM((o."total1" + o."total2")) FILTER (WHERE (o."payment_type" = 'N' AND (o."ts" AT TIME ZONE 'Europe/Minsk')::date >= '2020-05-01' AND (o."ts" AT TIME ZONE 'Europe/Minsk')::date <= '2023-06-30')) AS "cache",
-                SUM(("app_order"."total1" + "app_order"."total2")) FILTER ((o."ts" AT TIME ZONE 'Europe/Minsk')::date >= '2020-05-01' AND (o."ts" AT TIME ZONE 'Europe/Minsk')::date <= '2023-06-30')) AS "total",
-                SUM("app_order"."worker_sub_total") AS FILTER ((o."ts" AT TIME ZONE 'Europe/Minsk')::date >= '2020-05-01' AND (o."ts" AT TIME ZONE 'Europe/Minsk')::date <= '2023-06-30')) "salary",
-                COUNT(DISTINCT ("app_order"."ts" AT TIME ZONE 'Europe/Minsk')::date) FILTER (
-                                                                                           WHERE (("app_order"."ts" AT TIME ZONE 'Europe/Minsk')::date >= '2020-05-01'
-                                                                                                  AND ("app_order"."ts" AT TIME ZONE 'Europe/Minsk')::date <= '2023-06-30')) AS "days"
-FROM "app_user" AS u
-LEFT OUTER JOIN "app_order" AS o ON ("app_user"."id" = "app_order"."user_id")
-GROUP BY "app_user"."id" ORDER BY "app_user"."username" ASC
 
-'''
+class ReportShopsView(APIView):
+    def get(self, request, *args, **kwargs):
+        sid = request.GET.get('shops', '').split(',')
+        date_from = request.GET.get('dateFrom', now().date().strftime('%Y-%m-%d'))
+        date_from = datetime.strptime(date_from, '%Y-%m-%d')
+        date_to = request.GET.get('dateTo', now().date().strftime('%Y-%m-%d'))
+        date_to = datetime.strptime(date_to, '%Y-%m-%d')
+        date_kwargs = {
+            'order__ts__date__gte': date_from,
+            'order__ts__date__lte': date_to,
+        }
+        qs = Shop.objects.filter(id__in=sid).annotate(
+
+        ).annotate(
+            cache=Sum(F('order__total1')+F('order__total2'),
+                      filter=Q(order__payment_type=CACHE, **date_kwargs)),
+            bank=Sum(F('order__total1')+F('order__total2'),
+                     filter=Q(order__payment_type=BANK, **date_kwargs)),
+            card=Sum(F('order__total1')+F('order__total2'),
+                     filter=Q(order__payment_type=CARD, **date_kwargs)),
+            total=Sum(F('order__total1')+F('order__total2'), filter=Q(**date_kwargs)),
+            goods=Sum('order__total1', filter=Q(**date_kwargs)),
+            services=Sum('order__total2', filter=Q(**date_kwargs)),
+        ).order_by('sort').distinct()
+        ser = ShopReportSerializer(qs, many=True)
+        return Response(ser.data)
+
+
+class ReportShopView(APIView):
+    def get(self, request, pk, *args, **kwargs):
+        date_from = request.GET.get('dateFrom', now().date().strftime('%Y-%m-%d'))
+        date_from = datetime.strptime(date_from, '%Y-%m-%d')
+        date_to = request.GET.get('dateTo', now().date().strftime('%Y-%m-%d'))
+        date_to = datetime.strptime(date_to, '%Y-%m-%d')
+
+        qs = Order.objects.filter(ts__date__gte=date_from,
+                                  ts__date__lte=date_to, shop_id=pk
+                                  ).annotate(
+            date=F('ts__date'), master=F('user__username'), uid=F('user__id')
+        ).annotate(
+            goods=Sum('total1'),
+            services=Sum('total2'),
+            total=Sum(F('total1')+F('total2')),
+            cache=Sum(F('total1')+F('total2'), filter=Q(payment_type=CACHE)),
+            bank=Sum(F('total1')+F('total2'), filter=Q(payment_type=BANK)),
+            card=Sum(F('total1')+F('total2'), filter=Q(payment_type=CARD)),
+            salary=Sum('worker_sub_total')
+        ).values('date', 'master', 'uid', 'goods', 'services', 'total', 'cache',
+                 'bank', 'card', 'salary')
+        return Response(qs)
+
