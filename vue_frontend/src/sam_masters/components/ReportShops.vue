@@ -100,6 +100,7 @@
                   </tr>
                 </tbody>
               </table>
+              <div v-else class="text-center">Пожалуйста подождите</div>
             </div>
           </div>
         </div>
