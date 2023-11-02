@@ -229,7 +229,7 @@ export default {
       });
     },
     formatSort(n){
-      return (n+'').padStart(2, '0')
+      return n
     },
     shop_options(ids) {
       let options = []
