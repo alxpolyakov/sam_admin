@@ -18,9 +18,7 @@
           <thead>
             <tr>
               <th>№</th>
-              <th>Предприятие</th>
               <th>ФИО</th>
-              <th>Должность</th>
               <th v-for="(d, i) in days" :key="i" v-text="d"></th>
               <th>Итого часов</th>
               <th>Итого дней</th>
@@ -29,9 +27,7 @@
           <tbody>
             <tr v-for="(u, idx) in users" :key="u.id">
               <td v-text="idx+1"></td>
-              <td v-text="u.firm_name"></td>
               <td v-text="u.username"></td>
-              <td v-text="u.duty"></td>
               <td v-for="(d, j) in u.data" :key="j">
                 <span v-if="d.duration === 0" >В</span>
                 <span v-else v-text="Math.round(d.duration/3600)"></span>

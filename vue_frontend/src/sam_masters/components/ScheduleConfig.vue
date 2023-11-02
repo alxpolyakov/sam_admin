@@ -194,4 +194,7 @@ export default {
 option.busy {
   background-color: #721c24;
 }
+.btn-outline-secondary {
+  color: #212529;
+}
 </style>

@@ -97,7 +97,7 @@
       </div>
     </div>
     <div class="row mb-4">
-      <button class="btn btn-primary">Сохранить</button>
+      <button class="btn btn-primary" @click="saveProducts()">Сохранить</button>
     </div>
     <div class="row">
       <div class="col-12" v-if="productType === 'S'">
@@ -241,6 +241,7 @@ export default {
         multi = this.multi_d
       } else if (col ===2){
         multi = this.multi_d2
+        suffix = '_d2'
       }
       this.products.forEach(function (p) {
         p['price1' + suffix] = Math.round(p.price1*2*multi/100)/2

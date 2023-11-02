@@ -46,7 +46,8 @@ INSTALLED_APPS = [
     'debug_toolbar',
 
     'app',
-    'api'
+    'api',
+    'old'
 ]
 
 MIDDLEWARE = [

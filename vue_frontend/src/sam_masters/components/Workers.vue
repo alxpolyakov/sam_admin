@@ -49,12 +49,14 @@
           <tbody class="w-100">
             <tr v-for="(u, idx) in workers" :key="u.id">
               <td v-text="idx"></td>
-              <td v-text="u.username"></td>
+              <td>
+                <input class="form-control input-small input-wide" v-model="u.username">
+              </td>
               <td class="form-group">
-                <input class="form-control" v-model="u.phone">
+                <input class="form-control input-small input-phone" v-model="u.phone">
               </td>
               <td>
-                <button class="btn btn-outline-secondary"
+                <button class="btn btn-outline-secondary btn-sm"
                          data-toggle="modal" :data-target='"#modal-" + u.id'
                 >Мастерские ({{u.shops.length}})
                 </button>
@@ -143,7 +145,7 @@ export default {
   methods: {
     init() {
       let self = this
-      axios.get('/api/workers/').then(function (resp) {
+      axios.get('/api/workers/?task=edit').then(function (resp) {
         self.workers = resp.data
       }).catch(function (err) {
         console.log(err)
@@ -187,5 +189,16 @@ export default {
 </script>
 
 <style scoped>
-
+.input-small {
+  /*font-size: 0.8rem;*/
+  line-height: 1.2rem;
+  height: calc(1.5em + 0.15rem + 2px);
+  padding: 0.175rem 0.75rem;
+}
+.input-wide {
+  width: 24rem;
+}
+.input-phone {
+  width: 9rem;
+}
 </style>

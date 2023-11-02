@@ -242,7 +242,7 @@ class ProductRequestReport(TemplateView):
         return ctx
 
 
-@method_decorator(check_user_permission(Group.admins), name="dispatch")
+# @method_decorator(check_user_permission(Group.admins), name="dispatch")
 class LoginControlView(TemplateView):
     template_name = 'app/login_control.html'
 

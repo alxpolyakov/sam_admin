@@ -470,6 +470,7 @@ class ProductListEditView(ListAPIView):
             pid = x.pop('id')
             in_stock = x['shop_stock']
             del x['shop_stock']
+            del x['group_name']
             Product.objects.filter(id=pid).update(**x)
             ShopStock.objects.update_or_create(shop_id=shop_id, product_id=pid, defaults={'in_stock': in_stock})
 
@@ -759,7 +760,9 @@ class ShopListAPIView(APIView):
 
 class UserListAPIView(APIView):
     def get(self, request, *args, **kwargs):
-        qs = User.objects.filter(sort_schedule__isnull=False).exclude(is_superuser=True).order_by('username')
+        qs = User.objects.exclude(is_superuser=True).order_by('username')
+        if request.GET.get('task') != 'edit':
+            qs = qs.filter(sort_schedule__isnull=False)
         if request.GET.get('task', None) == 'schedule-config':
             qs = User.objects.exclude(is_superuser=True).order_by('sort_schedule', 'username')
         ser = UserSerializer(qs, many=True)

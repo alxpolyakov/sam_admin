@@ -10,7 +10,7 @@
 
       <div class="col-2">
         <button class=" btn btn-secondary" @click="getSchedule(true)">
-          <i class="fa fa-refresh" aria-hidden="true"></i>&nbsp;Обновить
+          <i class="fa fa-refresh" aria-hidden="true"></i>&nbsp;Показать
         </button>
       </div>
       <div class="col-3">
@@ -396,7 +396,7 @@ export default {
 <style scoped>
 .tbl-scroll {
   max-width: 100%;
-  overflow-x: scroll;
+  overflow-x: visible;
 }
 .rest {
   color: #721c24;

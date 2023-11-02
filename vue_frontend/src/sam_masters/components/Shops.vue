@@ -148,6 +148,7 @@ export default {
       axios.post('/api/shops/', self.shops).then(function (resp) {
         console.log(resp.data)
         self.init()
+        alert('Мастерская сохранена')
       }).catch(function (err) {
         console.log(err.response.data)
         err.response.data.forEach(function (e) {
@@ -172,6 +173,7 @@ export default {
         document.getElementById("add-shop-modal").style.display = "none"
         document.getElementById("add-shop-modal").classList.remove("show")
         self.init()
+        alert('Мастерская добавлена')
 
       }).catch(function (err) {
         console.log(err)
@@ -203,5 +205,8 @@ export default {
   line-height: 1.2rem;
   height: calc(1.5em + 0.35rem + 2px);
   padding: 0.275rem 0.75rem;
+}
+.table-sm input {
+  color: #212529;
 }
 </style>
