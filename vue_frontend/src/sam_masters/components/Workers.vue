@@ -1,9 +1,25 @@
 <template>
   <div class="container">
-    <div class="row">
-      <div class="col-12 text-right">
+    <div class="row mb-2">
+      <div class="col-3">
+        <div class="btn-group btn-group-toggle" data-toggle="buttons">
+          <label class="btn btn-warning" @click="changeCities(1)" for="minskOrRegion1">
+            Минск
+            <input type="radio" v-model="minskOrRegion" :value="1"
+                   :name="'minskOrRegion'" id="minskOrRegion1"
+                   @input="changeCities(1)"></label>
+          <label class="btn btn-warning" @click="changeCities(-1)" for="minskOrRegion2">
+            <input type="radio" v-model="minskOrRegion" :value="0" id="minskOrRegion2"
+                   :name="'minskOrRegion'"
+                   @input="changeCities(-1)"> Регионы
+          </label>
+        </div>
+
+      </div>
+      <div class="col-9 text-right">
         <button class="btn btn-info" data-toggle="modal" data-target="#add-worker-modal">+&nbsp;Добавить</button>
-        <div class="modal fade" id="add-worker-modal" tabindex="-1" role="dialog" aria-labelledby="add-worker-modal-lbl" aria-hidden="true">
+        <div class="modal fade" id="add-worker-modal" tabindex="-1" role="dialog" aria-labelledby="add-worker-modal-lbl"
+             aria-hidden="true">
           <div class="modal-dialog" role="document">
             <div class="modal-content">
               <div class="modal-header">
@@ -37,65 +53,65 @@
       <div class="col-12">
         <table class="table table-responsive table-striped w-100">
           <thead class="w-100">
-            <tr>
-              <th>№</th>
-              <th>Сотрудник</th>
-              <th>Телефон</th>
-              <th>Доступные мастерские</th>
-              <th>Активен</th>
-              <th></th>
-            </tr>
+          <tr>
+            <th>№</th>
+            <th>Сотрудник</th>
+            <th>Телефон</th>
+            <th>Доступные мастерские</th>
+            <th>Активен</th>
+            <th></th>
+          </tr>
           </thead>
           <tbody class="w-100">
-            <tr v-for="(u, idx) in workers" :key="u.id">
-              <td v-text="idx"></td>
-              <td>
-                <input class="form-control input-small input-wide" v-model="u.username">
-              </td>
-              <td class="form-group">
-                <input class="form-control input-small input-phone" v-model="u.phone">
-              </td>
-              <td>
-                <button class="btn btn-outline-secondary btn-sm"
-                         data-toggle="modal" :data-target='"#modal-" + u.id'
-                >Мастерские ({{u.shops.length}})
-                </button>
-                <div class="modal fade" :id="'modal-' + u.id" tabindex="-1"
-                     role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
-                  <div class="modal-dialog" role="document">
-                    <div class="modal-content">
-                      <div class="modal-header">
-                        <h5 class="modal-title" id="exampleModalLabel">Мастерские для {{u.username}}</h5>
-                        <button type="button" class="close" data-dismiss="modal" aria-label="Закрыть">
-                          <span aria-hidden="true">&times;</span>
-                        </button>
+          <tr v-for="(u, idx) in workers" :key="u.id">
+            <td v-text="idx"></td>
+            <td>
+              <input class="form-control input-small input-wide" v-model="u.username">
+            </td>
+            <td class="form-group">
+              <input class="form-control input-small input-phone" v-model="u.phone">
+            </td>
+            <td>
+              <button class="btn btn-outline-secondary btn-sm"
+                      data-toggle="modal" :data-target='"#modal-" + u.id'
+              >Мастерские ({{ u.shops.length }})
+              </button>
+              <div class="modal fade" :id="'modal-' + u.id" tabindex="-1"
+                   role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
+                <div class="modal-dialog" role="document">
+                  <div class="modal-content">
+                    <div class="modal-header">
+                      <h5 class="modal-title" id="exampleModalLabel">Мастерские для {{ u.username }}</h5>
+                      <button type="button" class="close" data-dismiss="modal" aria-label="Закрыть">
+                        <span aria-hidden="true">&times;</span>
+                      </button>
+                    </div>
+                    <div class="modal-body">
+                      <div class="form-check form-check-inline" v-for="s in appShops" :key="s.id">
+                        <input class="form-check-input" :value="s.id"
+                               type="checkbox" :id="`cb-${s.id}-${u.id}`" v-model="u.shops">
+                        <label class="form-check-label" :for="`cb-${s.id}-${u.id}`"
+                               v-text="s.sort + '-' + s.name"></label>
                       </div>
-                      <div class="modal-body">
-                        <div class="form-check form-check-inline"  v-for="s in appShops" :key="s.id">
-                          <input class="form-check-input" :value="s.id"
-                                 type="checkbox" :id="`cb-${s.id}-${u.id}`" v-model="u.shops">
-                            <label class="form-check-label" :for="`cb-${s.id}-${u.id}`"
-                                   v-text="s.sort + '-' + s.name"></label>
-                        </div>
-                      </div>
-                      <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary" data-dismiss="modal">Закрыть</button>
-                      </div>
+                    </div>
+                    <div class="modal-footer">
+                      <button type="button" class="btn btn-secondary" data-dismiss="modal">Закрыть</button>
                     </div>
                   </div>
                 </div>
-              </td>
-              <td class="">
-                <div class="form-check">
-                  <input class="form-check-input" v-model="u.is_active" type="checkbox">
-                </div>
-              </td>
-              <td>
-                <button class="btn btn-sm btn-info" @click="saveWorker(u)" title="Сохранить">
-                  <i class="fa-solid fa-floppy-disk"></i>
-                </button>
-              </td>
-            </tr>
+              </div>
+            </td>
+            <td class="">
+              <div class="form-check">
+                <input class="form-check-input" v-model="u.is_active" type="checkbox">
+              </div>
+            </td>
+            <td>
+              <button class="btn btn-sm btn-info" @click="saveWorker(u)" title="Сохранить">
+                <i class="fa-solid fa-floppy-disk"></i>
+              </button>
+            </td>
+          </tr>
           </tbody>
         </table>
 
@@ -117,9 +133,16 @@ const allShops = JSON.parse(document.getElementById('all-shops').innerText)
 let shopsX = {}
 let appShops = []
 allShops.forEach(function (s) {
-  if(s.id >0){
+  if (s.id > 0) {
     shopsX[s.id] = s
     appShops.push(s)
+  }
+})
+
+let cities = JSON.parse(document.getElementById('cities').innerText)
+cities.forEach(function (c) {
+  if (c.id !== 1) {
+    c.active = false;
   }
 })
 
@@ -129,13 +152,16 @@ export default {
     return {
       user: JSON.parse(document.getElementById('userData').innerText),
       workers: [],
+      activeCities: [],
       shopsX: shopsX,
       appShops: appShops,
+      cities: cities,
       newUser: {
         username: null,
         phone: null,
 
-      }
+      },
+      minskOrRegion: 1
     }
   },
   components: {},
@@ -145,7 +171,7 @@ export default {
   methods: {
     init() {
       let self = this
-      axios.get('/api/workers/?task=edit').then(function (resp) {
+      axios.get('/api/workers/?task=edit&cities=' + self.activeCities.join(',')).then(function (resp) {
         self.workers = resp.data
       }).catch(function (err) {
         console.log(err)
@@ -177,10 +203,37 @@ export default {
       }).catch(function () {
         self.init()
       })
-    }
+    },
+    changeCities(val) {
+
+      let self = this;
+      self.minskOrRegion = val;
+      console.log(self.minskOrRegion)
+      self.activeCities = []
+      for (let c = 0; c < self.cities.length; c++) {
+        if (self.minskOrRegion > 0) {
+          if (self.cities[c].id === 1) {
+            self.activeCities.push(self.cities[c].id)
+            self.cities[c].active = true
+          } else {
+            self.cities[c].active = false
+          }
+        } else {
+          if (self.cities[c].id === 1) {
+            self.cities[c].active = false
+          } else {
+            self.cities[c].active = true
+            self.activeCities.push(self.cities[c].id)
+          }
+
+
+        }
+      }
+      self.init()
+    },
   },
   computed: {
-    assignedShops(){
+    assignedShops() {
       let res = {}
       return res
     }
@@ -195,9 +248,11 @@ export default {
   height: calc(1.5em + 0.15rem + 2px);
   padding: 0.175rem 0.75rem;
 }
+
 .input-wide {
   width: 24rem;
 }
+
 .input-phone {
   width: 9rem;
 }

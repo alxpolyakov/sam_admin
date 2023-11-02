@@ -765,6 +765,10 @@ class UserListAPIView(APIView):
             qs = qs.filter(sort_schedule__isnull=False)
         if request.GET.get('task', None) == 'schedule-config':
             qs = User.objects.exclude(is_superuser=True).order_by('sort_schedule', 'username')
+        if request.GET.get('cities', None) is not None and request.GET.get('cities', None) != '':
+
+            cities = request.GET.get('cities', None).split(',')
+            qs = qs.filter(shopuserassign__shop__city_id__in=cities).distinct()
         ser = UserSerializer(qs, many=True)
         return Response(ser.data)
 
