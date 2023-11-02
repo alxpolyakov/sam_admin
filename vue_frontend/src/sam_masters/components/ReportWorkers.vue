@@ -7,8 +7,12 @@
         </button>
       </div>
       <div class="col-12" v-if="showUsers">
+        <div class="row mb-2 mt-2">
+          <button @click="checkAll(true)" class="btn btn-secondary mr-2">Выделить все</button>
+          <button @click="checkAll(false)" class="btn btn-secondary">Снять выделение</button>
+        </div>
         <div class="row">
-          <div class="col-3 form-group" v-for="u in allUsers" :key="u.id">
+          <div class="col-12 form-group mb-0" v-for="u in allUsers" :key="u.id">
             <input type="checkbox" class="form-check-input" :id="'user-'+u.id" v-model="u.showReport">
             <label class="form-check-label" :for="'user-'+u.id" v-text="u.username"></label>
           </div>
@@ -125,6 +129,11 @@ export default {
         self.users = resp.data
       }).catch(function (err) {
         console.log(err)
+      })
+    },
+    checkAll(val){
+      this.allUsers.forEach(function (u) {
+        u.showReport = val
       })
     }
   },
