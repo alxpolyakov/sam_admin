@@ -959,5 +959,13 @@ class ReportShopView(APIView):
             salary=Sum('worker_sub_total')
         ).values('date', 'master', 'uid', 'goods', 'services', 'total', 'cache',
                  'bank', 'card', 'salary')
-        return Response(qs)
+        keys = ['cache', 'bank', 'card', 'salary', 'goods', 'services', 'total']
+        total = {k: 0 for k in keys}
+        for x in qs:
+            for k in keys:
+                if x[k] is None:
+                    x[k] = 0
+                total[k] += x[k]
+
+        return Response({'data': qs, 'total': total})
 

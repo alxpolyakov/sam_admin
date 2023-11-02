@@ -62,13 +62,19 @@
         </tbody>
       </table>
     </div>
+    <div class="rot mt-2 mb-2">
+      <div class="col-12">
+        <button class="btn btn-secondary mr-2" @click="expandAll(true)">Развернуть все</button>
+        <button class="btn btn-secondary mr-2" @click="expandAll(false)">Свернуть все</button>
+      </div>
+    </div>
     <div class="row">
       <div class="accordion col-12" id="accordionExample">
         <div class="card" v-for="s in sid" :key="s"
         >
           <div class="card-header" data-toggle="collapse"
                :data-target="'#collapse-'+ s"
-               :aria-expanded="false" >
+               :aria-expanded="allShopsX[s].showDetails" >
             <h6 class="title">
               {{ allShopsX[s].name }}
               <span class="accicon">
@@ -76,8 +82,9 @@
               </span>
             </h6>
           </div>
-          <div :id="'collapse-'+s" class="collapse" >
+          <div :id="'collapse-'+s" class="collapse" :class="allShopsX[s].showDetails?'show':''" >
             <div class="card-body">
+
               <table class="table-condensed table table-sm width-auto"  v-if="shopsX[s] !== undefined">
                 <thead>
                 <tr>
@@ -93,8 +100,8 @@
                 </tr>
                 </thead>
                 <tbody>
-                  <tr v-for="(r, j) in shopsX[s]" :key="j">
-                    <td v-text="r.date"></td>
+                  <tr v-for="(r, j) in shopsX[s].data" :key="j">
+                    <td v-text="formatDate(r.date)"></td>
                     <td v-text="formatNumber(r.total)"></td>
                     <td v-text="formatNumber(r.cache)"></td>
                     <td v-text="formatNumber(r.bank)"></td>
@@ -105,6 +112,19 @@
                     <td v-text="formatNumber(r.salary)"></td>
                   </tr>
                 </tbody>
+                <tfoot>
+                  <tr>
+                    <th>Итого:</th>
+                    <td>{{formatNumber(shopsX[s].total.total)}}</td>
+                    <td>{{formatNumber(shopsX[s].total.cache)}}</td>
+                    <td>{{formatNumber(shopsX[s].total.bank)}}</td>
+                    <td>{{formatNumber(shopsX[s].total.card)}}</td>
+                    <td>{{formatNumber(shopsX[s].total.services)}}</td>
+                    <td>{{formatNumber(shopsX[s].total.goods)}}</td>
+                    <td></td>
+                    <td>{{formatNumber(shopsX[s].total.salary)}}</td>
+                  </tr>
+                </tfoot>
               </table>
               <div v-else class="text-center">Пожалуйста подождите</div>
             </div>
@@ -153,6 +173,7 @@ allShops.forEach(function (s) {
     return
   }
   s.showReport = true
+  s.showDetails = false;
   allShopsX[s.id] = s
 })
 
@@ -230,7 +251,17 @@ export default {
       this.allShops.forEach(function (s) {
         s.showReport = false
       })
-    }
+    },
+    formatDate(value) {
+      return moment(value).format('DD.MM.YYYY')
+    },
+    expandAll(val){
+      let self = this
+      Object.keys(self.allShopsX).forEach(function (k) {
+        self.allShopsX[k].showDetails = val
+      })
+    },
+
 
 
 

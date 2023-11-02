@@ -122,7 +122,7 @@ export default {
       let dateFrom = moment(self.dateFrom).format('YYYY-MM-DD')
       let dateTo = moment(self.dateTo).format('YYYY-MM-DD')
       axios.get(`/api/reports/workers/?dateFrom=${dateFrom}&dateTo=${dateTo}&workers=${uid}`).then(function (resp) {
-        self.shops = resp.data
+        self.users = resp.data
       }).catch(function (err) {
         console.log(err)
       })
