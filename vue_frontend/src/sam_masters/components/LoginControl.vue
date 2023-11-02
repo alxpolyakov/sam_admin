@@ -6,7 +6,7 @@
       </div>
       <div class="col-2">
         <button class="btn-sm btn btn-secondary" @click="getSchedule(true)">
-          Обновить
+          Показать
         </button>
       </div>
       <div class="col-3">

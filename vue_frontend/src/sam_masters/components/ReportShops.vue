@@ -1,14 +1,20 @@
 <template>
   <div class="container-fluid">
     <div class="row mb-5">
-      <div class="col-12">
+      <div class="col-12 mb-3">
         <button class="btn btn-sm btn-secondary" @click="showShops=!showShops">
           <span v-text="showShops?'Скрыть':'Показать'"></span> мастерские
         </button>
       </div>
       <div class="col-12" v-if="showShops">
         <div class="row">
-          <div class="col-3 form-group small" v-for="u in allShops" :key="u.id">
+          <div class="col-12">
+            <button @click="checkAll()" class="btn btn-secondary mr-2">Выделить все</button>
+            <button @click="unCheckAll()" class="btn btn-secondary">Снять выделение</button>
+          </div>
+        </div>
+        <div class="row">
+          <div class="col-12 form-group small" v-for="u in allShops" :key="u.id">
             <input type="checkbox" class="form-check-input" :id="'user-'+u.id"
                    v-model="u.showReport">
             <label class="form-check-label" :for="'user-'+u.id" v-text="getShopLabel(u)"></label>
@@ -72,7 +78,7 @@
           </div>
           <div :id="'collapse-'+s" class="collapse" >
             <div class="card-body">
-              <table class="table-condensed table table-sm"  v-if="shopsX[s] !== undefined">
+              <table class="table-condensed table table-sm width-auto"  v-if="shopsX[s] !== undefined">
                 <thead>
                 <tr>
                   <th>Дата</th>
@@ -133,9 +139,19 @@ df = endOfLastMonth
 console.log(df)
 let dateTo = `${df.getFullYear()}-${(df.getMonth() + 1 + '').padStart(2, '0')}-${('' + df.getDate()).padStart(2, '0')}`
 console.log(dateTo)
-const allShops = JSON.parse(document.getElementById('all-shops').innerText)
+const allShops = []
+JSON.parse(document.getElementById('all-shops').innerText).forEach(function (s) {
+  if(!s.show_report){
+    return
+  }
+
+  allShops.push(s)
+})
 let allShopsX = {}
 allShops.forEach(function (s) {
+  if(!s.show_report){
+    return
+  }
   s.showReport = true
   allShopsX[s.id] = s
 })
@@ -204,7 +220,18 @@ export default {
         return '0.00'
       }
       return (Math.round(n * 100) / 100).toFixed(2)
+    },
+    checkAll(){
+      this.allShops.forEach(function (s) {
+        s.showReport = true
+      })
+    },
+    unCheckAll(){
+      this.allShops.forEach(function (s) {
+        s.showReport = false
+      })
     }
+
 
 
   },
@@ -213,5 +240,7 @@ export default {
 </script>
 
 <style scoped>
-
+.width-auto {
+  width: auto !important;
+}
 </style>

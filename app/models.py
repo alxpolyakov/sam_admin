@@ -109,12 +109,13 @@ class Shop(models.Model):
     sort_orders = models.PositiveSmallIntegerField(default=0)
     time_on = models.TimeField()
     time_off = models.TimeField()
-    firm = models.ForeignKey('Firm', null=True, on_delete=models.CASCADE)
+    firm = models.ForeignKey('Firm', null=True, on_delete=models.CASCADE, blank=True)
 
     workers = models.ManyToManyField('User', through='UserShopAssign')
 
     products = models.ManyToManyField('Product', through='ShopStock',
                                       related_name='stock_by_shop')
+    show_report = models.BooleanField(default=True)
 
     def __str__(self):
         return '%s - %s' %(self.id,  self.name,)

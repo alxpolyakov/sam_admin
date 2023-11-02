@@ -766,9 +766,8 @@ class UserListAPIView(APIView):
         if request.GET.get('task', None) == 'schedule-config':
             qs = User.objects.exclude(is_superuser=True).order_by('sort_schedule', 'username')
         if request.GET.get('cities', None) is not None and request.GET.get('cities', None) != '':
-
             cities = request.GET.get('cities', None).split(',')
-            qs = qs.filter(shopuserassign__shop__city_id__in=cities).distinct()
+            qs = qs.filter(shops__city_id__in=cities).distinct()
         ser = UserSerializer(qs, many=True)
         return Response(ser.data)
 
@@ -922,7 +921,7 @@ class ReportShopsView(APIView):
             'order__ts__date__gte': date_from,
             'order__ts__date__lte': date_to,
         }
-        qs = Shop.objects.filter(id__in=sid).annotate(
+        qs = Shop.objects.filter(id__in=sid, show_report=True).annotate(
 
         ).annotate(
             cache=Sum(F('order__total1')+F('order__total2'),

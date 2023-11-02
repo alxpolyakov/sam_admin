@@ -90,7 +90,8 @@ class ShopSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Shop
-        fields = ['id', 'name', 'phone', 'time_on', 'time_off', 'city_id', 'sort', 'city_name']
+        fields = ['id', 'name', 'phone', 'time_on', 'time_off', 'city_id', 'sort', 'city_name',
+                  'show_report']
 
 
 class WasteSerializer(serializers.ModelSerializer):
