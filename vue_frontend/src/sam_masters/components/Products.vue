@@ -14,7 +14,7 @@
     </div>
     <h3>Групповые операции</h3>
     <div class="row mb-3">
-      <div class="col-3 ">
+      <div class="col-2 ">
         <label class="col-form-label control-label">
           Установить цену
           </label>
@@ -26,7 +26,7 @@
           </div>
           </div>
       </div>
-      <div class="col-3 ">
+      <div class="col-2">
         <label class="col-form-label control-label">
           Установить скидку 1
           </label>
@@ -38,9 +38,9 @@
           </div>
           </div>
       </div>
-      <div class="col-3">
+      <div class="col-2">
         <label class="col-form-label control-label">
-          Установить скидку 2
+          Скидка 2
           </label>
         <div class=" input-group">
           <input v-model="multi_d2" type="number" class="form-control">
@@ -49,9 +49,9 @@
           </div>
         </div>
       </div>
-      <div class="col-3 text-right">
+      <div class="col-2 text-right">
         <label class="d-block">&nbsp;</label>
-        <button class="btn btn-info" data-toggle="modal" data-target="#add-product-modal">+&nbsp;Добавить</button>
+        <button class="btn btn-info" data-toggle="modal" data-target="#add-product-modal">+&nbsp;товар</button>
         <div class="modal fade" id="add-product-modal" tabindex="-1" role="dialog" aria-labelledby="add-product-modal-lbl" aria-hidden="true">
           <div class="modal-dialog" role="document">
             <div class="modal-content">
@@ -95,11 +95,17 @@
           </div>
         </div>
       </div>
+      <div class="col-2 text-right">
+        <label class="d-block">&nbsp;</label>
+        <button class="btn btn-info" data-toggle="modal" data-target="#add-group-modal">+&nbsp;группа</button>
+      </div>
+      <div class="col-2 text-right" >
+        <label class="d-block">&nbsp;</label>
+        <button class="btn btn-primary" @click="saveProducts()">Сохранить</button>
+      </div>
     </div>
-    <div class="row mb-4">
-      <button class="btn btn-primary" @click="saveProducts()">Сохранить</button>
-    </div>
-    <div class="row">
+
+    <div class="row mb-5">
       <div class="col-12" v-if="productType === 'S'">
         <hot-table :data="products" :settings="settings" ref="hotTableComponent"
                      :rowHeaders="true"
@@ -163,14 +169,6 @@ registerPlugin(UndoRedo);
 registerAllModules()
 
 
-// const priceTypes = [
-//   {value: 'S', label: 'Стандарт'},
-//   {value: 'D', label: 'Скидка'},
-//   {value: 'D2', label: 'Скидка2'},
-// ]
-// products.forEach(function (p) {
-//   productX[p.id] = p
-// })
 export default {
   name: 'Products',
   components: {HotColumn, HotTable},
