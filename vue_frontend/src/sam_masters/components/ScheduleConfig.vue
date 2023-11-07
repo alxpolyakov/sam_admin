@@ -89,6 +89,7 @@ export default {
       axios.post('/api/workers/sort/', data).then(function (resp) {
         console.log(resp.data)
         self.init()
+        alert('Данные сохранены')
       }).catch(function (err) {
         console.log(err)
       })

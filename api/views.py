@@ -298,8 +298,9 @@ class WorkScheduleView(APIView):
         admin_groups = Group.objects.filter(id__in=[1])
         cities_cnd = [Q(shops__city=c) for c in cities]
         users = list(User.objects.filter(reduce(or_, cities_cnd)).exclude(
-            is_superuser=True, is_active=False
-        ).filter(shops__city__in=cities, sort_schedule__isnull=False).distinct().order_by('username').values('id', 'username', 'phone'))
+            is_superuser=True).filter(
+            shops__city__in=cities, sort_schedule__isnull=False, is_active=True
+        ).distinct().order_by('username').values('id', 'username', 'phone'))
         user_shops = {}
         user_cities = {}
         for x in UserShops.objects.filter(shop_id__gt=0):
