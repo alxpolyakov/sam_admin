@@ -116,6 +116,7 @@ class Shop(models.Model):
     products = models.ManyToManyField('Product', through='ShopStock',
                                       related_name='stock_by_shop')
     show_report = models.BooleanField(default=True)
+    schedule = models.BooleanField(default=True)
 
     def __str__(self):
         return '%s - %s' %(self.id,  self.name,)
@@ -178,17 +179,17 @@ class Product(models.Model):
     stock_qty = models.IntegerField(null=True)
     stock_reserve = models.IntegerField(null=True)
     stock_only = models.BooleanField(default=False)
-    price1 = models.DecimalField(max_digits=10, decimal_places=2, default=0,
+    price1 = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True,
                                  verbose_name="Цена1")
-    price2 = models.DecimalField(max_digits=10, decimal_places=2, default=0,
+    price2 = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True,
                                  verbose_name="Цена2")
-    price1_d = models.DecimalField(max_digits=10, decimal_places=2, default=0,
+    price1_d = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True,
                                    verbose_name="Цена1 скидка")
-    price2_d = models.DecimalField(max_digits=10, decimal_places=2, default=0,
+    price2_d = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True,
                                    verbose_name="Цена2 скидка")
-    price1_d2 = models.DecimalField(max_digits=10, decimal_places=2, default=0,
+    price1_d2 = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True,
                                     verbose_name="Цена1 скидка2")
-    price2_d2 = models.DecimalField(max_digits=10, decimal_places=2, default=0,
+    price2_d2 = models.DecimalField(max_digits=10, decimal_places=2, default=0, blank=True,
                                     verbose_name="Цена2 скидка2")
     prices = models.JSONField(null=True, blank=True)
     type = models.CharField(max_length=1, db_index=True,

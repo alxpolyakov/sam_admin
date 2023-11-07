@@ -4,12 +4,12 @@ from rest_framework.generics import ListAPIView
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from app.serializers import ProductSerializer, ShopSerializer, OrgClientSerializer, OrderSerializer, \
-    ProductsRequestSerializer, ProductAcceptSerializer, WasteSerializer, \
+    KeyTypeSerializer, ProductAcceptSerializer, WasteSerializer, \
     ProductRequestDocumentSerializer, UserSerializer, ProductCreateSerializer, UserCreateSerializer, \
-    UserUpdateSerializer
+    UserUpdateSerializer, KeyTypeEditSerializer
 from app.models import Product, Order, ShopUserAssign, Shop, User, UserShops, City, OrgClient, \
     ProductRequest, ProductRequestItem, Waste, ShopStock, ProductAccept, ProductRequestDocument, \
-    UserShopAssign, AuthLog, CARD, BANK, CACHE
+    KeyType, AuthLog, CARD, BANK, CACHE
 from django.utils.timezone import now
 from django.db.models import Sum, Q, F, Max, Count
 from django.db.models.expressions import RawSQL
@@ -263,6 +263,7 @@ class ReportView(APIView):
             res[k] = float(res[k])
         return Response(res)
 
+
 class WorkScheduleView(APIView):
     _message = None
     def _date_range(self, request):
@@ -339,7 +340,7 @@ class WorkScheduleView(APIView):
             x['assign'] = assign
             users_x[x['id']] = x
 
-        shops_qs = Shop.objects.exclude(sort=68)
+        shops_qs = Shop.objects.exclude(sort=68).exclude(schedule=False)
         shops_ser = ShopSerializer(shops_qs, many=True)
 
         res = {'shop_x': {}, 'shops': shops_ser.data, 'schedule': [], 'dates': dates,
@@ -459,9 +460,10 @@ class ProductSearchView(ListAPIView):
 class ProductListEditView(ListAPIView):
     def get_queryset(self):
         cat_id = self.request.GET.get('cat_id', None)
+        qs = Product.objects.order_by('group__name', 'sku')
         if cat_id is None:
-            return Product.objects.all()
-        return Product.objects.filter(group_id=cat_id)
+            return qs
+        return qs.filter(group_id=cat_id)
     serializer_class = ProductSerializer
 
     def post(self, request, *args, **kwargs):
@@ -477,7 +479,27 @@ class ProductListEditView(ListAPIView):
         return Response({'ok': True})
 
     def put(self, request, *args, **kwargs):
-        ser = ProductCreateSerializer(data=request.data)
+        data = {
+            'sku': request.data.get('sku', None),
+            'group': request.data.get('group', None,),
+            'price1': 0,
+            'price1_d': 0,
+            'price1_d2': 0,
+            'price2': 0,
+            'price2_d': 0,
+            'price2_d2': 0,
+            'type':  request.data.get('type', None,),
+
+        }
+        if data['type'] == 'S':
+            data['price2'] = request.data.get('price', None,)
+            data['price2_d'] = request.data.get('price_d', None,)
+            data['price2_d2'] = request.data.get('price_d2', None, )
+        elif data['type'] == 'G':
+            data['price1'] = request.data.get('price', None, )
+            data['price1_d'] = request.data.get('price_d', None, )
+            data['price1_d2'] = request.data.get('price_d2', None, )
+        ser = ProductCreateSerializer(data=data)
         # print(468, ser.data)
         if ser.is_valid():
             item = ser.save()
@@ -969,3 +991,44 @@ class ReportShopView(APIView):
 
         return Response({'data': qs, 'total': total})
 
+
+class GroupView(APIView):
+    def get(self, request, *args, **kwargs):
+        qs = KeyType.objects.order_by('name')
+        ser = KeyTypeEditSerializer(qs, many=True)
+        return Response(ser.data)
+
+    def put(self, request, *args, **kwargs):
+        ser = KeyTypeEditSerializer(data=request.data)
+        if ser.is_valid():
+            item = ser.save()
+            ser = KeyTypeEditSerializer(instance=item)
+            return Response(ser.data)
+        return Response({'errors': ser.errors}, status=400)
+
+    def post(self, request, pk, *args, **kwargs):
+        item = KeyType.objects.get(id=pk)
+        update_products = False
+        if request.data.get('product_type', None) != item.product_type:
+            update_products = True
+        ser = KeyTypeEditSerializer(data=request.data, instance=item)
+        if ser.is_valid():
+            item = ser.save()
+            ser = KeyTypeEditSerializer(instance=item)
+            if update_products:
+                for p in Product.objects.filter(group=item):
+                    p1 = p.price1
+                    p1_d = p.price1_d
+                    p1_d2 = p.price1_d2
+                    p2 = p.price2
+                    p2_d = p.price2_d
+                    p2_d2 = p.price2_d2
+                    p.price1 = p2
+                    p.price2 = p1
+                    p.price1_d = p2_d
+                    p.price2_d = p1_d
+                    p.price1_d2 = p2_d2
+                    p.price2_d2 = p1_d2
+                    p.save()
+            return Response(ser.data)
+        return Response({'errors': ser.errors}, status=400)

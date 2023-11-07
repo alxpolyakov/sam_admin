@@ -2,7 +2,7 @@ from .views import CategoryProductsListAPIView, OrderView, ReportView, WorkSched
     OrgClientSearchView, ProductSearchView, ProductListEditView, ProductsRequestView, \
     ProductRequestsListAPIView, ProductAcceptAPIView, LoginControlView, ShopListAPIView, \
     UserListAPIView, UserSortView, ReportCardsView, ReportWorkersView, ReportShopsView, \
-    ReportShopView
+    ReportShopView, GroupView
 
 from django.urls import path
 
@@ -31,6 +31,10 @@ urlpatterns = [
     path('report-cards/', ReportCardsView.as_view(), name='report-card'),
     path('reports/workers/', ReportWorkersView.as_view(), name='report-workers'),
     path('reports/shops/', ReportShopsView.as_view(), name='report-shops'),
-    path('reports/shop/<pk>/', ReportShopView.as_view(), name='report-shop')
+    path('reports/shop/<pk>/', ReportShopView.as_view(), name='report-shop'),
+    path('group/', GroupView.as_view(), name='group-list'),
+    path('group/add/', GroupView.as_view(), name='group-add'),
+    path('group/<pk>/edit/', GroupView.as_view(), name='group-edit'),
+
 
 ]

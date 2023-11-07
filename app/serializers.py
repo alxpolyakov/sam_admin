@@ -26,6 +26,7 @@ class UserCreateSerializer(serializers.ModelSerializer):
             'id', 'username', 'phone',
         ]
 
+
 class ProductSerializer(serializers.ModelSerializer):
     shop_stock = serializers.SerializerMethodField('get_shop_stock')
     group_name = serializers.SerializerMethodField('get_group_name')
@@ -76,7 +77,13 @@ class KeyTypeSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = KeyType
-        fields = ['id', 'name', 'is_internal', 'is_active', 'product_type']
+        fields = ['id', 'name', 'is_internal', 'is_active', 'product_type', 'percent']
+
+
+class KeyTypeEditSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = KeyType
+        fields = ['id', 'name', 'is_active', 'product_type', 'percent']
 
 
 class ShopSerializer(serializers.ModelSerializer):
