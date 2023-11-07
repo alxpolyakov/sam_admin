@@ -347,7 +347,8 @@ class WorkScheduleView(APIView):
                'users': users, 'users_x': users_x
                }
         for x in shops:
-            res['shop_x'][x.id] = {'id': x.id, 'name': x.name, 'sort': x.sort}
+            if x.schedule:
+                res['shop_x'][x.id] = {'id': x.id, 'name': x.name, 'sort': x.sort}
         res['message'] = self._message
         return Response(res)
 
