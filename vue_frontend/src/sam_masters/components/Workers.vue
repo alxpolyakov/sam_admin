@@ -49,6 +49,16 @@
 
       </div>
     </div>
+    <div class="row mb-2">
+      <div class="col-3 form-group">
+        <label>Фильтр по состоянию</label>
+        <select v-model="filterState" class="form-control" @change="init()">
+          <option value="0">Активные и неактивные</option>
+          <option value="1">Активные</option>
+          <option value="2">Неактивные</option>
+        </select>
+      </div>
+    </div>
     <div class="row">
       <div class="col-12">
         <table class="table table-responsive table-striped w-100">
@@ -173,9 +183,9 @@ export default {
       newUser: {
         username: null,
         phone: null,
-
       },
-      minskOrRegion: 1
+      filterState: 0,
+      minskOrRegion: '1'
     }
   },
   components: {},
@@ -185,7 +195,14 @@ export default {
   methods: {
     init() {
       let self = this
-      axios.get('/api/workers/?task=edit&cities=' + self.activeCities.join(',')).then(function (resp) {
+      let url = '/api/workers/?task=edit&cities=' + self.activeCities.join(',')
+      let filter = parseInt(self.filterState)
+      if (filter === 1){
+        url += '&state=1'
+      } else if (filter === 2){
+        url += '&state=2'
+      }
+      axios.get(url).then(function (resp) {
         self.workers = resp.data
       }).catch(function (err) {
         console.log(err)
@@ -222,7 +239,6 @@ export default {
 
       let self = this;
       self.minskOrRegion = val;
-      console.log(self.minskOrRegion)
       self.activeCities = []
       for (let c = 0; c < self.cities.length; c++) {
         if (self.minskOrRegion > 0) {

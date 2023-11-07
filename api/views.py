@@ -792,6 +792,11 @@ class UserListAPIView(APIView):
         if request.GET.get('cities', None) is not None and request.GET.get('cities', None) != '':
             cities = request.GET.get('cities', None).split(',')
             qs = qs.filter(shops__city_id__in=cities).distinct()
+        filter_state = request.GET.get('state', None)
+        if filter_state == '1':
+            qs = qs.filter(is_active=True)
+        elif filter_state == '2':
+            qs = qs.filter(is_active=False)
         ser = UserSerializer(qs, many=True)
         return Response(ser.data)
 
