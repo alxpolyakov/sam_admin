@@ -78,7 +78,7 @@
               </button>
               <div class="modal fade" :id="'modal-' + u.id" tabindex="-1"
                    role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
-                <div class="modal-dialog" role="document">
+                <div class="modal-dialog modal-xl" role="document">
                   <div class="modal-content">
                     <div class="modal-header">
                       <h5 class="modal-title" id="exampleModalLabel">Мастерские для {{ u.username }}</h5>
@@ -87,11 +87,25 @@
                       </button>
                     </div>
                     <div class="modal-body">
-                      <div class="form-check form-check-inline" v-for="s in appShops" :key="s.id">
-                        <input class="form-check-input" :value="s.id"
-                               type="checkbox" :id="`cb-${s.id}-${u.id}`" v-model="u.shops">
-                        <label class="form-check-label" :for="`cb-${s.id}-${u.id}`"
-                               v-text="s.sort + '-' + s.name"></label>
+                      <div class="row">
+                        <div class="col-6">
+                          <div class="form-check" v-for="s in minskShops" :key="s.id">
+                            <input class="form-check-input" :value="s.id"
+                                   type="checkbox" :id="`cb-${s.id}-${u.id}`" v-model="u.shops">
+                            <label class="form-check-label" :for="`cb-${s.id}-${u.id}`"
+                                   v-text="s.sort + '-' + s.name"></label>
+                          </div>
+                        </div>
+                        <div class="col-6">
+                          <div class="form-check" v-for="s in regionShop" :key="s.id">
+                            <input class="form-check-input" :value="s.id"
+                                   type="checkbox" :id="`cb-${s.id}-${u.id}`" v-model="u.shops">
+                            <label class="form-check-label" :for="`cb-${s.id}-${u.id}`"
+                                   v-text="s.sort + '-' + s.name"></label>
+                          </div>
+
+
+                        </div>
                       </div>
                     </div>
                     <div class="modal-footer">
@@ -235,6 +249,24 @@ export default {
   computed: {
     assignedShops() {
       let res = {}
+      return res
+    },
+    minskShops(){
+      let res = []
+      this.appShops.forEach(function (s) {
+        if(s.city_id===1){
+          res.push(s)
+        }
+      })
+      return res
+    },
+    regionShop(){
+      let res = []
+      this.appShops.forEach(function (s) {
+        if(s.city_id!==1){
+          res.push(s)
+        }
+      })
       return res
     }
   }

@@ -113,6 +113,12 @@ export default {
       if(el.removed !== undefined) {
         this.active.splice(el.removed.oldIndex, 0)
       }
+      this.active.sort(function(a, b){
+        let x = a.username.toLowerCase();
+        let y = b.username.toLowerCase();
+        if (x < y) {return -1;}
+        if (x > y) {return 1;}
+        return 0;})
     },
     logInactive(el){
       console.log('logInactive', el)
@@ -124,6 +130,12 @@ export default {
           u.sort_schedule = null
         })
       }
+      this.inactiveinactive.sort(function(a, b){
+        let x = a.username.toLowerCase();
+        let y = b.username.toLowerCase();
+        if (x < y) {return -1;}
+        if (x > y) {return 1;}
+        return 0;})
     },
 
 
