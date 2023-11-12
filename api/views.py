@@ -1,5 +1,12 @@
 import json
+from openpyxl import Workbook
+from openpyxl.utils import get_column_letter, column_index_from_string
+from openpyxl.worksheet.worksheet import Worksheet
 
+from tempfile import NamedTemporaryFile
+from django.http.response import FileResponse
+import os
+from django.conf import settings
 from rest_framework.generics import ListAPIView
 from rest_framework.views import APIView
 from rest_framework.response import Response
@@ -838,12 +845,19 @@ class UserSortView(APIView):
 
 class ReportCardsView(APIView):
     def get(self, request, *args, **kwargs):
+
         date_from = request.GET.get('dateFrom', now().date().strftime('%Y-%m-%d'))
         date_from = datetime.strptime(date_from, '%Y-%m-%d')
-        day_from = date_from.day
+        city_id = request.GET.get('city', None)
         date_to = request.GET.get('dateTo', now().date().strftime('%Y-%m-%d'))
         date_to = datetime.strptime(date_to, '%Y-%m-%d')
-        day_to = date_to.day
+        if request.GET.get('report', None) == 'excel':
+            return self.download_report(date_from, date_to, city_id)
+        return Response(
+            self.get_data(date_from, date_to, city_id)
+        )
+
+    def get_data(self, date_from, date_to, city_id):
         days = []
         current = date_from
         while current <= date_to:
@@ -852,26 +866,30 @@ class ReportCardsView(APIView):
         qs = AuthLog.objects.filter(
             login_ts__date__gte=date_from, login_ts__date__lte=date_to
         ).select_related('shop', 'user', ).order_by('user', 'login_ts')
-        print(qs.count(), User.objects.order_by('username').count())
+        # print(qs.count(), User.objects.order_by('username').count())
         users_x = {u.id: u for u in User.objects.order_by('username')}
         shops_x = {s.id: s for s in Shop.objects.all()}
+        users_qs = User.objects.order_by('username').select_related('position', 'firm')
+        if city_id is not None:
+            users_qs = users_qs.filter(shops__city_id=city_id).distinct()
+            qs = qs.filter(user__shops__city_id=city_id).distinct()
         res = {u.id: {
             'id': u.id,
             'username': u.username,
             'firm_name': u.firm.name if u.firm is not None else None,
             'duty': u.position.name if u.position is not None else None,
             'data': {
-                    _: {
-                        'login_ts': None,
-                        'logout_ts': None,
-                        'duration': 0,
-                        'processed': False
-                    } for _ in days
-                },
+                _: {
+                    'login_ts': None,
+                    'logout_ts': None,
+                    'duration': 0,
+                    'processed': False
+                } for _ in days
+            },
             'total_days': 0,
             'total_hours': 0,
             'total_seconds': 0
-        } for u in User.objects.order_by('username').select_related('position', 'firm')}
+        } for u in users_qs}
         for x in qs:
             if x.login_ts is None:
                 continue
@@ -883,23 +901,89 @@ class ReportCardsView(APIView):
                 logout_ts = x.login_ts.replace(
                     hour=x.shop.time_off.hour, minute=x.shop.time_off.minute,
                     second=x.shop.time_off.second
-                                               )
+                )
             if res[x.user_id]['data'][dt]['processed']:
                 continue
             res[x.user_id]['data'][dt]['logout_ts'] = logout_ts
-            res[x.user_id]['data'][dt]['duration'] = (logout_ts-x.login_ts).seconds
+            res[x.user_id]['data'][dt]['duration'] = 11*3600
             res[x.user_id]['total_days'] += 1
-            res[x.user_id]['total_seconds'] += (logout_ts-x.login_ts).seconds
+            res[x.user_id]['total_seconds'] += 11*36000
             res[x.user_id]['data'][dt]['processed'] = True
         for k in res:
             res[k]['total_hours'] = res[k]['total_seconds'] // 3600
-        return Response(
-            {
+        return {
                 'users': list(res.values()),
                 'days': [_.split('-')[-1] for _ in days]
             }
-        )
 
+    def download_report(self, date_from, date_to, city_id):
+        data = self.get_data(date_from, date_to, city_id)
+        if city_id is None:
+            city_name = 'Все города'
+        else:
+            city = City.objects.get(id=city_id)
+            city_name = city.name
+
+        wb = Workbook()
+        ws = wb.active
+        ws.cell(column=column_index_from_string('V'), row=1).value = 'УТВЕРЖДАЮ'
+        ws.cell(column=column_index_from_string('V'), row=2).value = 'Директор ЧУП "САМ-МАСТЕРС"_____________А.А.Шаповал'
+        ws.cell(column=column_index_from_string('V'), row=3).value = 'г. %s' % (city_name,)
+        ws.cell(column=1, row=5).value = 'Табель работы с %s по %s' \
+                                         % (date_from.strftime('%Y.%m.%d'), date_to.strftime('%Y.%m.%d'))
+        ws.cell(column=1, row=6).value = '№'
+        ws.cell(column=2, row=6).value = 'ФИО'
+        ws.cell(column=3, row=6).value = 'Должность'
+        for i, d in enumerate(data['days']):
+            ws.cell(column=4+i, row=6).value = d
+        ws.column_dimensions['A'].width = 3
+        ws.column_dimensions['B'].width = 35
+        ws.column_dimensions['C'].width = 16.88671875
+        for i, d in enumerate(data['days']):
+            col = get_column_letter(i+4)
+            ws.column_dimensions[col].width = 3
+        n = 1
+        i += 1
+        col = get_column_letter(i+4)
+        ws.column_dimensions[col].width = 10
+        ws.cell(column=i+4, row=6).value = 'Итого часов'
+        ws.cell(column=i+5, row=6).value = 'Итого дней'
+
+        total_hours = 0
+        total_days = 0
+        for u in data['users']:
+            ws.cell(column=1, row=6+n).value = n
+            ws.cell(column=2, row=6+n).value = u['username']
+            ws.cell(column=3, row=6+n).value = u['duty']
+            for j, z in enumerate(u['data']):
+                hours = u['data'][z]['duration']/3600
+                ws.cell(column=4+j, row=6+n).value = u['data'][z]['duration']/3600
+            ws.cell(column=5+j, row=6+n).value = u['total_hours']
+            ws.cell(column=6+j, row=6+n).value = u['total_days']
+            total_hours += u['total_hours']
+            total_days += u['total_days']
+            n += 1
+        ws.cell(column=6+j-1, row=6+n).value = total_hours
+        ws.cell(column=6+j, row=6+n).value = total_days
+
+        for r in range(1, 4):
+            ws.merge_cells(
+                start_row=r, start_column=column_index_from_string('V'),
+                end_row=r, end_column=6+j
+                           )
+
+        ws.set_printer_settings(ws.PAPERSIZE_A4, ws.ORIENTATION_LANDSCAPE)
+
+        tmp_file = NamedTemporaryFile()
+        tmp_file.close()
+
+        wb.save(tmp_file.name)
+
+        report_name = 'Табель.%s.%s-%s.xlsx' % (city_name, date_from.strftime('%Y.%m.%d'), date_to.strftime('%Y.%m.%d'))
+        fp = open(tmp_file.name, 'rb')
+        resp = FileResponse(fp, as_attachment=True, filename=report_name)
+        os.remove(tmp_file.name)
+        return resp
 
 class ReportWorkersView(APIView):
     def get(self, request, *args, **kwargs):

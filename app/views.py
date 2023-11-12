@@ -289,3 +289,5 @@ class ReportShopsView(TemplateView):
 
 class ReportWorkersView(TemplateView):
     template_name = 'app/report_workers.html'
+
+
