@@ -907,7 +907,7 @@ class ReportCardsView(APIView):
             res[x.user_id]['data'][dt]['logout_ts'] = logout_ts
             res[x.user_id]['data'][dt]['duration'] = 11*3600
             res[x.user_id]['total_days'] += 1
-            res[x.user_id]['total_seconds'] += 11*36000
+            res[x.user_id]['total_seconds'] += 11*3600
             res[x.user_id]['data'][dt]['processed'] = True
         for k in res:
             res[k]['total_hours'] = res[k]['total_seconds'] // 3600
@@ -957,7 +957,10 @@ class ReportCardsView(APIView):
             ws.cell(column=3, row=6+n).value = u['duty']
             for j, z in enumerate(u['data']):
                 hours = u['data'][z]['duration']/3600
-                ws.cell(column=4+j, row=6+n).value = u['data'][z]['duration']/3600
+                if hours != 0:
+                    ws.cell(column=4+j, row=6+n).value = u['data'][z]['duration']/3600
+                else:
+                    ws.cell(column=4 + j, row=6 + n).value = 'В'
             ws.cell(column=5+j, row=6+n).value = u['total_hours']
             ws.cell(column=6+j, row=6+n).value = u['total_days']
             total_hours += u['total_hours']
@@ -984,6 +987,7 @@ class ReportCardsView(APIView):
         resp = FileResponse(fp, as_attachment=True, filename=report_name)
         os.remove(tmp_file.name)
         return resp
+
 
 class ReportWorkersView(APIView):
     def get(self, request, *args, **kwargs):
