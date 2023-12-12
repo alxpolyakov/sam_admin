@@ -48,9 +48,18 @@
           </div>
         </div>
       </div>
-      <div class="col-2 text-right">
+      <div class="col-2">
+        <label class="col-form-label control-label">Скидка 2</label>
+        <div class=" input-group">
+          <input v-model="stock" type="number" class="form-control">
+          <div class="input-group-append">
+            <button class="btn btn-secondary" @click="setStock()" type="button">Ok</button>
+          </div>
+        </div>
+      </div>
+      <div class="col-4 text-justify mt-1">
         <label class="d-block">&nbsp;</label>
-        <button class="btn btn-info" data-toggle="modal" data-target="#add-product-modal">+&nbsp;товар</button>
+        <button class="btn btn-info" data-toggle="modal" data-target="#add-product-modal">+&nbsp;товар</button> &nbsp;
         <div class="modal fade" id="add-product-modal" tabindex="-1" role="dialog"
              aria-labelledby="add-product-modal-lbl" aria-hidden="true">
           <div class="modal-dialog" role="document">
@@ -92,10 +101,7 @@
             </div>
           </div>
         </div>
-      </div>
-      <div class="col-2 text-right">
-        <label class="d-block">&nbsp;</label>
-        <button class="btn btn-info" data-toggle="modal" data-target="#add-group-modal">+&nbsp;группа</button>
+        <button class="btn btn-info" data-toggle="modal" data-target="#add-group-modal">+&nbsp;группа</button> &nbsp;
         <div class="modal fade" id="add-group-modal" tabindex="-1" role="dialog" aria-labelledby="add-group-modal-lbl"
              aria-hidden="true">
           <div class="modal-dialog" role="document">
@@ -131,9 +137,6 @@
             </div>
           </div>
         </div>
-      </div>
-      <div class="col-2 text-right">
-        <label class="d-block">&nbsp;</label>
         <button class="btn btn-primary" @click="saveProducts()">Сохранить</button>
       </div>
     </div>
@@ -243,6 +246,7 @@ export default {
         type: null
       },
       newPrice: 0,
+      stock: 0,
       staticRoot: '',
       categories: categories,
       products: [],
@@ -364,6 +368,15 @@ export default {
       })
       this.$refs.hotTableComponent.hotInstance.loadData(this.products)
     },
+    setStock(){
+      let self = this
+      this.products.forEach(function (p) {
+        console.log(self)
+        p.shop_stock = self.stock;
+      })
+      self.$refs.hotTableComponent.hotInstance.loadData(self.products)
+
+    },
     getProducts() {
       let url = `/api/products/`
       if (!this.catID) {
@@ -400,14 +413,6 @@ export default {
       })
       axios.put('/api/products/', self.newProduct).then(function () {
         alert('Продукт добавлен')
-        // self.newProduct = {
-        //   group: null,
-        // sku: null,
-        // price: 0,
-        // price_d: 0,
-        // price_d2: 0,
-        // type: null
-        // }
         self.newProduct.sku = null
         self.newProduct.price = null
         self.newProduct.price_d = null

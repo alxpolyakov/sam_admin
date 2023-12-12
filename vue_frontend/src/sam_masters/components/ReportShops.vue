@@ -14,7 +14,7 @@
           </div>
         </div>
         <div class="row">
-          <div class="col-12 form-group small" v-for="u in allShops" :key="u.id">
+          <div class="col-12 form-group small mb-0" v-for="u in allShops" :key="u.id">
             <input type="checkbox" class="form-check-input" :id="'user-'+u.id"
                    v-model="u.showReport">
             <label class="form-check-label" :for="'user-'+u.id" v-text="getShopLabel(u)"></label>
@@ -234,7 +234,7 @@ export default {
 
     },
     getShopLabel(shop) {
-      return `${String(shop.sort).padStart(2, '0')}-${shop.name}`
+      return `${String(shop.sort)}-${shop.name}`
     },
     formatNumber(n) {
       if (n === null) {

@@ -711,7 +711,7 @@ def get_delta(obj):
 class LoginControlView(APIView):
     def get(self, request, *args, **kwargs):
         dt = request.GET.get('date', now().strftime('%Y-%m-%d'))
-        shops = Shop.objects.filter(id__gt=0).order_by('sort')
+        shops = Shop.objects.filter(id__gt=0, schedule=True).order_by('sort')
         shops_x = {}
         for x in shops:
             shops_x[x.id] = x
