@@ -20,7 +20,7 @@
     </div>
     <div class="row mb-2">
       <div class="col-12 text-right">
-        <a class="btn btn-outline-secondary" target="_blank" :href="`/api/report-cards/?report=excel&city=${cityId}&dateFrom=${dateFrom}&dateTo=${dateTo}`">
+        <a class="btn btn-outline-secondary" target="_blank" :href=" cityId? `/api/report-cards/?report=excel&city=${cityId}&dateFrom=${dateFrom}&dateTo=${dateTo}` : `/api/report-cards/?report=excel&dateFrom=${dateFrom}&dateTo=${dateTo}`">
           <i class="fa fa-download"></i>
         </a>
       </div>

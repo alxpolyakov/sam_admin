@@ -1,8 +1,9 @@
 import json
 from openpyxl import Workbook
 from openpyxl.utils import get_column_letter, column_index_from_string
-from openpyxl.worksheet.worksheet import Worksheet
-
+from openpyxl.styles.borders import Border, Side
+from openpyxl.worksheet.page import PageMargins
+from openpyxl.styles import Font
 from tempfile import NamedTemporaryFile
 from django.http.response import FileResponse
 import os
@@ -288,8 +289,7 @@ class WorkScheduleView(APIView):
         all_cities = ','.join([str(_) for _ in all_cities])
         cities = request.GET.get('cities', '')
         cities = cities.split(',')
-        shops = Shop.objects.filter(city__in=cities).order_by('sort').exclude(
-            id__lte=0).exclude(sort=68)
+        shops = Shop.objects.filter(city__in=cities, schedule=True).order_by('sort').exclude(id__lte=0)
         # print(shops)
         dates = []
         while current <= date_to:
@@ -968,6 +968,7 @@ class ReportCardsView(APIView):
             n += 1
         ws.cell(column=6+j-1, row=6+n).value = total_hours
         ws.cell(column=6+j, row=6+n).value = total_days
+        ws.cell(column=2, row=6 + n).value = "Итого:"
 
         for r in range(1, 4):
             ws.merge_cells(
@@ -976,12 +977,32 @@ class ReportCardsView(APIView):
                            )
 
         ws.set_printer_settings(ws.PAPERSIZE_A4, ws.ORIENTATION_LANDSCAPE)
+        ws.page_setup.fitToWidth = True
+        ws.sheet_properties.pageSetUpPr.fitToPage = True
+        ws.page_setup.fitToHeight = False
+        page_margins = PageMargins(left=0.2, right=0.2, top=0.2, bottom=0.1,
+                                   header=0.2, footer=0.3)
+        ws.page_margins = page_margins
+
+        all_border = Border(left=Side(style='thin'), right=Side(style='thin'),
+                            top=Side(style='thin'), bottom=Side(style='thin'))
+        bottom_border = Border(left=Side(style='thin'), right=Side(style='thin'),
+                               top=Side(style='thin'))
+        font_style = Font(size="10")
+
+        for r in range(6, 6+n):
+            for c in range(1, 6+j+1):
+                ws.cell(row=r, column=c).border = all_border
+                ws.cell(row=r, column=c).font = font_style
+
+        for c in range(1, 6+j+1):
+            ws.cell(row=6+n, column=c).border = bottom_border
+            ws.cell(row=6 + n, column=c).font = font_style
 
         tmp_file = NamedTemporaryFile()
         tmp_file.close()
 
         wb.save(tmp_file.name)
-
         report_name = 'Табель.%s.%s-%s.xlsx' % (city_name, date_from.strftime('%Y.%m.%d'), date_to.strftime('%Y.%m.%d'))
         fp = open(tmp_file.name, 'rb')
         resp = FileResponse(fp, as_attachment=True, filename=report_name)
