@@ -35,7 +35,7 @@
       </div>
       <div class="col-6 text-right">
         <a class="btn btn-outline-secondary" target="_blank"
-           :href="`/api/report-shops/?report=excel&dateFrom=${dateFrom}&dateTo=${dateTo}&shops=${activeShopsID.join(',')}`">
+           :href="`/api/reports/shops/?report=excel&dateFrom=${dateFrom}&dateTo=${dateTo}&shops=${sid.join(',')}`">
           <i class="fa fa-download"></i>
         </a>
 
@@ -81,7 +81,9 @@
         >
           <div class="card-header" data-toggle="collapse"
                :data-target="'#collapse-'+ s"
-               :aria-expanded="allShopsX[s].showDetails" >
+               :aria-expanded="allShopsX[s].showDetails"
+               @click="checkShopReady(s)"
+          >
             <h6 class="title">
               {{getShopLabel(allShopsX[s])}}
               <span class="accicon">
@@ -92,7 +94,8 @@
           <div :id="'collapse-'+s" class="collapse" :class="allShopsX[s].showDetails?'show':''" >
             <div class="card-body">
               <p class="mb-0">Отчет о выполненной работе с {{formatDate(dateFrom)}} по {{formatDate(dateTo)}}. Мастерская: {{ allShopsX[s].name }}</p>
-              <table class="table-condensed table table-sm width-auto"  v-if="shopsX[s] !== undefined">
+
+              <table class="table-condensed table table-sm w-100"  v-if="shopsX[s] !== undefined">
                 <thead>
                 <tr>
                   <th>Дата</th>
@@ -155,16 +158,16 @@ axios.defaults.xsrfCookieName = 'csrftoken';
 // const allShops = JSON.parse(document.getElementById('all-shops').innerText)
 let df = new Date()
 df.setDate(1);
-let dateFrom = `${df.getFullYear()}-${(df.getMonth() + '').padStart(2, '0')}-${('' + df.getDate()).padStart(2, '0')}`
+
+let dateFrom = `${df.getFullYear()}-${(df.getMonth() + 1 + '').padStart(2, '0')}-${('' + df.getDate()).padStart(2, '0')}`
 df = new Date()
 df.setDate(1);
 df.setHours(-1)
 
 let today = new Date();
-let endOfLastMonth = new Date(today.getFullYear(), today.getMonth(), 0)
-df = endOfLastMonth
-console.log(df)
-let dateTo = `${df.getFullYear()}-${(df.getMonth() + 1 + '').padStart(2, '0')}-${('' + df.getDate()).padStart(2, '0')}`
+
+
+let dateTo = `${today.getFullYear()}-${(today.getMonth() + 1 + '').padStart(2, '0')}-${('' + today.getDate()).padStart(2, '0')}`
 console.log(dateTo)
 const allShops = []
 let allShopsX = {}
@@ -224,15 +227,27 @@ export default {
         console.log(err)
       })
       self.sid.forEach(function (s) {
-        let url = `/api/reports/shop/${s}/?dateFrom=${dateFrom}&dateTo=${dateTo}`
+        self.getShopReport(s)
+      })
+    },
+    getShopReport(shopId){
+      let self=this
+      let dateFrom = moment(self.dateFrom).format('YYYY-MM-DD')
+      let dateTo = moment(self.dateTo).format('YYYY-MM-DD')
+      let url = `/api/reports/shop/${shopId}/?dateFrom=${dateFrom}&dateTo=${dateTo}`
         axios.get(url).then(function (resp) {
-          self.shopsX[s] = resp.data
-          JSON.parse(JSON.stringify(self.shopsX))
+          self.shopsX[shopId] = resp.data
+          // self.shopsX = JSON.parse(JSON.stringify(self.shopsX))
         }).catch(function (err) {
           console.log(err)
         })
-      })
+    },
+    checkShopReady(s){
 
+      console.log(this.shopsX[s])
+      if(this.shopsX[s] === undefined) {
+        this.getShopReport(s)
+      }
     },
     getShopLabel(shop) {
       return `${String(shop.sort)}-${shop.name}`
@@ -280,5 +295,11 @@ export default {
 <style scoped>
 .width-auto {
   width: auto !important;
+}
+#accordionExample .card-header {
+  padding: 0.4rem 0.2rem;
+}
+#accordionExample .card-header h6 {
+  margin-bottom: 0;
 }
 </style>

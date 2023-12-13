@@ -69,6 +69,7 @@
             <th>Телефон</th>
             <th>Доступные мастерские</th>
             <th>Активен</th>
+            <th>Табель</th>
             <th></th>
           </tr>
           </thead>
@@ -128,6 +129,11 @@
             <td class="">
               <div class="form-check">
                 <input class="form-check-input" v-model="u.is_active" type="checkbox">
+              </div>
+            </td>
+            <td class="">
+              <div class="form-check">
+                <input class="form-check-input" v-model="u.show_report" type="checkbox">
               </div>
             </td>
             <td>

@@ -869,7 +869,7 @@ class ReportCardsView(APIView):
             days.append(current.strftime('%Y-%m-%d'))
             current += timedelta(days=1)
         qs = AuthLog.objects.filter(
-            login_ts__date__gte=date_from, login_ts__date__lte=date_to
+            login_ts__date__gte=date_from, login_ts__date__lte=date_to, user__show_report=True,
         ).select_related('shop', 'user', ).order_by('user', 'login_ts')
         # print(qs.count(), User.objects.order_by('username').count())
         users_x = {u.id: u for u in User.objects.order_by('username')}
@@ -932,7 +932,8 @@ class ReportCardsView(APIView):
         wb = Workbook()
         ws = wb.active
         ws.cell(column=column_index_from_string('V'), row=1).value = 'УТВЕРЖДАЮ'
-        ws.cell(column=column_index_from_string('V'), row=2).value = 'Директор ЧУП "САМ-МАСТЕРС"_____________А.А.Шаповал'
+        ws.cell(column=column_index_from_string('V'), row=2).value = \
+            'Директор ЧУП "САМ-МАСТЕРС"_____________А.А.Шаповал'
         ws.cell(column=column_index_from_string('V'), row=3).value = 'г. %s' % (city_name,)
         ws.cell(column=1, row=5).value = 'Табель работы с %s по %s' \
                                          % (date_from.strftime('%Y.%m.%d'), date_to.strftime('%Y.%m.%d'))
@@ -943,7 +944,7 @@ class ReportCardsView(APIView):
             ws.cell(column=4+i, row=6).value = d
         ws.column_dimensions['A'].width = 3
         ws.column_dimensions['B'].width = 35
-        ws.column_dimensions['C'].width = 16.88671875
+        ws.column_dimensions['C'].width = 16.9
         for i, d in enumerate(data['days']):
             col = get_column_letter(i+4)
             ws.column_dimensions[col].width = 3
@@ -1016,21 +1017,27 @@ class ReportCardsView(APIView):
 
 
 class ReportWorkersView(APIView):
-    def get(self, request, *args, **kwargs):
+    date_from = None
+    date_to = None
+
+    def get_data(self, request):
         date_from = request.GET.get('dateFrom', now().date().strftime('%Y-%m-%d'))
         date_from = datetime.strptime(date_from, '%Y-%m-%d')
         date_to = request.GET.get('dateTo', now().date().strftime('%Y-%m-%d'))
         date_to = datetime.strptime(date_to, '%Y-%m-%d')
+        self.date_from = date_from
         date_kwargs = {
             'order__ts__date__gte': date_from,
             'order__ts__date__lte': date_to,
         }
+        self.date_to = date_to
+
         wid = request.GET.get('workers', '').split(',')
         # print(workers.query)
         workers = User.objects.filter(
             id__in=wid
         ).annotate(
-            sub_total=F('order__total1')+F('order__total2')
+            sub_total=F('order__total1') + F('order__total2')
         ).annotate(
             cache=Sum('sub_total', filter=Q(order__payment_type=CACHE, **date_kwargs)),
             bank=Sum('sub_total', filter=Q(order__payment_type=BANK, **date_kwargs)),
@@ -1040,7 +1047,13 @@ class ReportWorkersView(APIView):
             days=Count('order__ts__date', filter=Q(**date_kwargs), distinct=True)
         ).distinct().order_by('username')
         res = workers.values('id', 'username', 'total', 'cache', 'card', 'bank', 'days', 'salary')
-        print(res.query)
+        return res
+
+    def get(self, request, *args, **kwargs):
+        if request.GET.get('report', None) == 'excel':
+            return self.create_report(request)
+        res= self.get_data(request)
+        # print(res.query)
         keys = ['total', 'cache', 'card', 'bank', 'salary']
 
         for x in res:
@@ -1051,6 +1064,47 @@ class ReportWorkersView(APIView):
             if x['days'] is None:
                 x['days'] = 0
         return Response(res)
+
+    def create_report(self, request):
+        data = self.get_data(request)
+        col_headers = ['ФИО', 'Наличные', 'Безнал', 'Карточка', 'Итого', 'Зарплата', 'Проработал дней']
+        col_widths = [40, 12, 12, 12, 12, 12, 12, 12]
+        wb = Workbook()
+        ws = wb.active
+        keys = ['total', 'cache', 'card', 'bank', 'salary', 'days']
+        bold = Font(name='Calibri', bold=True)
+        for i, x in enumerate(col_headers):
+            ws.cell(1, i+1).value = x
+            ws.cell(1, i+1).font = bold
+            ws.column_dimensions[get_column_letter(i + 1)].width = col_widths[i]
+        n = 2
+        totals = {_: 0 for _ in keys}
+        for x in data:
+            ws.cell(n, 1).value = x['username']
+            for i, k in enumerate(keys):
+                val = x[k] if x[k] is not None else 0
+                totals[k] += val
+                ws.cell(n, i+2).value = val
+                if i < len(keys)-1:
+                    ws.cell(n, i+2).number_format = '0.00'
+            n += 1
+        ws.cell(n, 1).font = bold
+        ws.cell(n, 1).value = 'Итого:'
+        for i, k in enumerate(keys):
+            ws.cell(n, i + 2).value = totals[k]
+            if i < len(keys) - 1:
+                ws.cell(n, i + 2).number_format = '0.00'
+        tmp_file = NamedTemporaryFile()
+        tmp_file.close()
+
+        wb.save(tmp_file.name)
+        report_name = 'Отчет по мастерам за %s-%s.xlsx' % (
+            self.date_from.strftime('%Y.%m.%d'), self.date_to.strftime('%Y.%m.%d')
+        )
+        fp = open(tmp_file.name, 'rb')
+        resp = FileResponse(fp, as_attachment=True, filename=report_name)
+        os.remove(tmp_file.name)
+        return resp
 
 
 class ReportShopsView(APIView):
@@ -1083,20 +1137,64 @@ class ReportShopsView(APIView):
         return Response(ser.data)
 
     def excel_report(self, request, *args, **kwargs):
+        shops = request.GET.get('shops').split(',')
+        date_from = request.GET.get('dateFrom', now().date().strftime('%Y-%m-%d'))
+        date_from = datetime.strptime(date_from, '%Y-%m-%d')
+        date_to = request.GET.get('dateTo', now().date().strftime('%Y-%m-%d'))
+        date_to = datetime.strptime(date_to, '%Y-%m-%d')
 
         wb = Workbook()
         ws = wb.active
+        qs = Order.objects.filter(ts__date__gte=date_from,
+                                  ts__date__lte=date_to, shop_id__in=shops
+                                  ).annotate(
+            date=F('ts__date'), shop_sort=F('shop__sort'),
+            shop_name=F('shop__name')
+        ).values('shop_id', 'shop_sort', 'shop_name').distinct().annotate(
+            goods=Sum('total1'),
+            services=Sum('total2'),
+            total=Sum(F('total1') + F('total2')),
+            cache=Sum(F('total1') + F('total2'), filter=Q(payment_type=CACHE)),
+            bank=Sum(F('total1') + F('total2'), filter=Q(payment_type=BANK)),
+            card=Sum(F('total1') + F('total2'), filter=Q(payment_type=CARD)),
+        ).values('goods', 'services', 'total', 'cache', 'shop_id', 'shop_sort', 'shop_name',
+                 'bank', 'card').order_by('shop_sort')
+        col_headers = ["Мастерская", "Итого", "Наличные", "Безнал", "Карточка", "Услуги", "Продажа"]
+        bold = Font(name='Calibri', bold=True)
+        for i, x in enumerate(col_headers):
+            ws.cell(1, i+1).value = x
+            ws['%s1' % (get_column_letter(i+1))].font = bold
+        keys = ['total', 'cache', 'bank', 'card', 'services', 'goods']
+        result = {_:0 for _ in keys}
+        n = 2
+        for x in qs:
+            print(x)
+            ws.cell(n, 1).value = '%s-%s' % (x['shop_sort'], x['shop_name'],)
+            for i, k in enumerate(keys):
+                val = x[k] if x[k] is not None else 0
+                result[k] += val
+                ws.cell(n, i+2).value = val
+                ws.cell(n, i+2).number_format = '0.00'
+            n += 1
+        for i, k in enumerate(keys):
+            ws.cell(n, i+2).value = result[k]
+            ws.cell(n, i+2).number_format = '0.00'
+        ws.cell(n, 1).value = "Итого:"
+        ws.cell(n, 1).font = bold
+        col_widths = [62, 11, 11, 11, 11, 11, 11, 11]
+        for i, x in enumerate(col_widths):
+            ws.column_dimensions[get_column_letter(i+1)].width = x
 
         tmp_file = NamedTemporaryFile()
         tmp_file.close()
 
         wb.save(tmp_file.name)
-        report_name = 'Табель.%s.%s-%s.xlsx' % (city_name, date_from.strftime('%Y.%m.%d'), date_to.strftime('%Y.%m.%d'))
+        report_name = 'отчет-по-мастерским-за.%s-%s.xlsx' % (date_from.strftime('%Y.%m.%d'), date_to.strftime('%Y.%m.%d'))
+        print(len(report_name))
         fp = open(tmp_file.name, 'rb')
         resp = FileResponse(fp, as_attachment=True, filename=report_name)
         os.remove(tmp_file.name)
         return resp
-
 
 
 class ReportShopView(APIView):

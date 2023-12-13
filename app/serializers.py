@@ -219,7 +219,7 @@ class UserSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = User
-        fields = ['id', 'username', 'gids', 'shops', 'is_active', 'groups', 'sort', 'sort_schedule',
+        fields = ['id', 'username', 'gids', 'shops', 'is_active', 'groups', 'sort', 'sort_schedule', 'show_report',
                   'phone', 'cities', 'is_visible']
 
 
@@ -232,7 +232,7 @@ class UserUpdateSerializer(serializers.ModelSerializer):
         return res
     class Meta:
         model = User
-        fields = ['id', 'username', 'phone', 'is_active', 'shops']
+        fields = ['id', 'username', 'phone', 'is_active', 'shops', 'show_report']
 
 
 class ProductRequestDocumentSerializer(serializers.ModelSerializer):
