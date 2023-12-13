@@ -1072,11 +1072,15 @@ class ReportWorkersView(APIView):
         wb = Workbook()
         ws = wb.active
         keys = ['total', 'cache', 'card', 'bank', 'salary', 'days']
+        alignment = ws.cell(1, 1).alignment.copy()
+        alignment.wrapText = True
+        ws.row_dimensions[1].height = 32
         bold = Font(name='Calibri', bold=True)
         for i, x in enumerate(col_headers):
             ws.cell(1, i+1).value = x
             ws.cell(1, i+1).font = bold
             ws.column_dimensions[get_column_letter(i + 1)].width = col_widths[i]
+            ws.cell(1, i+1).alignment = alignment
         n = 2
         totals = {_: 0 for _ in keys}
         for x in data:
@@ -1094,6 +1098,16 @@ class ReportWorkersView(APIView):
             ws.cell(n, i + 2).value = totals[k]
             if i < len(keys) - 1:
                 ws.cell(n, i + 2).number_format = '0.00'
+
+        ws.set_printer_settings(ws.PAPERSIZE_A4, ws.ORIENTATION_PORTRAIT)
+        ws.page_setup.fitToWidth = True
+        ws.sheet_properties.pageSetUpPr.fitToPage = True
+        ws.page_setup.fitToHeight = False
+        ws.print_options.gridLines = True
+        page_margins = PageMargins(left=0.2, right=0.2, top=0.2, bottom=0.1,
+                                   header=0.2, footer=0.3)
+        ws.page_margins = page_margins
+
         tmp_file = NamedTemporaryFile()
         tmp_file.close()
 
@@ -1185,6 +1199,14 @@ class ReportShopsView(APIView):
         for i, x in enumerate(col_widths):
             ws.column_dimensions[get_column_letter(i+1)].width = x
 
+        ws.set_printer_settings(ws.PAPERSIZE_A4, ws.ORIENTATION_PORTRAIT)
+        ws.page_setup.fitToWidth = True
+        ws.sheet_properties.pageSetUpPr.fitToPage = True
+        ws.page_setup.fitToHeight = False
+        page_margins = PageMargins(left=0.2, right=0.2, top=0.2, bottom=0.1,
+                                   header=0.2, footer=0.3)
+        ws.page_margins = page_margins
+        ws.print_options.gridLines = True
         tmp_file = NamedTemporaryFile()
         tmp_file.close()
 
