@@ -91,3 +91,6 @@ td.btn-group-xs {
 .nav-item {
   margin-right: 0.5rem;
 }
+.form-control {
+  border-color: #aaa;
+}

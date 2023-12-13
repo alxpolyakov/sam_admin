@@ -498,6 +498,7 @@ class ProductListEditView(ListAPIView):
             'price2_d': 0,
             'price2_d2': 0,
             'type':  request.data.get('type', None,),
+            'is_active': True
 
         }
         if data['type'] == 'S':
@@ -512,6 +513,10 @@ class ProductListEditView(ListAPIView):
         # print(468, ser.data)
         if ser.is_valid():
             item = ser.save()
+            stock = int(request.data.get('in_stock', '0'))
+            if stock:
+                shop_id = self.request.session.get('shop_id', None)
+                ShopStock.objects.create(shop_id=shop_id, product_id=item.id, in_stock=stock)
             return Response({'id': item.id, 'ok': True})
         return Response({'ok': False, 'errors': ser.errors}, status=400)
 
@@ -1050,6 +1055,8 @@ class ReportWorkersView(APIView):
 
 class ReportShopsView(APIView):
     def get(self, request, *args, **kwargs):
+        if request.GET.get('report', None) == 'excel':
+            return self.excel_report(request, *args, **kwargs)
         sid = request.GET.get('shops', '').split(',')
         date_from = request.GET.get('dateFrom', now().date().strftime('%Y-%m-%d'))
         date_from = datetime.strptime(date_from, '%Y-%m-%d')
@@ -1075,6 +1082,22 @@ class ReportShopsView(APIView):
         ser = ShopReportSerializer(qs, many=True)
         return Response(ser.data)
 
+    def excel_report(self, request, *args, **kwargs):
+
+        wb = Workbook()
+        ws = wb.active
+
+        tmp_file = NamedTemporaryFile()
+        tmp_file.close()
+
+        wb.save(tmp_file.name)
+        report_name = 'Табель.%s.%s-%s.xlsx' % (city_name, date_from.strftime('%Y.%m.%d'), date_to.strftime('%Y.%m.%d'))
+        fp = open(tmp_file.name, 'rb')
+        resp = FileResponse(fp, as_attachment=True, filename=report_name)
+        os.remove(tmp_file.name)
+        return resp
+
+
 
 class ReportShopView(APIView):
     def get(self, request, pk, *args, **kwargs):
@@ -1087,7 +1110,7 @@ class ReportShopView(APIView):
                                   ts__date__lte=date_to, shop_id=pk
                                   ).annotate(
             date=F('ts__date'), master=F('user__username'), uid=F('user__id')
-        ).annotate(
+        ).values('date', 'master', 'uid').distinct().annotate(
             goods=Sum('total1'),
             services=Sum('total2'),
             total=Sum(F('total1')+F('total2')),

@@ -15,14 +15,14 @@
         </div>
         <div class="row">
           <div class="col-12 form-group small mb-0" v-for="u in allShops" :key="u.id">
-            <input type="checkbox" class="form-check-input" :id="'user-'+u.id"
+            <input type="checkbox" class="form-check-input" :id="'shop-'+u.id"
                    v-model="u.showReport">
-            <label class="form-check-label" :for="'user-'+u.id" v-text="getShopLabel(u)"></label>
+            <label class="form-check-label" :for="'shop-'+u.id" v-text="getShopLabel(u)"></label>
           </div>
         </div>
       </div>
     </div>
-    <div class="row">
+    <div class="row mb-2">
       <div class="input-group col-6">
         <div class="input-group-prepend">
           <span class="input-group-text" id="">Диапазон дат</span>
@@ -32,6 +32,13 @@
         <div class="input-group-append">
           <button class="btn btn-outline-secondary" type="button" @click="getReport()">Показать</button>
         </div>
+      </div>
+      <div class="col-6 text-right">
+        <a class="btn btn-outline-secondary" target="_blank"
+           :href="`/api/report-shops/?report=excel&dateFrom=${dateFrom}&dateTo=${dateTo}&shops=${activeShopsID.join(',')}`">
+          <i class="fa fa-download"></i>
+        </a>
+
       </div>
     </div>
     <div class="row">
@@ -76,7 +83,7 @@
                :data-target="'#collapse-'+ s"
                :aria-expanded="allShopsX[s].showDetails" >
             <h6 class="title">
-              {{ allShopsX[s].name }}
+              {{getShopLabel(allShopsX[s])}}
               <span class="accicon">
                   <i class="fas fa-angle-down rotate-icon"></i>
               </span>
@@ -84,7 +91,7 @@
           </div>
           <div :id="'collapse-'+s" class="collapse" :class="allShopsX[s].showDetails?'show':''" >
             <div class="card-body">
-
+              <p class="mb-0">Отчет о выполненной работе с {{formatDate(dateFrom)}} по {{formatDate(dateTo)}}. Мастерская: {{ allShopsX[s].name }}</p>
               <table class="table-condensed table table-sm width-auto"  v-if="shopsX[s] !== undefined">
                 <thead>
                 <tr>
@@ -160,21 +167,15 @@ console.log(df)
 let dateTo = `${df.getFullYear()}-${(df.getMonth() + 1 + '').padStart(2, '0')}-${('' + df.getDate()).padStart(2, '0')}`
 console.log(dateTo)
 const allShops = []
-JSON.parse(document.getElementById('all-shops').innerText).forEach(function (s) {
-  if(!s.show_report){
-    return
-  }
-
-  allShops.push(s)
-})
 let allShopsX = {}
-allShops.forEach(function (s) {
-  if(!s.show_report){
-    return
-  }
+JSON.parse(document.getElementById('all-shops').innerText).forEach(function (s) {
   s.showReport = true
   s.showDetails = false;
+  if(!s.show_report){
+    return
+  }
   allShopsX[s.id] = s
+  allShops.push(s)
 })
 
 export default {
@@ -261,12 +262,18 @@ export default {
         self.allShopsX[k].showDetails = val
       })
     },
-
-
-
-
   },
-  computed: {}
+  computed: {
+    activeShopsID(){
+      let ret = [];
+      this.allShops.forEach(function (s) {
+        if(s.showReport) {
+          ret.push(s.id)
+        }
+      })
+      return ret;
+    }
+  }
 }
 </script>
 

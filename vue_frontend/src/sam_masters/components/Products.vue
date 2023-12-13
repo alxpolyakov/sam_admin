@@ -1,4 +1,4 @@
-<template>
+newProduct<template>
   <div class="container">
     <div class="row">
       <div class="col-12 input-group">
@@ -92,6 +92,10 @@
                 <div class="form-group">
                   <label>Скидка 2</label>
                   <input type="text" class="form-control" v-model="newProduct.price_d2">
+                </div>
+                <div class="form-group">
+                  <label>Количество</label>
+                  <input type="text" class="form-control" v-model="newProduct.in_stock">
                 </div>
               </div>
               <div class="modal-footer">
@@ -243,7 +247,9 @@ export default {
         price: 0,
         price_d: 0,
         price_d2: 0,
-        type: null
+        type: null,
+        is_active: true,
+        in_stock: 0
       },
       newPrice: 0,
       stock: 0,
