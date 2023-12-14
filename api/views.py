@@ -986,7 +986,7 @@ class ReportCardsView(APIView):
         ws.page_setup.fitToWidth = True
         ws.sheet_properties.pageSetUpPr.fitToPage = True
         ws.page_setup.fitToHeight = False
-        page_margins = PageMargins(left=0.2, right=0.2, top=0.2, bottom=0.1,
+        page_margins = PageMargins(left=0.2, right=0.2, top=0.6, bottom=0.6,
                                    header=0.2, footer=0.3)
         ws.page_margins = page_margins
 
@@ -1104,7 +1104,7 @@ class ReportWorkersView(APIView):
         ws.sheet_properties.pageSetUpPr.fitToPage = True
         ws.page_setup.fitToHeight = False
         ws.print_options.gridLines = True
-        page_margins = PageMargins(left=0.2, right=0.2, top=0.2, bottom=0.1,
+        page_margins = PageMargins(left=0.2, right=0.2, top=0.6, bottom=0.6,
                                    header=0.2, footer=0.3)
         ws.page_margins = page_margins
 
@@ -1203,7 +1203,7 @@ class ReportShopsView(APIView):
         ws.page_setup.fitToWidth = True
         ws.sheet_properties.pageSetUpPr.fitToPage = True
         ws.page_setup.fitToHeight = False
-        page_margins = PageMargins(left=0.2, right=0.2, top=0.2, bottom=0.1,
+        page_margins = PageMargins(left=0.2, right=0.2, top=0.6, bottom=0.6,
                                    header=0.2, footer=0.3)
         ws.page_margins = page_margins
         ws.print_options.gridLines = True
