@@ -1211,7 +1211,7 @@ class ReportShopsView(APIView):
         tmp_file.close()
 
         wb.save(tmp_file.name)
-        report_name = 'отчет-по-мастерским-за.%s-%s.xlsx' % (date_from.strftime('%Y.%m.%d'), date_to.strftime('%Y.%m.%d'))
+        report_name = 'Отчет по мастерским за %s-%s.xlsx' % (date_from.strftime('%Y.%m.%d'), date_to.strftime('%Y.%m.%d'))
         print(len(report_name))
         fp = open(tmp_file.name, 'rb')
         resp = FileResponse(fp, as_attachment=True, filename=report_name)
