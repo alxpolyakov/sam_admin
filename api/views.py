@@ -17,7 +17,7 @@ from app.serializers import ProductSerializer, ShopSerializer, OrgClientSerializ
     UserUpdateSerializer, KeyTypeEditSerializer
 from app.models import Product, Order, ShopUserAssign, Shop, User, UserShops, City, OrgClient, \
     ProductRequest, ProductRequestItem, Waste, ShopStock, ProductAccept, ProductRequestDocument, \
-    KeyType, AuthLog, CARD, BANK, CACHE
+    KeyType, AuthLog, CARD, BANK, CACHE, ProductAccept
 from django.utils.timezone import now
 from django.db.models import Sum, Q, F, Max, Count
 from django.db.models.expressions import RawSQL
@@ -1065,6 +1065,7 @@ class ReportWorkersView(APIView):
                 x['days'] = 0
         return Response(res)
 
+    # noinspection DuplicatedCode
     def create_report(self, request):
         data = self.get_data(request)
         col_headers = ['ФИО', 'Наличные', 'Безнал', 'Карточка', 'Итого', 'Зарплата', 'Проработал дней']
@@ -1098,6 +1099,28 @@ class ReportWorkersView(APIView):
             ws.cell(n, i + 2).value = totals[k]
             if i < len(keys) - 1:
                 ws.cell(n, i + 2).number_format = '0.00'
+
+        top_border = Border(top=Side(style='thin'), bottom=Side(style='thin'))
+        lc_top_border = Border(top=Side(style='thin'), left=Side(style='thin'), bottom=Side(style='thin'))
+        lc_bottom_border = Border(bottom=Side(style='thin'), left=Side(style='thin'))
+        rc_top_border = Border(top=Side(style='thin'), right=Side(style='thin'), bottom=Side(style='thin'))
+        rc_bottom_border = Border(bottom=Side(style='thin'), right=Side(style='thin'))
+        bottom_border = Border(bottom=Side(style='thin'))
+        left_border = Border(left=Side(style='thin'))
+        right_border = Border(right=Side(style='thin'))
+        for i in range(len(col_headers)):
+            if i == 0:
+                ws.cell(1, i+1).border = lc_top_border
+                ws.cell(n, i+1).border = lc_bottom_border
+            elif i == len(col_headers) - 1:
+                ws.cell(1, i+1).border = rc_top_border
+                ws.cell(n, i+1) .border = rc_bottom_border
+            else:
+                ws.cell(1, i+1).border = top_border
+                ws.cell(n, i+1).border = bottom_border
+        for i in range(2, n):
+            ws.cell(i, 1).border = left_border
+            ws.cell(i, len(col_headers)).border = right_border
 
         ws.set_printer_settings(ws.PAPERSIZE_A4, ws.ORIENTATION_PORTRAIT)
         ws.page_setup.fitToWidth = True
@@ -1203,6 +1226,29 @@ class ReportShopsView(APIView):
         ws.page_setup.fitToWidth = True
         ws.sheet_properties.pageSetUpPr.fitToPage = True
         ws.page_setup.fitToHeight = False
+
+        top_border = Border(top=Side(style='thin'), bottom=Side(style='thin'))
+        lc_top_border = Border(top=Side(style='thin'), left=Side(style='thin'), bottom=Side(style='thin'))
+        lc_bottom_border = Border(bottom=Side(style='thin'), left=Side(style='thin'))
+        rc_top_border = Border(top=Side(style='thin'), right=Side(style='thin'), bottom=Side(style='thin'))
+        rc_bottom_border = Border(bottom=Side(style='thin'), right=Side(style='thin'))
+        bottom_border = Border(bottom=Side(style='thin'))
+        left_border = Border(left=Side(style='thin'))
+        right_border = Border(right=Side(style='thin'))
+        for i in range(len(col_headers)):
+            if i == 0:
+                ws.cell(1, i+1).border = lc_top_border
+                ws.cell(n, i+1).border = lc_bottom_border
+            elif i == len(col_headers) - 1:
+                ws.cell(1, i+1).border = rc_top_border
+                ws.cell(n, i+1) .border = rc_bottom_border
+            else:
+                ws.cell(1, i+1).border = top_border
+                ws.cell(n, i+1).border = bottom_border
+        for i in range(2, n):
+            ws.cell(i, 1).border = left_border
+            ws.cell(i, len(col_headers)).border = right_border
+
         page_margins = PageMargins(left=0.2, right=0.2, top=0.6, bottom=0.6,
                                    header=0.2, footer=0.3)
         ws.page_margins = page_margins
@@ -1212,7 +1258,7 @@ class ReportShopsView(APIView):
 
         wb.save(tmp_file.name)
         report_name = 'Отчет по мастерским за %s-%s.xlsx' % (date_from.strftime('%Y.%m.%d'), date_to.strftime('%Y.%m.%d'))
-        print(len(report_name))
+        # print(len(report_name))
         fp = open(tmp_file.name, 'rb')
         resp = FileResponse(fp, as_attachment=True, filename=report_name)
         os.remove(tmp_file.name)
@@ -1291,3 +1337,73 @@ class GroupView(APIView):
                     p.save()
             return Response(ser.data)
         return Response({'errors': ser.errors}, status=400)
+
+
+class ProductsBalanceReport(APIView):
+    def get(self, request, *args, **kwargs):
+        shops = request.GET.get('shops').split(',')
+        date_from = request.GET.get('dateFrom', now().date().strftime('%Y-%m-%d'))
+        date_from = datetime.strptime(date_from, '%Y-%m-%d')
+        date_to = request.GET.get('dateTo', now().date().strftime('%Y-%m-%d'))
+        date_to = datetime.strptime(date_to, '%Y-%m-%d')
+        text = []
+        for s in Shop.objects.filter(id__in=shops):
+            text.append(s.name)
+        text[-1] += 'c %s по %s' % (date_from.strftime('%Y.%m.%d'), date_to.strftime('%Y.%m.%d'),)
+        num_lines = len(text)
+        text = ',\n'.join(text)
+        wb = Workbook()
+        ws = wb.active
+        qs2 = ProductAccept.objects.filter(
+            ts__date__gte=date_from, ts__date__lte=date_to, shop_id__in=shops
+        ).values('product__group__name').annotate(total=Sum('qty'), name=F('product__group__name')).filter(total__gt=0)
+        print(qs2)
+        qs1 = Order.objects.filter(ts__date__gte=date_from, ts__date__lte=date_to, shop_id__in=shops)\
+            .values('product__group__name').annotate(
+            total=Sum('quantity')+Sum('waste__waste_qty')+Sum('waste__back_qty'),
+            name=F('product__group__name')
+        ).values('name', 'total').filter(total__gt=0)
+
+        all_border = Border(left=Side(style='thin'), right=Side(style='thin'),
+                            top=Side(style='thin'), bottom=Side(style='thin'))
+        ws.cell(1, 1).value = 'Расход по мастерским: %s' % (text,)
+        ws.row_dimensions[1].height = 11.5 * num_lines
+        ws.column_dimensions['A'].width = 50
+        ws.column_dimensions['B'].width = 10
+        n = 2
+        for x in qs1:
+            ws.cell(n, 1).value = x['name']
+            ws.cell(n, 2).value = x['total']
+            ws.cell(n, 1).border = all_border
+            ws.cell(n, 2).border = all_border
+            n += 1
+
+        n += 2
+        ws.cell(n, 1).value = 'Приход по мастерским: %s' % (text,)
+        ws.row_dimensions[n].height = 11.5*num_lines
+
+        for x in qs2:
+            n += 1
+            ws.cell(n, 1).value = x['name']
+            ws.cell(n, 2).value = x['total']
+            ws.cell(n, 1).border = all_border
+            ws.cell(n, 2).border = all_border
+
+
+        page_margins = PageMargins(left=0.2, right=0.2, top=0.6, bottom=0.6,
+                                   header=0.2, footer=0.3)
+        ws.page_margins = page_margins
+        ws.print_options.gridLines = True
+        tmp_file = NamedTemporaryFile()
+        tmp_file.close()
+
+        wb.save(tmp_file.name)
+        report_name = 'Приход-расход по мастерским за %s-%s.xlsx' % (
+            date_from.strftime('%Y.%m.%d'), date_to.strftime('%Y.%m.%d')
+        )
+        # print(len(report_name))
+        fp = open(tmp_file.name, 'rb')
+        resp = FileResponse(fp, as_attachment=True, filename=report_name)
+        os.remove(tmp_file.name)
+        return resp
+

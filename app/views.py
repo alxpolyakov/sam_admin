@@ -291,3 +291,6 @@ class ReportWorkersView(TemplateView):
     template_name = 'app/report_workers.html'
 
 
+class ProductsBalanceReport(TemplateView):
+    template_name = 'app/products_balance_report.html'
+
