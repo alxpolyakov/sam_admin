@@ -1145,9 +1145,7 @@ class ReportWorkersView(APIView):
 
 
 class ReportShopsView(APIView):
-    def get(self, request, *args, **kwargs):
-        if request.GET.get('report', None) == 'excel':
-            return self.excel_report(request, *args, **kwargs)
+    def get_data(self, request):
         sid = request.GET.get('shops', '').split(',')
         date_from = request.GET.get('dateFrom', now().date().strftime('%Y-%m-%d'))
         date_from = datetime.strptime(date_from, '%Y-%m-%d')
@@ -1171,54 +1169,53 @@ class ReportShopsView(APIView):
             services=Sum('order__total2', filter=Q(**date_kwargs)),
         ).order_by('sort').distinct()
         ser = ShopReportSerializer(qs, many=True)
-        return Response(ser.data)
+        keys = ['total', 'cache', 'bank', 'card', 'goods', 'services']
+        res = json.loads(json.dumps(ser.data))
+        for x in res:
+            for k in keys:
+                if x[k] is None:
+                    x[k] = 0
+        return res
+
+    def get(self, request, *args, **kwargs):
+        if request.GET.get('report', None) == 'excel':
+            return self.excel_report(request, *args, **kwargs)
+        res = self.get_data(request)
+        return Response(res)
 
     def excel_report(self, request, *args, **kwargs):
-        shops = request.GET.get('shops').split(',')
         date_from = request.GET.get('dateFrom', now().date().strftime('%Y-%m-%d'))
         date_from = datetime.strptime(date_from, '%Y-%m-%d')
         date_to = request.GET.get('dateTo', now().date().strftime('%Y-%m-%d'))
         date_to = datetime.strptime(date_to, '%Y-%m-%d')
-
         wb = Workbook()
         ws = wb.active
-        qs = Order.objects.filter(ts__date__gte=date_from,
-                                  ts__date__lte=date_to, shop_id__in=shops
-                                  ).annotate(
-            date=F('ts__date'), shop_sort=F('shop__sort'),
-            shop_name=F('shop__name')
-        ).values('shop_id', 'shop_sort', 'shop_name').distinct().annotate(
-            goods=Sum('total1'),
-            services=Sum('total2'),
-            total=Sum(F('total1') + F('total2')),
-            cache=Sum(F('total1') + F('total2'), filter=Q(payment_type=CACHE)),
-            bank=Sum(F('total1') + F('total2'), filter=Q(payment_type=BANK)),
-            card=Sum(F('total1') + F('total2'), filter=Q(payment_type=CARD)),
-        ).values('goods', 'services', 'total', 'cache', 'shop_id', 'shop_sort', 'shop_name',
-                 'bank', 'card').order_by('shop_sort')
-        col_headers = ["Мастерская", "Итого", "Наличные", "Безнал", "Карточка", "Услуги", "Продажа"]
+        col_headers = ["№", "Мастерская", "Итого", "Наличные", "Безнал", "Карточка", "Услуги", "Продажа"]
+
         bold = Font(name='Calibri', bold=True)
         for i, x in enumerate(col_headers):
             ws.cell(1, i+1).value = x
             ws['%s1' % (get_column_letter(i+1))].font = bold
         keys = ['total', 'cache', 'bank', 'card', 'services', 'goods']
-        result = {_:0 for _ in keys}
+        result = {_: 0 for _ in keys}
         n = 2
+        qs = self.get_data(request)
         for x in qs:
-            print(x)
-            ws.cell(n, 1).value = '%s-%s' % (x['shop_sort'], x['shop_name'],)
+            # print(x)
+            ws.cell(n, 1).value = n - 1
+            ws.cell(n, 2).value = '%s-%s' % (x['sort'], x['name'],)
             for i, k in enumerate(keys):
-                val = x[k] if x[k] is not None else 0
+                val = float(x[k]) if x[k] is not None else 0
                 result[k] += val
-                ws.cell(n, i+2).value = val
-                ws.cell(n, i+2).number_format = '0.00'
+                ws.cell(n, i+3).value = val
+                ws.cell(n, i+3).number_format = '0.00'
             n += 1
         for i, k in enumerate(keys):
-            ws.cell(n, i+2).value = result[k]
-            ws.cell(n, i+2).number_format = '0.00'
-        ws.cell(n, 1).value = "Итого:"
-        ws.cell(n, 1).font = bold
-        col_widths = [62, 11, 11, 11, 11, 11, 11, 11]
+            ws.cell(n, i+3).value = result[k]
+            ws.cell(n, i+3).number_format = '0.00'
+        ws.cell(n, 2).value = "Итого:"
+        ws.cell(n, 2).font = bold
+        col_widths = [5, 62, 11, 11, 11, 11, 11, 11, 11]
         for i, x in enumerate(col_widths):
             ws.column_dimensions[get_column_letter(i+1)].width = x
 
@@ -1226,7 +1223,6 @@ class ReportShopsView(APIView):
         ws.page_setup.fitToWidth = True
         ws.sheet_properties.pageSetUpPr.fitToPage = True
         ws.page_setup.fitToHeight = False
-
         top_border = Border(top=Side(style='thin'), bottom=Side(style='thin'))
         lc_top_border = Border(top=Side(style='thin'), left=Side(style='thin'), bottom=Side(style='thin'))
         lc_bottom_border = Border(bottom=Side(style='thin'), left=Side(style='thin'))
@@ -1320,6 +1316,7 @@ class GroupView(APIView):
         if ser.is_valid():
             item = ser.save()
             ser = KeyTypeEditSerializer(instance=item)
+            # TODO: переделать на один апдейт
             if update_products:
                 for p in Product.objects.filter(group=item):
                     p.type = request.data.get('product_type', None)

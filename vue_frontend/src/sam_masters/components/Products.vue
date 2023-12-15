@@ -62,7 +62,7 @@ saveGroupnewProduct
                 </div>
               </div>
               <div class="col-2">
-                <label class="col-form-label control-label">Скидка 2</label>
+                <label class="col-form-label control-label">Остаток</label>
                 <div class=" input-group">
                   <input v-model="stock" type="number" class="form-control">
                   <div class="input-group-append">

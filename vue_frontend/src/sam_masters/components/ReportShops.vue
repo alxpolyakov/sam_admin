@@ -57,7 +57,7 @@
         </thead>
         <tbody>
         <tr v-for="(s, i) in shops" :key="s.id">
-          <th v-text="i"></th>
+          <th v-text="i+1"></th>
           <td v-text="getShopLabel(s)"></td>
           <td v-text="formatNumber(s.total)"></td>
           <td v-text="formatNumber(s.cache)"></td>
@@ -67,6 +67,17 @@
           <td v-text="formatNumber(s.goods)"></td>
         </tr>
         </tbody>
+        <tfoot>
+        <tr>
+          <th colspan="2">Итого</th>
+          <th v-text="formatNumber(totals.total)"></th>
+          <th v-text="formatNumber(totals.cache)"></th>
+          <th v-text="formatNumber(totals.bank)"></th>
+          <th v-text="formatNumber(totals.card)"></th>
+          <th v-text="formatNumber(totals.services)"></th>
+          <th v-text="formatNumber(totals.goods)"></th>
+        </tr>
+        </tfoot>
       </table>
     </div>
     <div class="rot mt-2 mb-2">
@@ -85,17 +96,18 @@
                @click="checkShopReady(s)"
           >
             <h6 class="title">
-              {{getShopLabel(allShopsX[s])}}
+              {{ getShopLabel(allShopsX[s]) }}
               <span class="accicon">
                   <i class="fas fa-angle-down rotate-icon"></i>
               </span>
             </h6>
           </div>
-          <div :id="'collapse-'+s" class="collapse" :class="allShopsX[s].showDetails?'show':''" >
+          <div :id="'collapse-'+s" class="collapse" :class="allShopsX[s].showDetails?'show':''">
             <div class="card-body">
-              <p class="mb-0">Отчет о выполненной работе с {{formatDate(dateFrom)}} по {{formatDate(dateTo)}}. Мастерская: {{ allShopsX[s].name }}</p>
+              <p class="mb-0">Отчет о выполненной работе с {{ formatDate(dateFrom) }} по {{ formatDate(dateTo) }}.
+                Мастерская: {{ allShopsX[s].name }}</p>
 
-              <table class="table-condensed table table-sm w-100"  v-if="shopsX[s] !== undefined">
+              <table class="table-condensed table table-sm w-100" v-if="shopsX[s] !== undefined">
                 <thead>
                 <tr>
                   <th>Дата</th>
@@ -110,30 +122,30 @@
                 </tr>
                 </thead>
                 <tbody>
-                  <tr v-for="(r, j) in shopsX[s].data" :key="j">
-                    <td v-text="formatDate(r.date)"></td>
-                    <td v-text="formatNumber(r.total)"></td>
-                    <td v-text="formatNumber(r.cache)"></td>
-                    <td v-text="formatNumber(r.bank)"></td>
-                    <td v-text="formatNumber(r.card)"></td>
-                    <td v-text="formatNumber(r.services)"></td>
-                    <td v-text="formatNumber(r.goods)"></td>
-                    <td v-text="r.master"></td>
-                    <td v-text="formatNumber(r.salary)"></td>
-                  </tr>
+                <tr v-for="(r, j) in shopsX[s].data" :key="j">
+                  <td v-text="formatDate(r.date)"></td>
+                  <td v-text="formatNumber(r.total)"></td>
+                  <td v-text="formatNumber(r.cache)"></td>
+                  <td v-text="formatNumber(r.bank)"></td>
+                  <td v-text="formatNumber(r.card)"></td>
+                  <td v-text="formatNumber(r.services)"></td>
+                  <td v-text="formatNumber(r.goods)"></td>
+                  <td v-text="r.master"></td>
+                  <td v-text="formatNumber(r.salary)"></td>
+                </tr>
                 </tbody>
                 <tfoot>
-                  <tr>
-                    <th>Итого:</th>
-                    <td>{{formatNumber(shopsX[s].total.total)}}</td>
-                    <td>{{formatNumber(shopsX[s].total.cache)}}</td>
-                    <td>{{formatNumber(shopsX[s].total.bank)}}</td>
-                    <td>{{formatNumber(shopsX[s].total.card)}}</td>
-                    <td>{{formatNumber(shopsX[s].total.services)}}</td>
-                    <td>{{formatNumber(shopsX[s].total.goods)}}</td>
-                    <td></td>
-                    <td>{{formatNumber(shopsX[s].total.salary)}}</td>
-                  </tr>
+                <tr>
+                  <th>Итого:</th>
+                  <td>{{ formatNumber(shopsX[s].total.total) }}</td>
+                  <td>{{ formatNumber(shopsX[s].total.cache) }}</td>
+                  <td>{{ formatNumber(shopsX[s].total.bank) }}</td>
+                  <td>{{ formatNumber(shopsX[s].total.card) }}</td>
+                  <td>{{ formatNumber(shopsX[s].total.services) }}</td>
+                  <td>{{ formatNumber(shopsX[s].total.goods) }}</td>
+                  <td></td>
+                  <td>{{ formatNumber(shopsX[s].total.salary) }}</td>
+                </tr>
                 </tfoot>
               </table>
               <div v-else class="text-center">Пожалуйста подождите</div>
@@ -174,7 +186,7 @@ let allShopsX = {}
 JSON.parse(document.getElementById('all-shops').innerText).forEach(function (s) {
   s.showReport = true
   s.showDetails = false;
-  if(!s.show_report){
+  if (!s.show_report) {
     return
   }
   allShopsX[s.id] = s
@@ -196,6 +208,14 @@ export default {
       shops: [],
       sid: [],
       shopsX: {},
+      totals: {
+        total: 0,
+        cache: 0,
+        bank: 0,
+        card: 0,
+        goods: 0,
+        services: 0
+      }
     }
   },
   components: {},
@@ -223,6 +243,15 @@ export default {
       sid = sid.join(',')
       axios.get(`/api/reports/shops/?dateFrom=${dateFrom}&dateTo=${dateTo}&shops=${sid}`).then(function (resp) {
         self.shops = resp.data
+        let keys = ['total', 'cache', 'bank', 'card', 'goods', 'services']
+        keys.forEach(function (k) {
+          self.totals[k] = 0
+        })
+        resp.data.forEach(function (el) {
+          keys.forEach(function (k) {
+            self.totals[k] += parseFloat(el[k])
+          })
+        })
       }).catch(function (err) {
         console.log(err)
       })
@@ -230,22 +259,21 @@ export default {
         self.getShopReport(s)
       })
     },
-    getShopReport(shopId){
-      let self=this
+    getShopReport(shopId) {
+      let self = this
       let dateFrom = moment(self.dateFrom).format('YYYY-MM-DD')
       let dateTo = moment(self.dateTo).format('YYYY-MM-DD')
       let url = `/api/reports/shop/${shopId}/?dateFrom=${dateFrom}&dateTo=${dateTo}`
-        axios.get(url).then(function (resp) {
-          self.shopsX[shopId] = resp.data
-          // self.shopsX = JSON.parse(JSON.stringify(self.shopsX))
-        }).catch(function (err) {
-          console.log(err)
-        })
+      axios.get(url).then(function (resp) {
+        self.shopsX[shopId] = resp.data
+        // self.shopsX = JSON.parse(JSON.stringify(self.shopsX))
+      }).catch(function (err) {
+        console.log(err)
+      })
     },
-    checkShopReady(s){
-
+    checkShopReady(s) {
       console.log(this.shopsX[s])
-      if(this.shopsX[s] === undefined) {
+      if (!this.shopsX[s]) {
         this.getShopReport(s)
       }
     },
@@ -258,12 +286,12 @@ export default {
       }
       return (Math.round(n * 100) / 100).toFixed(2)
     },
-    checkAll(){
+    checkAll() {
       this.allShops.forEach(function (s) {
         s.showReport = true
       })
     },
-    unCheckAll(){
+    unCheckAll() {
       this.allShops.forEach(function (s) {
         s.showReport = false
       })
@@ -271,7 +299,7 @@ export default {
     formatDate(value) {
       return moment(value).format('DD.MM.YYYY')
     },
-    expandAll(val){
+    expandAll(val) {
       let self = this
       Object.keys(self.allShopsX).forEach(function (k) {
         self.allShopsX[k].showDetails = val
@@ -279,10 +307,10 @@ export default {
     },
   },
   computed: {
-    activeShopsID(){
+    activeShopsID() {
       let ret = [];
       this.allShops.forEach(function (s) {
-        if(s.showReport) {
+        if (s.showReport) {
           ret.push(s.id)
         }
       })
@@ -296,9 +324,11 @@ export default {
 .width-auto {
   width: auto !important;
 }
+
 #accordionExample .card-header {
   padding: 0.4rem 0.2rem;
 }
+
 #accordionExample .card-header h6 {
   margin-bottom: 0;
 }
