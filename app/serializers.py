@@ -1,7 +1,7 @@
 from rest_framework import serializers
 from .models import KeyType, Product, Shop, ShopStock, OrgClient, \
     ProductRequest, ProductRequestItem, Order, User, ProductAccept, Waste, \
-    ProductRequestDocument, Position
+    ProductRequestDocument, Position, City
 from django.db.models import Count, Q, F, Sum
 from decimal import Decimal
 from django.utils.timezone import now
@@ -226,7 +226,7 @@ class UserSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
         fields = ['id', 'username', 'gids', 'shops', 'is_active', 'groups', 'sort', 'sort_schedule', 'show_report',
-                  'phone', 'cities', 'is_visible']
+                  'phone', 'cities', 'is_visible', 'position', 'city']
 
 
 class UserUpdateSerializer(serializers.ModelSerializer):
@@ -238,7 +238,7 @@ class UserUpdateSerializer(serializers.ModelSerializer):
         return res
     class Meta:
         model = User
-        fields = ['id', 'username', 'phone', 'is_active', 'shops', 'show_report']
+        fields = ['id', 'username', 'phone', 'is_active', 'shops', 'show_report', 'city', 'position']
 
 
 class ProductRequestDocumentSerializer(serializers.ModelSerializer):
@@ -300,3 +300,9 @@ class PositionSerializer(serializers.ModelSerializer):
     class Meta:
         model = Position
         fields = ['id', 'name']
+
+
+class CitySerializer(serializers.ModelSerializer):
+    class Meta:
+        model = City
+        fields = ['name', 'ordering', 'id']

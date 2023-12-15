@@ -29,7 +29,7 @@ def common_datas(request):
     # )
     # all_products_ser = ProductSerializer(all_products_qs, many=True, context={'request': request})
     shop_form = ShopSelectForm(initial={'shop': current_shop})
-    cities = list(City.objects.values('id', 'name'))
+    cities = list(City.objects.values('id', 'name', 'ordering'))
     user_ser = UserSerializer(instance=request.user)
     try:
         user_data = json.loads(json.dumps(user_ser.data))

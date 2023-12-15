@@ -10,6 +10,7 @@ saveGroupnewProduct
           <li class="nav-item">
             <a class="nav-link" data-toggle="tab" href="#groups">Группы</a>
           </li>
+
         </ul>
         <div class="tab-content mt-5">
           <div id="products" class="tab-pane active">
@@ -145,7 +146,7 @@ saveGroupnewProduct
                           <label>Тип продукции</label>
                           <select class="form-control" v-model="newGroup.product_type">
                             <option></option>
-                            <option value="G">Реализация</option>
+                            <option value="G">Продажа</option>
                             <option value="S">Услуга</option>
                           </select>
                         </div>
@@ -204,7 +205,7 @@ saveGroupnewProduct
                 <label>Тип продукции</label>
                 <select class="form-control" v-model="category.product_type">
                   <option></option>
-                  <option value="G">Реализация</option>
+                  <option value="G">Продажа</option>
                   <option value="S">Услуга</option>
                 </select>
               </div>
@@ -238,7 +239,7 @@ saveGroupnewProduct
                   <td class="form-group">
                     <select v-model="c.product_type" class="form-control form-control-xs">
                       <option value="S">Услуга</option>
-                      <option value="G">Реализация</option>
+                      <option value="G">Продажа</option>
                     </select>
                   </td>
                   <td class="form-group input-3-digits">

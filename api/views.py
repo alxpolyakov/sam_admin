@@ -14,10 +14,10 @@ from rest_framework.response import Response
 from app.serializers import ProductSerializer, ShopSerializer, OrgClientSerializer, OrderSerializer, \
     KeyTypeSerializer, ProductAcceptSerializer, WasteSerializer, \
     ProductRequestDocumentSerializer, UserSerializer, ProductCreateSerializer, UserCreateSerializer, \
-    UserUpdateSerializer, KeyTypeEditSerializer
+    UserUpdateSerializer, KeyTypeEditSerializer, CitySerializer, PositionSerializer
 from app.models import Product, Order, ShopUserAssign, Shop, User, UserShops, City, OrgClient, \
     ProductRequest, ProductRequestItem, Waste, ShopStock, ProductAccept, ProductRequestDocument, \
-    KeyType, AuthLog, CARD, BANK, CACHE, ProductAccept
+    KeyType, AuthLog, CARD, BANK, CACHE, Position
 from django.utils.timezone import now
 from django.db.models import Sum, Q, F, Max, Count
 from django.db.models.expressions import RawSQL
@@ -1431,4 +1431,39 @@ class ProductView(APIView):
         if qs.exists():
             return Response({'error': 'Для данного продукта(услуги) оформлены продажи'}, status=400)
         p.delete()
+        return Response({'success': True})
+
+
+class CityView(ListAPIView):
+    serializer_class = CitySerializer
+
+    def get_queryset(self):
+        return City.objects.order_by('ordering')
+
+
+class PositionView(ListAPIView):
+    serializer_class = PositionSerializer
+
+    def get_queryset(self):
+        return Position.objects.order_by('name')
+
+    def put(self, request, *args, **kwargs):
+        ser = PositionSerializer(data=request.data)
+        print(request.data)
+        if ser.is_valid():
+            ser.save()
+            return Response({'success': True})
+        return Response(ser.errors, status=400)
+
+    def post(self, request, pk,  *args, **kwargs):
+        item = Position.objects.get(id=pk)
+        ser = PositionSerializer(date=request.data, instance=item)
+        if ser.is_valid():
+            ser.save()
+            return Response({'success': True})
+        return Response(ser.errors, status=400)
+
+    def delete(self, request, pk, *args, **kwargs):
+        item = Position.objects.get(id=pk)
+        item.delete()
         return Response({'success': True})

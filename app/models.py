@@ -46,6 +46,7 @@ class User(AbstractUser):
     is_visible = models.BooleanField(default=True)
     phone = models.CharField(max_length=255)
     shops = models.ManyToManyField('Shop', null=True, through='UserShops')
+    city = models.ForeignKey('City', null=True, on_delete=models.SET_NULL)
     username = models.CharField(
         "Username",
         max_length=150,
