@@ -114,8 +114,6 @@
                             <label class="form-check-label" :for="`cb-${s.id}-${u.id}`"
                                    v-text="s.sort + '-' + s.name"></label>
                           </div>
-
-
                         </div>
                       </div>
                     </div>

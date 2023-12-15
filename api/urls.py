@@ -2,7 +2,7 @@ from .views import CategoryProductsListAPIView, OrderView, ReportView, WorkSched
     OrgClientSearchView, ProductSearchView, ProductListEditView, ProductsRequestView, \
     ProductRequestsListAPIView, ProductAcceptAPIView, LoginControlView, ShopListAPIView, \
     UserListAPIView, UserSortView, ReportCardsView, ReportWorkersView, ReportShopsView, \
-    ReportShopView, GroupView, ProductsBalanceReport
+    ReportShopView, GroupView, ProductsBalanceReport, ProductView
 
 from django.urls import path
 
@@ -15,6 +15,7 @@ urlpatterns = [
     path('work-schedule/', WorkScheduleView.as_view(), name='api-work-schedule'),
     path('shop-stock/<pk>/', ShopStockAPIview.as_view(), name='shop-stock'),
     path('org-client-search/', OrgClientSearchView.as_view(), name='client-search'),
+    path('product/<pk>/', ProductView.as_view(), name='product'),
     path('product-search/', ProductSearchView.as_view(), name='product-search'),
     path('products-request/', ProductsRequestView.as_view(), name='product-request'),
     path('product-requests-list/', ProductRequestsListAPIView.as_view(), name='product-requests-list'),

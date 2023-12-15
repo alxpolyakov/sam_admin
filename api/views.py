@@ -57,10 +57,8 @@ class OrderView(APIView):
         shop_id = self.request.session.get('shop_id', None)
         if data.get('paymentType', None) is None:
             return Response({'errors': ['payment_type']}, status=400)
-        items_ok = False
         total_1 = 0
         total_2 = 0
-        items = {}
 
         if int(data.get('quantity')) <= 0:
             return Response({'errors': ['quantity']}, status=400)
@@ -82,6 +80,7 @@ class OrderView(APIView):
         elif price_type == 'D2':
             price1 = product.price1_d2
             price2 = product.price2_d2
+        print(price1, price2)
         total_1 += int(data['quantity']) * price1
         total_2 += int(data['quantity']) * price2
         worker_total = (total_1 + total_2) * product.worker_percent / 100
@@ -513,6 +512,7 @@ class ProductListEditView(ListAPIView):
         # print(468, ser.data)
         if ser.is_valid():
             item = ser.save()
+
             stock = int(request.data.get('in_stock', '0'))
             if stock:
                 shop_id = self.request.session.get('shop_id', None)
@@ -1322,6 +1322,7 @@ class GroupView(APIView):
             ser = KeyTypeEditSerializer(instance=item)
             if update_products:
                 for p in Product.objects.filter(group=item):
+                    p.type = request.data.get('product_type', None)
                     p1 = p.price1
                     p1_d = p.price1_d
                     p1_d2 = p.price1_d2
@@ -1337,6 +1338,14 @@ class GroupView(APIView):
                     p.save()
             return Response(ser.data)
         return Response({'errors': ser.errors}, status=400)
+
+    def delete(self, request, pk, *args, **kwargs):
+        grp = KeyType.objects.get(id=pk)
+        qs = Product.objects.filter(group=grp)
+        if qs.exists():
+            return Response({'error': 'Невозможно удалить группу. Группа содержит %s товаров(услуг)' % (qs.count(),)},
+                            status=400)
+        return Response({'success': True})
 
 
 class ProductsBalanceReport(APIView):
@@ -1389,7 +1398,6 @@ class ProductsBalanceReport(APIView):
             ws.cell(n, 1).border = all_border
             ws.cell(n, 2).border = all_border
 
-
         page_margins = PageMargins(left=0.2, right=0.2, top=0.6, bottom=0.6,
                                    header=0.2, footer=0.3)
         ws.page_margins = page_margins
@@ -1407,3 +1415,19 @@ class ProductsBalanceReport(APIView):
         os.remove(tmp_file.name)
         return resp
 
+
+class ProductView(APIView):
+    def post(self, request, pk, *args, **kwargs):
+        ser = ProductSerializer(request.data)
+        if ser.is_valid():
+            ser.save()
+            return Response({'id': pk})
+        return Response(ser.errors, status=400)
+
+    def delete(self, request, pk, *args, **kwargs):
+        p = Product.objects.get(id=pk)
+        qs = Order.objects.filter(product=p)
+        if qs.exists():
+            return Response({'error': 'Для данного продукта(услуги) оформлены продажи'}, status=400)
+        p.delete()
+        return Response({'success': True})

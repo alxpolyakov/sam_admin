@@ -1,7 +1,7 @@
 from rest_framework import serializers
 from .models import KeyType, Product, Shop, ShopStock, OrgClient, \
     ProductRequest, ProductRequestItem, Order, User, ProductAccept, Waste, \
-    ProductRequestDocument
+    ProductRequestDocument, Position
 from django.db.models import Count, Q, F, Sum
 from decimal import Decimal
 from django.utils.timezone import now
@@ -9,10 +9,16 @@ from datetime import timedelta
 
 
 class ProductCreateSerializer(serializers.ModelSerializer):
+    def create(self, validated_data):
+        validated_data['worker_percent'] = validated_data['group'].percent
+        print(validated_data)
+        res = super(ProductCreateSerializer, self).create(validated_data)
+        return res
+
     class Meta:
         model = Product
         fields = ['id', 'sku', 'group', 'type',
-                  'price1',
+                  'price1', 'worker_percent',
                   'price2',
                   'price1_d', 'price2_d',
                   'price1_d2', 'price2_d2',
@@ -135,7 +141,7 @@ class OrderSerializer(serializers.ModelSerializer):
             obj.total2 = 0
         if obj.quantity == 0:
             return obj.price1 + obj.price2
-        return Decimal(obj.total1) + Decimal(obj.total2)/obj.quantity
+        return (Decimal(obj.total1) + Decimal(obj.total2))/obj.quantity
 
     def get_waste_qty(self, obj):
         if hasattr(obj, 'waste_qty'):
@@ -289,3 +295,8 @@ class ProductAcceptSerializer(serializers.ModelSerializer):
         fields = ['id', 'shop_id', 'user_id', 'product', 'ts']
         model = ProductAccept
 
+
+class PositionSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Position
+        fields = ['id', 'name']
