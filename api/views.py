@@ -1052,7 +1052,7 @@ class ReportWorkersView(APIView):
     def get(self, request, *args, **kwargs):
         if request.GET.get('report', None) == 'excel':
             return self.create_report(request)
-        res= self.get_data(request)
+        res = self.get_data(request)
         # print(res.query)
         keys = ['total', 'cache', 'card', 'bank', 'salary']
 
@@ -1068,11 +1068,11 @@ class ReportWorkersView(APIView):
     # noinspection DuplicatedCode
     def create_report(self, request):
         data = self.get_data(request)
-        col_headers = ['ФИО', 'Наличные', 'Безнал', 'Карточка', 'Итого', 'Зарплата', 'Проработал дней']
-        col_widths = [40, 12, 12, 12, 12, 12, 12, 12]
+        col_headers = ['№', 'ФИО', 'Наличные', 'Безнал', 'Карточка', 'Итого', 'Зарплата', 'Проработал дней']
+        col_widths = [5, 40, 12, 12, 12, 12, 12, 12, 12]
         wb = Workbook()
         ws = wb.active
-        keys = ['total', 'cache', 'card', 'bank', 'salary', 'days']
+        keys = ['cache', 'bank', 'card', 'total', 'salary', 'days']
         alignment = ws.cell(1, 1).alignment.copy()
         alignment.wrapText = True
         ws.row_dimensions[1].height = 32
@@ -1085,16 +1085,20 @@ class ReportWorkersView(APIView):
         n = 2
         totals = {_: 0 for _ in keys}
         for x in data:
-            ws.cell(n, 1).value = x['username']
+            ws.cell(n, 1).value = n - 1
+            ws.cell(n, 2).value = x['username']
+            # total = 0
+            if x['cache'] is not None and x['cache'] > 0:
+                print(x)
             for i, k in enumerate(keys):
                 val = x[k] if x[k] is not None else 0
                 totals[k] += val
-                ws.cell(n, i+2).value = val
+                ws.cell(n, i+3).value = val
                 if i < len(keys)-1:
-                    ws.cell(n, i+2).number_format = '0.00'
+                    ws.cell(n, i+3).number_format = '0.00'
             n += 1
-        ws.cell(n, 1).font = bold
-        ws.cell(n, 1).value = 'Итого:'
+        ws.cell(n, 2).font = bold
+        ws.cell(n, 2).value = 'Итого:'
         for i, k in enumerate(keys):
             ws.cell(n, i + 2).value = totals[k]
             if i < len(keys) - 1:

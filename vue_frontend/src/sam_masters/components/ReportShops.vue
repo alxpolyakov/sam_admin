@@ -180,7 +180,7 @@ let today = new Date();
 
 
 let dateTo = `${today.getFullYear()}-${(today.getMonth() + 1 + '').padStart(2, '0')}-${('' + today.getDate()).padStart(2, '0')}`
-console.log(dateTo)
+// console.log(dateTo)
 const allShops = []
 let allShopsX = {}
 JSON.parse(document.getElementById('all-shops').innerText).forEach(function (s) {

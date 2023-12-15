@@ -81,19 +81,18 @@ axios.defaults.xsrfHeaderName = "X-CSRFToken";
 axios.defaults.xsrfCookieName = 'csrftoken';
 // const currentShop = JSON.parse(document.getElementById('current-shop').innerText)
 // const allShops = JSON.parse(document.getElementById('all-shops').innerText)
+
 let df = new Date()
 df.setDate(1);
-let dateFrom = `${df.getFullYear()}-${(df.getMonth() + '').padStart(2, '0')}-${('' + df.getDate()).padStart(2, '0')}`
+
+let dateFrom = `${df.getFullYear()}-${(df.getMonth() + 1 + '').padStart(2, '0')}-${('' + df.getDate()).padStart(2, '0')}`
 df = new Date()
 df.setDate(1);
 df.setHours(-1)
 
 let today = new Date();
-let endOfLastMonth = new Date(today.getFullYear(), today.getMonth(), 0)
-df = endOfLastMonth
-console.log(df)
-let dateTo = `${df.getFullYear()}-${(df.getMonth() + 1 + '').padStart(2, '0')}-${('' + df.getDate()).padStart(2, '0')}`
-console.log(dateTo)
+
+let dateTo = `${today.getFullYear()}-${(today.getMonth() + 1 + '').padStart(2, '0')}-${('' + today.getDate()).padStart(2, '0')}`
 
 const allUsers = JSON.parse(document.getElementById('allUsers').innerText)
 allUsers.forEach(function (u) {
