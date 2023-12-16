@@ -872,7 +872,7 @@ class ReportCardsView(APIView):
             login_ts__date__gte=date_from, login_ts__date__lte=date_to, user__show_report=True,
         ).select_related('shop', 'user', ).order_by('user', 'login_ts')
         # print(qs.count(), User.objects.order_by('username').count())
-        users_x = {u.id: u for u in User.objects.order_by('username')}
+        users_x = {u.id: u for u in User.objects.filter(show_report=True).order_by('username')}
         shops_x = {s.id: s for s in Shop.objects.all()}
         users_qs = User.objects.order_by('username').select_related('position', 'firm')
         if city_id is not None:

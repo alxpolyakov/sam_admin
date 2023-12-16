@@ -77,8 +77,8 @@
             </div>
             <div class="row">
               <div class="col-12">
-                <table class="table table-responsive table-striped w-100">
-                  <thead class="w-100">
+                <table class="table table-responsive table-striped table-sm">
+                  <thead class="">
                   <tr>
                     <th>№</th>
                     <th>Сотрудник</th>
@@ -91,7 +91,7 @@
                     <th></th>
                   </tr>
                   </thead>
-                  <tbody class="w-100">
+                  <tbody class="">
                   <tr v-for="(u, idx) in workers" :key="u.id">
                     <td v-text="idx"></td>
                     <td>

@@ -107,7 +107,7 @@
               <p class="mb-0">Отчет о выполненной работе с {{ formatDate(dateFrom) }} по {{ formatDate(dateTo) }}.
                 Мастерская: {{ allShopsX[s].name }}</p>
 
-              <table class="table-condensed table table-sm" v-if="shopsX[s] !== undefined">
+              <table class="table-condensed table table-sm width-auto" v-if="shopsX[s] !== undefined">
                 <thead>
                 <tr>
                   <th>Дата</th>
