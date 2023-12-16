@@ -874,7 +874,7 @@ class ReportCardsView(APIView):
         # print(qs.count(), User.objects.order_by('username').count())
         users_x = {u.id: u for u in User.objects.filter(show_report=True).order_by('username')}
         shops_x = {s.id: s for s in Shop.objects.all()}
-        users_qs = User.objects.order_by('username').select_related('position', 'firm')
+        users_qs = User.objects.filter(show_report=True).order_by('username').select_related('position', 'firm')
         if city_id is not None:
             users_qs = users_qs.filter(shops__city_id=city_id).distinct()
             qs = qs.filter(user__shops__city_id=city_id).distinct()
