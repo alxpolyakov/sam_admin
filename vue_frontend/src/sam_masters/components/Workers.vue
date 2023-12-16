@@ -93,7 +93,7 @@
                   </thead>
                   <tbody class="">
                   <tr v-for="(u, idx) in workers" :key="u.id">
-                    <td v-text="idx"></td>
+                    <td>{{idx+1}}</td>
                     <td>
                       <input class="form-control input-small input-wide" v-model="u.username">
                     </td>
