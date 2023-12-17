@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% load render_bundle from webpack_loader %}
+{% block title %}{% if new_only %}Нераспределенные заявки{% elif to_storage %}Отчет по зявкам на склад{% else %}Отгруженные заявки со склада{% endif %}{% endblock %}
+{% block content %}
+  <h4>{% if new_only %}Нераспределенные заявки{% elif to_storage %}Отчет по зявкам на склад{% else %}Отгруженные заявки со склада{% endif %}</h4>
+  <div id="app">
+    {% if new_only %}
+        <storage-admin :toStorage="false" :newOnly="true"></storage-admin>
+    {% elif to_storage %}
+        <storage-admin :toStorage="true" :newOnly="false"></storage-admin>
+    {% else %}
+        <storage-admin :toStorage="false" :newOnly="false"></storage-admin>
+    {% endif %}
+  </div>
+{% endblock %}
+{% block extra_js %}
+  {% render_bundle 'chunk-common' %}
+  {% render_bundle 'chunk-storage-admin' %}
+  {% render_bundle 'main' %}
+{% endblock %}
+{% block json_data %}
+  {{ block.super }}
+  {{ products_request|json_script:"products-request" }}
+  {{ sold_qty|json_script:"last-sales" }}
+{% endblock %}

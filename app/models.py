@@ -321,9 +321,15 @@ class ProductRequestDocument(models.Model):
 
     shop = models.ForeignKey(Shop, on_delete=models.CASCADE, verbose_name="Мастерская")
     accepted_by = models.ForeignKey(User, null=True, on_delete=models.SET_NULL,
-                                       related_name='acceptor', verbose_name="Принял")
+                                    related_name='acceptor', verbose_name="Принял")
     accepted_at = models.DateTimeField(null=True, verbose_name='Дата получения')
     is_sent = models.BooleanField(default=False, verbose_name='Отправлен в мастерскую')
+
+
+class SupplierNotification(models.Model):
+    document = models.ForeignKey(ProductRequestDocument, on_delete=models.CASCADE, related_name='notifications')
+    ts = models.DateTimeField(auto_created=True)
+    smtp_error = models.TextField(blank=True, null=True)
 
 
 class Waste(models.Model):

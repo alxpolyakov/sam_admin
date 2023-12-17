@@ -6,7 +6,7 @@ from app.views import LoginView, HomeView, SMSRedirectView, LogoutView, \
     WorkScheduleView, StockView, stock_report, ProductsView, ProductsRequestView, \
     ProductAcceptView, JobReportView, RequestAcceptListView, ProductRequestReport, \
     LoginControlView, set_shop, WorkersListView, ShopsListView, ReportCardView, ScheduleConfigView, \
-    ReportShopsView, ReportWorkersView, ProductsBalanceReport
+    ReportShopsView, ReportWorkersView, ProductsBalanceReport, StorageAdminView
 
 urlpatterns = [
     path('', HomeView.as_view(), name='home'),
@@ -30,6 +30,8 @@ urlpatterns = [
     path('report-card/', ReportCardView.as_view(), name='report-card'),
     path('report-shops/', ReportShopsView.as_view(), name='report-shops'),
     path('report-workers/', ReportWorkersView.as_view(), name='report-workers'),
-    path('report-products-balance/', ProductsBalanceReport.as_view(), name='products-balance')
+    path('report-products-balance/', ProductsBalanceReport.as_view(), name='products-balance'),
+    path('storage/unprocessed/', StorageAdminView.as_view(new_only=True), name='new-product-requests'),
+
 
 ]

@@ -294,3 +294,13 @@ class ReportWorkersView(TemplateView):
 class ProductsBalanceReport(TemplateView):
     template_name = 'app/products_balance_report.html'
 
+
+class StorageAdminView(TemplateView):
+    new_only = False
+    template_name = 'app/storage_admin.html'
+
+    def get_context_data(self, **kwargs):
+        res = super().get_context_data(**kwargs)
+        res['new_only'] = self.new_only
+        return res
+

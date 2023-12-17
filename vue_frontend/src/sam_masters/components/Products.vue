@@ -320,7 +320,8 @@ const ButtonRenderer = {
       value: null,
       cellProperties: {
         readOnly: true
-      }
+      },
+      readOnly: true
     }
   },
   methods: {
