@@ -1467,3 +1467,67 @@ class PositionView(ListAPIView):
         item = Position.objects.get(id=pk)
         item.delete()
         return Response({'success': True})
+
+
+class StorageAdminView(APIView):
+    new_only = False
+    to_storage = False
+    date_from = None
+    date_to = None
+
+    def get(self, request, *args, **kwargs):
+        self.date_from = request.GET.get('dateFrom', now().date().strftime('%Y-%m-%d'))
+        self.date_from = datetime.strptime(self.date_from, '%Y-%m-%d')
+        self.date_to = request.GET.get('dateTo', now().date().strftime('%Y-%m-%d'))
+        self.date_to = datetime.strptime(self.date_to, '%Y-%m-%d')
+        if not self.new_only:
+            if self.to_storage:
+                qs = ProductRequestDocument.objects.filter(
+                    ts__gte=self.date_from, ts__date__lte=self.date_to, product_requests__items__isnull=False,
+                                                           is_sent=False)
+            else:
+                qs = ProductRequestDocument.objects.filter(ts__gte=self.date_from,
+                                                           ts__date__lte=self.date_to)
+        else:
+            # raise Exception(1492)
+            qs = ProductRequestDocument.objects.filter(
+                is_sent=False, notifications__isnull=True, product_requests__items__isnull=False
+            ).prefetch_related('product_requests', 'product_requests__items').distinct()
+
+        qs = qs.order_by('-ts')
+        ser = ProductRequestDocumentSerializer(qs, many=True,
+                                               context={'request': request, 'shop_id': 1}
+                                               )
+        data = json.loads(json.dumps(ser.data))
+        for r in data:
+            c = 1
+            r['items'] = []
+            for x in r['product_requests']:
+                # print(r['id'], x)
+                # print(x['items'][0])
+                # x['items'] = sorted(x['items'], key=lambda d: (d['item']['group_name'], d['item']['sku'],))
+                for z in x['items']:
+                    z['number'] = c
+                    c += 1
+                    r['items'].append(z)
+            r['items'] = sorted(r['items'], key=lambda d: (d['item']['group_name'], d['item']['sku'],))
+        return Response(data)
+
+    def send_to_shop(self, data):
+        doc = ProductRequestDocument.objects.get(id=data['id'])
+        doc.is_sent = True
+        doc.save()
+        for x in data['items']:
+            z = ProductRequestItem.objects.get(id=x['id'])
+            if z.qty != x['qty'] or z.comment != x['comment']:
+                z.qty = x['qty']
+                z.comment = x['comment']
+                z.save()
+        return Response({'success': True})
+
+    def post(self, request, *args, **kwargs):
+        data = request.data
+        if self.new_only:
+            return self.send_to_shop(data)
+        else:
+            pass

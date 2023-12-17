@@ -1,6 +1,6 @@
 <template>
   <div class="container-fluid">
-    <div class="row">
+    <div class="row" v-if="!newOnly">
       <div class="col-2 form-group">
         <input type="date" class="form-control" v-model="dateFrom">
       </div>
@@ -33,15 +33,11 @@
                  :class="(idx==0)?'show':''"
                  data-parent="#accordionExample">
                 <div class="card-body">
-                  <p class="text-right" >
-                    <button v-if="doc.can_edit_accepted_qty"
-                        class="btn btn-sm btn-info"
-                    @click="acceptDocument(doc)">Приходовать</button>
-                    <button v-if="doc.can_edit_qty" title="Сохранить количество"
-                            @click="updateQty(doc)"
-                        class="btn btn-sm btn-info">Сохранить</button>
+                  <p class="" >
+                    <button v-if="newOnly"
+                            @click="sendToShop(doc)" class="btn btn-sm btn-info">Отгрузить</button>
                   </p>
-                    <table class="table table-sm table-condensed">
+                    <table class="table table-sm table-condensed width-auto">
                       <thead>
                         <tr>
                           <th>№</th>
@@ -49,10 +45,9 @@
                           <th>Артикул</th>
                           <th>Запрошено</th>
                           <th
-                              v-if="doc.can_edit_accepted_qty || doc.accepted_at !== null">Получено</th>
+                              v-if="!newOnly">Получено</th>
                           <th>Мастер</th>
                           <th>Примечание</th>
-                          <th v-if="doc.can_edit_qty"></th>
                         </tr>
                       </thead>
                       <tbody>
@@ -61,15 +56,15 @@
                           <td>{{x.item.group_name}}</td>
                           <td>{{x.item.sku}}</td>
                           <td>
-                            <span v-if="!doc.can_edit_qty" v-text="x.qty"></span>
-                            <div v-if="doc.can_edit_qty"
+                            <span v-if="!newOnly" v-text="x.qty"></span>
+                            <div v-if="newOnly"
                                  class="form-group form-group-sm mb-0 w-5em">
                               <input  type="number" class="form-control form-control-sm"
                                    step="1" v-model="x.qty">
                             </div>
                             <span class="btn-group-xs float-right">
                               <button class="btn btn-secondary btn-xs" title="Подставить значение"
-                                v-if="doc.can_edit_accepted_qty"
+                                v-if="!newOnly"
                                     @click="x.accepted_qty = x.qty"
                             >
                               <i class="fa fa-forward"></i>
@@ -78,7 +73,7 @@
                             </span>
 
                           </td>
-                          <td class="" v-if="doc.can_edit_accepted_qty || doc.accepted_at !== null">
+                          <td class="" v-if="!newOnly">
                             <div class="form-group form-group-sm w-5em mb-0" v-if="doc.can_edit_accepted_qty">
                               <input class="form-control form-control-xs"
                                    type="number" min="0" step="1" v-model="x.accepted_qty">
@@ -93,11 +88,7 @@
                             </div>
                             <span v-if="!doc.can_edit_qty">{{x.comment}}</span>
                           </td>
-                          <td  v-if="doc.can_edit_qty">
-                            <button class="btn btn-danger btn-sm">
-                              <i class="fa-solid fa-trash" @click="delItem(x.id)"></i>
-                            </button>
-                          </td>
+
                         </tr>
                       </tbody>
                     </table>
@@ -150,20 +141,20 @@ export default {
   methods: {
     initData(){
       let self = this;
-
+      let url
       // self.dateFrom = new Date().getDate()
       let  dateFrom = moment(self.dateFrom).format('YYYY-MM-DD')
       let dateTo =  moment(self.dateTo).format('YYYY-MM-DD')
-      axios.get(`/api/product-requests-list/?dateFrom=${dateFrom}&dateTo=${dateTo}`).then(function (resp) {
+      if (self.newOnly) {
+        url = '/api/storage-admin/unprocessed/'
+      } else {
+        url = `/storage-admin/refill-report/?dateFrom=${dateFrom}&dateTo=${dateTo}`
+      }
+      axios.get(url).then(function (resp) {
         resp.data.forEach(function (doc) {
-          console.log(doc.can_edit_accepted_qty)
           doc.product_requests.forEach(function (r) {
             r.items.forEach(function (item) {
-              if (doc.can_edit_accepted_qty && item.accepted_qty === null){
-
-                item.accepted_qty = 0
-                console.log(item)
-              }
+              item.accepted_qty = 0
             })
           })
         })
@@ -190,7 +181,16 @@ export default {
         alert('Заполните все значения')
       })
     },
-
+    sendToShop(doc){
+      let self = this
+      axios.post('/api/storage-admin/unprocessed/', doc).then(function () {
+        self.initData()
+        alert('Заявка отправлена')
+      }).catch(function (err) {
+        alert('Ошибка при отправке заявки')
+        console.log(err)
+      })
+    },
     acceptDocument(document) {
       let self = this
       let data = {request: document.id, items: []}
@@ -230,5 +230,8 @@ export default {
 }
 </script>
 
-<style scoped>
+<style>
+.width-auto {
+  width: auto !important;
+}
 </style>

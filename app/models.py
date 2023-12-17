@@ -289,8 +289,7 @@ class ProductRequest(models.Model):
     is_created = models.BooleanField(default=False)
     mail_log = models.TextField(null=True)
     is_received = models.BooleanField(default=False)
-    document = models.ForeignKey('ProductRequestDocument', null=True,
-                                 on_delete=models.SET_NULL,
+    document = models.ForeignKey('ProductRequestDocument', null=True, on_delete=models.SET_NULL,
                                  related_name='product_requests')
     # items = models.ManyToManyField(Product, blank=True, through='ProductRequestItem')
 

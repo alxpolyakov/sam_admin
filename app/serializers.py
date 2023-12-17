@@ -255,7 +255,6 @@ class ProductRequestDocumentSerializer(serializers.ModelSerializer):
         request = self.context['request']
         # Не админ и не своя мастерская
         if int(obj.shop_id) != int(self.context['shop_id']) and 1 not in request.user.get_gids():
-            print('here')
             return False
         sunday = now() + timedelta(days=(6 - now().date().weekday()) % 7)
         sunday = sunday.replace(hour=19, minute=15, second=0, microsecond=0)

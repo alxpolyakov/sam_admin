@@ -2,7 +2,7 @@ from .views import CategoryProductsListAPIView, OrderView, ReportView, WorkSched
     OrgClientSearchView, ProductSearchView, ProductListEditView, ProductsRequestView, \
     ProductRequestsListAPIView, ProductAcceptAPIView, LoginControlView, ShopListAPIView, \
     UserListAPIView, UserSortView, ReportCardsView, ReportWorkersView, ReportShopsView, \
-    ReportShopView, GroupView, ProductsBalanceReport, ProductView, CityView, PositionView
+    ReportShopView, GroupView, ProductsBalanceReport, ProductView, CityView, PositionView, StorageAdminView
 
 from django.urls import path
 
@@ -40,7 +40,8 @@ urlpatterns = [
     path('city/', CityView.as_view()),
     path('city/<pk>/', CityView.as_view()),
     path('position/', PositionView.as_view()),
-    path('position/<pk>/', PositionView.as_view())
+    path('position/<pk>/', PositionView.as_view()),
+    path('storage-admin/unprocessed/', StorageAdminView.as_view(new_only=True))
 
 
 ]
