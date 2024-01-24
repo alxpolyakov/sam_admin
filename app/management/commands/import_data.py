@@ -240,6 +240,7 @@ class Command(BaseCommand):
         for x in requests_data:
             values += x
         self.pg_cursor.execute(sql, values)
+
         print('REQUESTS READY')
         sql = 'INSERT INTO app_productrequestitem (id, request_id, item_id, qty, is_sent, ' \
               'is_received, ' \
@@ -260,7 +261,7 @@ class Command(BaseCommand):
         fmt = ', '.join(['(%s, %s, %s)'] * c)
         sql = sql.format(fmt)
         self.pg_cursor.execute(sql, values)
-
+        self.pg_cursor.execute('UPDATE app_productrequestitem SET document_id=id')
         self.cur.execute('SELECT * FROM `beznal_companies`')
         values = []
         n = 0

@@ -287,6 +287,18 @@ class ProductRequestDocumentSerializer(serializers.ModelSerializer):
                   'can_edit_qty', 'can_edit_accepted_qty', 'is_sent']
 
 
+class ProductRequestDoxSerializer(serializers.ModelSerializer):
+    def get_product_requests(self, obj):
+        return []
+
+    def get_items(self, obj):
+        return []
+
+    class Meta:
+        model = ProductRequestDocument
+        fields = ['id', 'shop_id', 'product_requests', 'accepted_by', 'accepted_at', 'is_sent']
+
+
 class ProductAcceptSerializer(serializers.ModelSerializer):
     product = ProductSerializer()
 

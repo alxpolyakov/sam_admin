@@ -1480,21 +1480,25 @@ class StorageAdminView(APIView):
         self.date_from = datetime.strptime(self.date_from, '%Y-%m-%d')
         self.date_to = request.GET.get('dateTo', now().date().strftime('%Y-%m-%d'))
         self.date_to = datetime.strptime(self.date_to, '%Y-%m-%d')
+        print('new_only', self.new_only, 'to_storage', self.to_storage)
         if not self.new_only:
-            if self.to_storage:
+            if not self.to_storage:
                 qs = ProductRequestDocument.objects.filter(
                     ts__gte=self.date_from, ts__date__lte=self.date_to, product_requests__items__isnull=False,
-                                                           is_sent=False)
+                    is_sent=True)
             else:
-                qs = ProductRequestDocument.objects.filter(ts__gte=self.date_from,
-                                                           ts__date__lte=self.date_to)
+                raise NotImplemented('')
         else:
             # raise Exception(1492)
-            qs = ProductRequestDocument.objects.filter(
-                is_sent=False, notifications__isnull=True, product_requests__items__isnull=False
-            ).prefetch_related('product_requests', 'product_requests__items').distinct()
+            if not self.to_storage:
+                qs = ProductRequestDocument.objects.filter(
+                    is_sent=False, notifications__isnull=True, product_requests__items__isnull=False
+                ).prefetch_related('product_requests', 'product_requests__items').distinct()
+            else:
+                raise NotImplemented("Приемка на склад")
 
         qs = qs.order_by('-ts')
+        # print(qs.query)
         ser = ProductRequestDocumentSerializer(qs, many=True,
                                                context={'request': request, 'shop_id': 1}
                                                )

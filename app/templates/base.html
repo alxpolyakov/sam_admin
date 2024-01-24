@@ -152,10 +152,13 @@
                     <a href="#">Комплектация заявок со склада</a>
                   </div>
                   <div class="dropdown-item">
-                    <a href="#">Отгруженные заявки со склада</a>
+                    <a href="{% url 'storage-invoices' %}">Отгруженные заявки со склада</a>
                   </div>
                   <div class="dropdown-item">
                     <a href="{% url 'new-product-requests' %}">Нераспределенные заявки</a>
+                  </div>
+                  <div class="dropdown-item">
+                    <a href="#">Отчет по заявкам на пополнение склада</a>
                   </div>
                 </div>
               </div>
