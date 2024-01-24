@@ -43,5 +43,4 @@ urlpatterns = [
          name='storage-invoices'),
     # path('storage-admin/refill-report/',  StorageAdminView.as_view(to_storage=True), name='storage-refill-report')
 
-
 ]
