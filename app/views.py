@@ -1,18 +1,19 @@
 import json
 from datetime import timedelta
-from django.shortcuts import redirect
+from django.shortcuts import redirect, render
 from django.contrib.auth.decorators import login_required
+from rest_framework.generics import ListAPIView, UpdateAPIView
+
 from .decorators import check_user_permission
 from django.utils.decorators import method_decorator
 from django.contrib.auth.views import LoginView, LogoutView
-from django.views.generic import TemplateView, RedirectView
-from .forms import AuthenticationForm, ShopSelectForm
+from django.views.generic import TemplateView, RedirectView, ListView
+from .forms import AuthenticationForm, ShopSelectForm, ProductAddForm
 from django.urls import reverse
 from django.db.models import Sum, F
 from django.db.models.expressions import RawSQL
 from django.contrib import messages
 from .models import Shop, User, ShopPassword, ShopStock, ProductRequest, Product, GOOD, Order, AuthLog
-from .serializers import ProductSerializer
 from urllib.parse import urlencode
 from django.utils.timezone import now
 import secrets
@@ -306,3 +307,21 @@ class StorageAdminView(TemplateView):
         res['to_storage'] = self.to_storage
         return res
 
+
+class ProductAddView(ListView):
+    context_object_name = 'products'
+    model = Product
+    queryset = Product.objects.filter(type="G")  # Only products type good need
+    template_name = 'app/product_add.html'
+
+    def post(self, request, *args, **kwargs):
+        product_id = request.POST.get('product', None)
+        quantity = request.POST.get('quantity', None)
+        if product_id is not None and quantity is not None:
+            product = Product.objects.get(id=product_id)
+            if product.stock_qty is None:
+                product.stock_qty = int(quantity)
+            else:
+                product.stock_qty += int(quantity)
+            product.save()
+        return self.get(request, *args, **kwargs)

@@ -53,7 +53,7 @@
       <div class="collapse navbar-collapse" id="navbarSupportedContent">
         <ul class="navbar-nav mr-auto">
           {% if 5 in request.user.get_gids %}
-            <li class="nav-item">
+            <li class="nav-item mr-4">
               <div class="dropdown">
                 <a class="dropdown-toggle"
                    id="dropdown02"
@@ -89,7 +89,7 @@
             </li>
           {% endif %}
           {% if 1 in request.user.get_gids %}
-            <li class="nav-item">
+            <li class="nav-item mr-4">
               <div class="dropdown">
                 <a class="dropdown-toggle"
                    id="dropdown03"
@@ -120,7 +120,7 @@
                   </div>
                 </div>
             </li>
-            <li class="nav-item">
+            <li class="nav-item mr-4">
               <div class="dropdown">
                 <a class="dropdown-toggle"
                    id="dropdown06"
@@ -140,7 +140,7 @@
                 </div>
               </div>
             </li>
-            <li class="nav-item">
+            <li class="nav-item mr-4">
               <div class="dropdown">
                 <a class="dropdown-toggle"
                    id="dropdown04"
@@ -160,16 +160,16 @@
                 </div>
               </div>
             </li>
-            <li class="nav-item">
+            <li class="nav-item mr-4">
               <div class="dropdown">
                 <a class="dropdown-toggle"
                    id="dropdown07"
                    href="#" role="button" data-toggle="dropdown"
                    aria-expanded="false"
-                >Не готово</a>
+                >В работе</a>
               <div class="dropdown-menu" aria-labelledby="dropdown07">
                 <div class="dropdown-item">
-                  <a href="#">Приход на склад</a>
+                  <a href="{% url 'product-add' %}" class="text-success">Приход на склад</a>
                 </div>
                 <div class="dropdown-item">
                   <a href="#">Статистика заявок</a>
