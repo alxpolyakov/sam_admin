@@ -1,5 +1,5 @@
 import json
-from datetime import timedelta
+from datetime import timedelta, datetime
 from django.shortcuts import redirect, render
 from django.contrib.auth.decorators import login_required
 from rest_framework.generics import ListAPIView, UpdateAPIView
@@ -10,10 +10,11 @@ from django.contrib.auth.views import LoginView, LogoutView
 from django.views.generic import TemplateView, RedirectView, ListView
 from .forms import AuthenticationForm, ShopSelectForm, ProductAddForm
 from django.urls import reverse
-from django.db.models import Sum, F
+from django.db.models import Sum, F, Count
 from django.db.models.expressions import RawSQL
 from django.contrib import messages
-from .models import Shop, User, ShopPassword, ShopStock, ProductRequest, Product, GOOD, Order, AuthLog
+from .models import Shop, User, ShopPassword, ShopStock, ProductRequest, \
+    Product, GOOD, Order, AuthLog, ProductRequestItem
 from urllib.parse import urlencode
 from django.utils.timezone import now
 import secrets
@@ -325,3 +326,35 @@ class ProductAddView(ListView):
                 product.stock_qty += int(quantity)
             product.save()
         return self.get(request, *args, **kwargs)
+
+class RequestStatisticsView(ListView):
+    context_object_name = 'products'
+    model = ProductRequestItem
+    template_name = 'app/request_statistics.html'
+
+    def dispatch(self, request, *args, **kwargs):
+        today = datetime.now()
+        start_month = today.replace(day=1)
+        self.start_date = start_month
+        self.end_date = today
+        return super().dispatch(request, *args, **kwargs)
+
+    def post(self, request, *args, **kwargs):
+        date_start = request.POST.get('date_start', None)
+        date_end = request.POST.get('date_end', None)
+        if date_start is not None and date_end is not None:
+            self.start_date = datetime.strptime(date_start, "%d.%m.%Y")
+            self.end_date = datetime.strptime(date_end, "%d.%m.%Y")
+        return self.get(request, *args, **kwargs)
+
+    def get_context_data(self, *args, **kwargs):
+        context = super().get_context_data(*args, **kwargs)
+        context['date_start'] = self.start_date.strftime("%d.%m.%Y")
+        context['date_end'] = self.end_date.strftime("%d.%m.%Y")
+        return context
+
+    def get_queryset(self):
+        return ProductRequestItem.objects.select_related("request", "item", "item__group").filter(
+            request__ts__gte=datetime.date(self.start_date),
+            request__ts__lte=datetime.date(self.end_date)
+        ).values("item__group__name", "item__sku").annotate(total=Sum("qty")).order_by("-total")
