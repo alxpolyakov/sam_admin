@@ -41,7 +41,8 @@ urlpatterns = [
     path('city/<pk>/', CityView.as_view()),
     path('position/', PositionView.as_view()),
     path('position/<pk>/', PositionView.as_view()),
-    path('storage-admin/unprocessed/', StorageAdminView.as_view(new_only=True))
+    path('storage-admin/unprocessed/', StorageAdminView.as_view(new_only=True, to_storage=False)),
+    path('storage-admin/processed/', StorageAdminView.as_view(new_only=False, to_storage=False))
 
 
 ]

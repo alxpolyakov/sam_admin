@@ -38,8 +38,10 @@ urlpatterns = [
     path('report-shops/', ReportShopsView.as_view(), name='report-shops'),
     path('report-workers/', ReportWorkersView.as_view(), name='report-workers'),
     path('report-products-balance/', ProductsBalanceReport.as_view(), name='products-balance'),
-    path('storage-admin/unprocessed/', StorageAdminView.as_view(new_only=True), name='new-product-requests'),
-    path('storage-admin/refill-report/',  StorageAdminView.as_view(to_storage=True), name='storage-refill-report')
-
+    path('storage-admin/unprocessed/', StorageAdminView.as_view(new_only=True, to_storage=False),
+         name='new-product-requests'),
+    path('storage-admin/processed/', StorageAdminView.as_view(new_only=False, to_storage=False),
+         name='storage-invoices'),
+    # path('storage-admin/refill-report/',  StorageAdminView.as_view(to_storage=True), name='storage-refill-report')
 
 ]

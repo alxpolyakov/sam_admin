@@ -1,7 +1,7 @@
 from django.contrib.auth.forms import AuthenticationForm, UsernameField
 from django import forms
 from django.utils.translation import gettext_lazy as _
-from .models import Shop, User
+from .models import Shop, User, Product
 from django.contrib.auth.forms import UserCreationForm, UserChangeForm
 from django.contrib.auth.validators import UnicodeUsernameValidator
 
@@ -73,3 +73,10 @@ class CustomUserChangeForm(UserChangeForm):
         cleaned_data = super(CustomUserChangeForm, self).clean()
         username = cleaned_data.get('username')
         return cleaned_data
+
+
+class ProductAddForm(forms.ModelForm):
+    class Meta:
+        model = Product
+        fields = 'id', 'sku'
+

@@ -5,11 +5,17 @@
   <h4>{% if new_only %}Нераспределенные заявки{% elif to_storage %}Отчет по зявкам на склад{% else %}Отгруженные заявки со склада{% endif %}</h4>
   <div id="app">
     {% if new_only %}
-        <storage-admin v-bind="{toStorage: false, newOnly: true}"></storage-admin>
-    {% elif to_storage %}
-        <storage-admin toStorage="true" newOnly="false"></storage-admin>
+        {% if not to_storage %}
+            <storage-admin v-bind="{toStorage: false, newOnly: true}"></storage-admin>
+        {% else %}
+            На склад заявка
+        {% endif %}
     {% else %}
-        <storage-admin toStorage="false" newOnly="false"></storage-admin>
+        {% if not to_storage %}
+        <storage-admin v-bind="{toStorage: false, newOnly: false}"></storage-admin>
+        {% else %}
+            На склад приходовать
+        {% endif %}
     {% endif %}
   </div>
 {% endblock %}

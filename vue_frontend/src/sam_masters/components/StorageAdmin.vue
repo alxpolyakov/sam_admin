@@ -1,14 +1,15 @@
 <template>
   <div class="container-fluid">
     <div class="row" v-if="!newOnly">
-      <div class="col-2 form-group">
+      <div class="col-4 input-group">
+        <div class="input-group-prepend">
+          <span id="" class="input-group-text">Диапазон дат</span>
+        </div>
         <input type="date" class="form-control" v-model="dateFrom">
-      </div>
-      <div class="col-2 form-group">
         <input type="date" class="form-control" v-model="dateTo">
-      </div>
-      <div class="col-2">
-        <button class=" btn btn-primary" @click="initData()">Показать</button>
+        <div class="input-group-append">
+          <button class=" btn btn-primary" @click="initData()">Показать</button>
+        </div>
       </div>
     </div>
     <div class="row">
@@ -146,9 +147,13 @@ export default {
       let  dateFrom = moment(self.dateFrom).format('YYYY-MM-DD')
       let dateTo =  moment(self.dateTo).format('YYYY-MM-DD')
       if (self.newOnly) {
-        url = '/api/storage-admin/unprocessed/'
+        if(!self.toStorage){
+          url = '/api/storage-admin/unprocessed/'
+        }
       } else {
-        url = `/storage-admin/refill-report/?dateFrom=${dateFrom}&dateTo=${dateTo}`
+        if(!self.toStorage){
+          url = `/api/storage-admin/processed/?dateFrom=${dateFrom}&dateTo=${dateTo}`
+        }
       }
       axios.get(url).then(function (resp) {
         resp.data.forEach(function (doc) {
@@ -213,16 +218,7 @@ export default {
     formatDate(value) {
       return moment(value).format('DD.MM.YYYY kk:mm:ss')
     },
-    delItem(id){
-      let self = this
-      axios.delete(`/api/product-requests-list/${id}/`, ).then(function (resp) {
-        console.log(resp.data)
-        self.initData()
-      }).catch(function (err) {
-        console.log(err)
-      })
 
-    }
   },
   computed: {
   },
