@@ -1,24 +1,26 @@
 import json
-from datetime import timedelta
-from django.shortcuts import redirect
+from datetime import timedelta, datetime
+from django.shortcuts import redirect, render
 from django.contrib.auth.decorators import login_required
+from rest_framework.generics import ListAPIView, UpdateAPIView
+
 from .decorators import check_user_permission
 from django.utils.decorators import method_decorator
 from django.contrib.auth.views import LoginView, LogoutView
-from django.views.generic import TemplateView, RedirectView
-from .forms import AuthenticationForm, ShopSelectForm
+from django.views.generic import TemplateView, RedirectView, ListView
+from .forms import AuthenticationForm, ShopSelectForm, ProductAddForm
 from django.urls import reverse
-from django.db.models import Sum, F
+from django.db.models import Sum, F, Count
 from django.db.models.expressions import RawSQL
 from django.contrib import messages
-from .models import Shop, User, ShopPassword, ShopStock, ProductRequest, Product, GOOD, Order, AuthLog
-from .serializers import ProductSerializer
+from .models import Shop, User, ShopPassword, ShopStock, ProductRequest, \
+    Product, GOOD, Order, AuthLog, ProductRequestItem
 from urllib.parse import urlencode
 from django.utils.timezone import now
 import secrets
 import requests
 import string
-from django.http.response import HttpResponse
+from django.http.response import HttpResponse, JsonResponse
 from openpyxl import Workbook
 from openpyxl.utils import get_column_letter
 from openpyxl.styles import Font
@@ -306,3 +308,76 @@ class StorageAdminView(TemplateView):
         res['to_storage'] = self.to_storage
         return res
 
+
+class ProductAddView(ListView):
+    context_object_name = 'products'
+    model = Product
+    queryset = Product.objects.filter(type="G")  # Only products type good need
+    template_name = 'app/product_add.html'
+
+    def post(self, request, *args, **kwargs):
+        product_id = request.POST.get('product', None)
+        quantity = request.POST.get('quantity', None)
+        if product_id is not None and quantity is not None:
+            product = Product.objects.get(id=product_id)
+            if product.stock_qty is None:
+                product.stock_qty = int(quantity)
+            else:
+                product.stock_qty += int(quantity)
+            product.save()
+        return self.get(request, *args, **kwargs)
+
+
+class RequestStatisticsView(ListView):
+    context_object_name = 'products'
+    model = ProductRequestItem
+    template_name = 'app/request_statistics.html'
+
+    def dispatch(self, request, *args, **kwargs):
+        today = datetime.now()
+        start_month = today.replace(day=1)
+        self.start_date = start_month
+        self.end_date = today
+        return super().dispatch(request, *args, **kwargs)
+
+    def post(self, request, *args, **kwargs):
+        date_start = request.POST.get('date_start', None)
+        date_end = request.POST.get('date_end', None)
+        if date_start is not None and date_end is not None:
+            self.start_date = datetime.strptime(date_start, "%d.%m.%Y")
+            self.end_date = datetime.strptime(date_end, "%d.%m.%Y")
+        return self.get(request, *args, **kwargs)
+
+    def get_context_data(self, *args, **kwargs):
+        context = super().get_context_data(*args, **kwargs)
+        context['date_start'] = self.start_date.strftime("%d.%m.%Y")
+        context['date_end'] = self.end_date.strftime("%d.%m.%Y")
+        return context
+
+    def get_queryset(self):
+        return ProductRequestItem.objects.select_related("request", "item", "item__group").filter(
+            request__ts__gte=datetime.date(self.start_date),
+            request__ts__lte=datetime.date(self.end_date)
+        ).values("item__group__name", "item__sku").annotate(total=Sum("qty")).order_by("-total")
+
+
+class OrderRequestView(ProductAddView):
+    template_name = 'app/order_request.html'
+
+    def post(self, request, *args, **kwargs):
+        shop_id = request.POST.get("shop", None)
+        products = request.POST.get("products", None)
+        if all([shop_id, products, request.user]):
+            shop = Shop.objects.get(id=shop_id)
+            order = ProductRequest.objects.create(
+                shop=shop,
+                user=request.user,
+            )
+            for product_id, product in json.loads(products).items():
+                ProductRequestItem.objects.create(
+                    request=order,
+                    item=Product.objects.get(id=product_id),
+                    qty=product["quantity"]
+                )
+            return JsonResponse({'success': True, 'order_id': order.id, 'shop': shop.name}, status=201)
+        return JsonResponse({'success': False}, status=400)
