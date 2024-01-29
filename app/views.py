@@ -20,7 +20,7 @@ from django.utils.timezone import now
 import secrets
 import requests
 import string
-from django.http.response import HttpResponse
+from django.http.response import HttpResponse, JsonResponse
 from openpyxl import Workbook
 from openpyxl.utils import get_column_letter
 from openpyxl.styles import Font
@@ -327,6 +327,7 @@ class ProductAddView(ListView):
             product.save()
         return self.get(request, *args, **kwargs)
 
+
 class RequestStatisticsView(ListView):
     context_object_name = 'products'
     model = ProductRequestItem
@@ -358,3 +359,25 @@ class RequestStatisticsView(ListView):
             request__ts__gte=datetime.date(self.start_date),
             request__ts__lte=datetime.date(self.end_date)
         ).values("item__group__name", "item__sku").annotate(total=Sum("qty")).order_by("-total")
+
+
+class OrderRequestView(ProductAddView):
+    template_name = 'app/order_request.html'
+
+    def post(self, request, *args, **kwargs):
+        shop_id = request.POST.get("shop", None)
+        products = request.POST.get("products", None)
+        if all([shop_id, products, request.user]):
+            shop = Shop.objects.get(id=shop_id)
+            order = ProductRequest.objects.create(
+                shop=shop,
+                user=request.user,
+            )
+            for product_id, product in json.loads(products).items():
+                ProductRequestItem.objects.create(
+                    request=order,
+                    item=Product.objects.get(id=product_id),
+                    qty=product["quantity"]
+                )
+            return JsonResponse({'success': True, 'order_id': order.id, 'shop': shop.name}, status=201)
+        return JsonResponse({'success': False}, status=400)
