@@ -409,7 +409,6 @@ class StockOnDateView(ListView):
         return super().dispatch(request, *args, **kwargs)
 
     def post(self, request, *args, **kwargs):
-        print(request.POST)
         date_from = request.POST.get('date_from', None)
         self.workshops = request.POST.get('workshops', [])
         if date_from is not None:
