@@ -1,5 +1,8 @@
 import json
 from datetime import timedelta, datetime
+
+from django.db import models
+from django.db.models.functions import Coalesce
 from django.shortcuts import redirect, render
 from django.contrib.auth.decorators import login_required
 from rest_framework.generics import ListAPIView, UpdateAPIView
@@ -11,7 +14,7 @@ from django.views.generic import TemplateView, RedirectView, ListView
 from .forms import AuthenticationForm, ShopSelectForm, ProductAddForm
 from django.urls import reverse
 from django.db.models import Sum, F, Count
-from django.db.models.expressions import RawSQL
+from django.db.models.expressions import RawSQL, Subquery, OuterRef, Value
 from django.contrib import messages
 from .models import Shop, User, ShopPassword, ShopStock, ProductRequest, \
     Product, GOOD, Order, AuthLog, ProductRequestItem
@@ -30,7 +33,6 @@ from .constants import Group
 from datetime import date
 from dateutil.relativedelta import relativedelta, MO
 
-
 alphabet = string.ascii_uppercase + string.digits
 
 
@@ -39,7 +41,7 @@ def send_shop_sms(shop, message):
     query = {
         'user': 'SAM-MASTERS', 'password': 'HN2GDUdN',
         'recipient': shop.phone, 'message': message, 'sender': 'SAM-MASTERS'}
-    res = requests.post(url+urlencode(query))
+    res = requests.post(url + urlencode(query))
     print(res.status_code, res.text)
 
 
@@ -64,13 +66,16 @@ class LoginView(LoginView):
         return data
 
     def form_valid(self, form):
-        self.request.session['shop_id'] = self.request.COOKIES.get('shop_id', None)
+        self.request.session['shop_id'] = self.request.COOKIES.get('shop_id',
+                                                                   None)
         user = form.user_cache
         try:
-            AuthLog.objects.get(shop_id=self.request.session['shop_id'], user=user,
+            AuthLog.objects.get(shop_id=self.request.session['shop_id'],
+                                user=user,
                                 login_ts__date=now().date())
         except AuthLog.DoesNotExist:
-            AuthLog.objects.create(shop_id=self.request.session['shop_id'], user=user,
+            AuthLog.objects.create(shop_id=self.request.session['shop_id'],
+                                   user=user,
                                    login_ts=now())
         return super(LoginView, self).form_valid(form)
 
@@ -99,11 +104,13 @@ class SMSRedirectView(RedirectView):
                 pwd = ShopPassword.objects.get(shop=shop, date=now().date())
             except ShopPassword.DoesNotExist:
                 password = ''.join(secrets.choice(alphabet) for i in range(10))
-                pwd = ShopPassword.objects.create(shop=shop, password=password, date=now().date())
+                pwd = ShopPassword.objects.create(shop=shop, password=password,
+                                                  date=now().date())
                 user.set_password(password)
             message = 'Ваши пароль для входа в систему: %s' % (pwd.password,)
             send_shop_sms(shop, message)
-            messages.success(self.request, 'Пароль отправлен на телефон магазина')
+            messages.success(self.request,
+                             'Пароль отправлен на телефон магазина')
             return reverse('account_login')
 
 
@@ -126,10 +133,13 @@ def stock_report(request, pk):
     ).order_by('product__group__name', 'product__sku')
     ts = now()
     response = HttpResponse(content_type='application/vnd.ms-excel')
-    filename = 'Остатки-%s-%s.xlsx' % (shop.name, ts.strftime('%Y.%m.%d-%H:%m:%s'))
+    filename = 'Остатки-%s-%s.xlsx' % (
+    shop.name, ts.strftime('%Y.%m.%d-%H:%m:%s'))
     response['Content-Disposition'] = "attachment; filename*=utf-8''%s" \
-                                      % (quote(filename, safe='/', encoding=None, errors=None),
-                                         )
+                                      % (
+                                      quote(filename, safe='/', encoding=None,
+                                            errors=None),
+                                      )
     # response['Content-Disposition'] = "attachment; filename*=UTF-8''REPORT.xlsx"
     col_headers = ['Группа', "Артикул", "Количество"]
     col_widths = [40, 40, 10]
@@ -189,13 +199,14 @@ class ProductsRequestView(TemplateView):
         last_monday = today + relativedelta(weekday=MO(-1))
         qs = Order.objects.filter(shop_id=shop_id,
                                   ts__date__gte=last_monday
-                                  ).values('product_id').annotate(sold=Sum('quantity'))
+                                  ).values('product_id').annotate(
+            sold=Sum('quantity'))
         pids = []
         qty_x = {}
         for _ in qs:
             pids.append(_['product_id'])
             qty_x[_['product_id']] = _['sold']
-        qs = Product.objects.filter(id__in=pids)\
+        qs = Product.objects.filter(id__in=pids) \
             .annotate(
             group_name=F('group__name'),
             in_stock=RawSQL(
@@ -207,7 +218,7 @@ class ProductsRequestView(TemplateView):
         qs = list(qs)
         for x in qs:
             x['sold_qty'] = qty_x[x['id']]
-        sorted_items = sorted(qs,  key=lambda d: d['sold_qty'])
+        sorted_items = sorted(qs, key=lambda d: d['sold_qty'])
         ctx['sold_qty'] = sorted_items
         return ctx
 
@@ -355,10 +366,12 @@ class RequestStatisticsView(ListView):
         return context
 
     def get_queryset(self):
-        return ProductRequestItem.objects.select_related("request", "item", "item__group").filter(
+        return ProductRequestItem.objects.select_related("request", "item",
+                                                         "item__group").filter(
             request__ts__gte=datetime.date(self.start_date),
             request__ts__lte=datetime.date(self.end_date)
-        ).values("item__group__name", "item__sku").annotate(total=Sum("qty")).order_by("-total")
+        ).values("item__group__name", "item__sku").annotate(
+            total=Sum("qty")).order_by("-total")
 
 
 class OrderRequestView(ProductAddView):
@@ -379,5 +392,62 @@ class OrderRequestView(ProductAddView):
                     item=Product.objects.get(id=product_id),
                     qty=product["quantity"]
                 )
-            return JsonResponse({'success': True, 'order_id': order.id, 'shop': shop.name}, status=201)
+            return JsonResponse(
+                {'success': True, 'order_id': order.id, 'shop': shop.name},
+                status=201)
         return JsonResponse({'success': False}, status=400)
+
+
+class StockOnDateView(ListView):
+    context_object_name = 'products'
+    template_name = 'app/stock_on_date.html'
+    model = Product
+
+    def dispatch(self, request, *args, **kwargs):
+        self.from_date = datetime.now()
+        self.workshops = []
+        return super().dispatch(request, *args, **kwargs)
+
+    def post(self, request, *args, **kwargs):
+        print(request.POST)
+        date_from = request.POST.get('date_from', None)
+        self.workshops = request.POST.get('workshops', [])
+        if date_from is not None:
+            self.from_date = datetime.strptime(date_from, "%d.%m.%Y")
+        return self.get(request, *args, **kwargs)
+
+    def get_context_data(self, *args, **kwargs):
+        context = super().get_context_data(*args, **kwargs)
+        context['date_from'] = self.from_date.strftime("%d.%m.%Y")
+        context['workshops'] = Shop.objects.exclude(firm__isnull=True).order_by("-firm__name", "name")
+        return context
+
+    def get_queryset(self):
+        ordered = Subquery(
+            ProductRequestItem.objects.select_related("item__group_id",
+                                                      "request__shop_id"
+                                                      "item__group__name").filter(
+                item__group_id=OuterRef('group_id'),
+                request__shop_id__in=self.workshops,
+                request__ts__gte=datetime.date(self.from_date)).values(
+                "item__group_id").annotate(total_orded=Sum("qty")).values(
+                "total_orded"))
+        qs = (
+            Product.objects
+            .select_related("group_id", "group__name")
+            .filter(type="G")
+            .values("group__name")
+            .annotate(
+                sub_total=Sum("stock_qty"))
+            .annotate(
+                ordered=ordered)
+            # .annotate(
+            #    ordered=F(Coalesce("ordered", 0)) + F("su_total"))
+            .order_by("group__name")
+        )
+
+        for group in qs:
+            yield {
+                "group_name": group["group__name"],
+                "total": group["sub_total"] + (group["ordered"] or 0)
+            }
