@@ -20,7 +20,7 @@ jobs:
 
       - name: Install dependencies
         working-directory: vue_frontend
-        run: npm install
+        run: npm ci
 
       - name: Run Vue build
         working-directory: vue_frontend
