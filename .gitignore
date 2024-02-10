@@ -35,6 +35,7 @@ __pycache__/
 # Distribution / packaging
 .Python
 env/
+venv/
 build/
 develop-eggs/
 dist/
@@ -87,10 +88,11 @@ local_settings.py
 deploy_settings.py
 
 .env
+.venv
 db.sqlite3
 
 sample_html/
 .idea/
-vue_frontend/package-lock.json
+#vue_frontend/package-lock.json
 vue_frontend/webpack-stats.json
 static/vue/*
