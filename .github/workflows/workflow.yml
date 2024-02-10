@@ -3,7 +3,7 @@ on:
   push:
   pull_request:
     branches:
-      - master
+      - deploy
 
 jobs:
   build:
@@ -48,16 +48,19 @@ jobs:
           uses: actions/download-artifact@v4
           with:
             name: build
+            
+        - name: directory
+          run: ls vue_frontend/
 
         - name: Run rsync
           uses: easingthemes/ssh-deploy@main
           with:
               SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
-              ARGS: "-rlgoDzvc --include='vue_frontend/webpack-stats.json' -i"
+              ARGS: "-rlgoDzvc -i"
               SOURCE: "."
               REMOTE_HOST: ${{ secrets.REMOTE_HOST }}
               REMOTE_USER: ${{ secrets.REMOTE_USER }}
               REMOTE_PORT: ${{ secrets.REMOTE_PORT }}
               TARGET: ${{ secrets.REMOTE_TARGET }}
-              EXCLUDE: "vue_frontend/, .*, usage.md"
+              EXCLUDE: ".*, usage.md"
               SCRIPT_AFTER: scripts/deploy.sh
