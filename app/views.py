@@ -450,3 +450,7 @@ class StockOnDateView(ListView):
                 "group_name": group["group__name"],
                 "total": group["sub_total"] + (group["ordered"] or 0)
             }
+
+
+class RequestsEquipView(TemplateView):
+    template_name = 'app/storage_admin_requests_equip.html'

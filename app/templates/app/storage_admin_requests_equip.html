@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% load render_bundle from webpack_loader %}
+{% block title %}Комплектация заявок на склад{% endblock %}
+{% block content %}
+  <h4>Комплектация заявок на склад</h4>
+  <div id="app">
+    <product-requests-equip></product-requests-equip>
+  </div>
+{% endblock %}
+{% block extra_js %}
+  {% render_bundle 'chunk-common' %}
+  {% render_bundle 'chunk-requests-equip' %}
+  {% render_bundle 'main' %}
+{% endblock %}
+{% block json_data %}
+  {{ block.super }}
+  {{ products_request|json_script:"products-request" }}
+  {{ sold_qty|json_script:"last-sales" }}
+{% endblock %}
