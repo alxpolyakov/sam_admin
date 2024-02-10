@@ -96,3 +96,6 @@ sample_html/
 #vue_frontend/package-lock.json
 vue_frontend/webpack-stats.json
 static/vue/*
+
+#ignore database dump
+/config/*/dump
