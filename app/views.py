@@ -452,6 +452,7 @@ class StockOnDateView(ListView):
             }
 
 
+
 class RequestFromStockView(RequestStatisticsView):
     template_name = 'app/request_from_stock.html'
     model = Product
@@ -489,3 +490,7 @@ class RequestFromStockView(RequestStatisticsView):
                 ordered=Coalesce(ordered, Value(0)))
             .order_by("group__name", "sku")
         )
+
+   
+class RequestsEquipView(TemplateView):
+    template_name = 'app/storage_admin_requests_equip.html'

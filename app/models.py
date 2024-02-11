@@ -165,6 +165,9 @@ class ShopPassword(models.Model):
 
 class Supplier(models.Model):
     name = models.CharField(max_length=255)
+    email = models.EmailField(null=True)
+    phone = models.CharField(null=True)
+    is_active = models.BooleanField(default=True)
 
     class Meta:
         verbose_name = 'Поставщик'
@@ -175,7 +178,7 @@ class Product(models.Model):
     group = models.ForeignKey(KeyType, verbose_name="Группа", on_delete=models.CASCADE,
                               related_name='products')
     service_id = models.PositiveIntegerField(null=True, blank=True, unique=True)
-    supplier = models.ForeignKey(Supplier, on_delete=models.SET_NULL, blank=True, null=True)
+    suppliers = models.ManyToManyField(Supplier, blank=True)
     sku = models.CharField(max_length=255, verbose_name='Артикул')
     is_active = models.BooleanField(default=False, verbose_name="Активен")
     stock_qty = models.IntegerField(null=True)
