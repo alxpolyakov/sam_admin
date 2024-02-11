@@ -17,7 +17,7 @@ from django.db.models import Sum, F, Count
 from django.db.models.expressions import RawSQL, Subquery, OuterRef, Value
 from django.contrib import messages
 from .models import Shop, User, ShopPassword, ShopStock, ProductRequest, \
-    Product, GOOD, Order, AuthLog, ProductRequestItem
+    Product, GOOD, Order, AuthLog, ProductRequestItem, Supplier
 from urllib.parse import urlencode
 from django.utils.timezone import now
 import secrets
@@ -429,8 +429,8 @@ class StockOnDateView(ListView):
                 item__group_id=OuterRef('group_id'),
                 request__shop_id__in=self.workshops,
                 request__ts__gte=datetime.date(self.from_date)).values(
-                "item__group_id").annotate(total_orded=Sum("qty")).values(
-                "total_orded"))
+                "item__group_id").annotate(total_ordered=Sum("qty")).values(
+                "total_ordered"))
         qs = (
             Product.objects
             .select_related("group_id", "group__name")
@@ -450,3 +450,42 @@ class StockOnDateView(ListView):
                 "group_name": group["group__name"],
                 "total": group["sub_total"] + (group["ordered"] or 0)
             }
+
+
+class RequestFromStockView(RequestStatisticsView):
+    template_name = 'app/request_from_stock.html'
+    model = Product
+
+    def dispatch(self, request, *args, **kwargs):
+        self.suppliers = Supplier.objects.all()
+        return super().dispatch(request, *args, **kwargs)
+
+    def post(self, request, *args, **kwargs):
+        suppliers = request.POST.get('suppliers', None)
+        if suppliers is not None:
+            self.suppliers = Supplier.objects.filter(id__in=suppliers)
+        else:
+            self.suppliers = Supplier.objects.all()
+        return super().post(request, *args, **kwargs)
+
+    def get_context_data(self, *args, **kwargs):
+        context = super().get_context_data(*args, **kwargs)
+        context['suppliers'] = Supplier.objects.all()
+        return context
+
+    def get_queryset(self):
+        ordered = Subquery(
+            ProductRequestItem.objects.select_related("item__id", "item__group_id", "item__group__name").filter(
+                item=OuterRef('id'),
+                request__ts__gte=datetime.date(self.start_date),
+                request__ts__lte=datetime.date(self.end_date)).values("item__id").annotate(total_ordered=Sum("qty")).values_list(
+                "total_ordered"))
+        return (
+            Product.objects
+            .select_related("group_id", "group__name")
+            .filter(type="G") # supplier__id__in=self.suppliers)
+            .values("group__name", "sku", "stock_qty")
+            .annotate(
+                ordered=Coalesce(ordered, Value(0)))
+            .order_by("group__name", "sku")
+        )
