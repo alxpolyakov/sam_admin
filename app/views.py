@@ -3,6 +3,7 @@ from datetime import timedelta, datetime
 
 from django.db import models
 from django.db.models.functions import Coalesce
+from django.forms import model_to_dict
 from django.shortcuts import redirect, render
 from django.contrib.auth.decorators import login_required
 from rest_framework.generics import ListAPIView, UpdateAPIView
@@ -475,21 +476,29 @@ class RequestFromStockView(RequestStatisticsView):
         return context
 
     def get_queryset(self):
-        ordered = Subquery(
-            ProductRequestItem.objects.select_related("item__id", "item__group_id", "item__group__name").filter(
-                item=OuterRef('id'),
+        items = ProductRequestItem.objects.select_related("item__id", "item__group_id", "item__group__name").filter(
                 request__ts__gte=datetime.date(self.start_date),
-                request__ts__lte=datetime.date(self.end_date)).values("item__id").annotate(total_ordered=Sum("qty")).values_list(
-                "total_ordered"))
-        return (
+                request__ts__lte=datetime.date(self.end_date)).values("item__id").annotate(total_ordered=Sum("qty")).values(
+                "item__id", "total_ordered")
+
+        ordered = {}
+        for item in items:
+            ordered[item["item__id"]] = ordered.get(item["item__id"], 0) + item["total_ordered"]
+
+        products = (
             Product.objects
-            .select_related("group_id", "group__name")
+            .select_related("group")
             .filter(type="G") # supplier__id__in=self.suppliers)
-            .values("group__name", "sku", "stock_qty")
-            .annotate(
-                ordered=Coalesce(ordered, Value(0)))
             .order_by("group__name", "sku")
         )
+
+        for product in products:
+            yield {
+                "group_name": product.group.name,
+                "ordered": ordered.get(product.id, 0),
+                "sku": product.sku,
+                "stock_qty": product.stock_qty
+            }
 
    
 class RequestsEquipView(TemplateView):
