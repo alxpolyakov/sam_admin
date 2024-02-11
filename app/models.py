@@ -167,6 +167,7 @@ class Supplier(models.Model):
     name = models.CharField(max_length=255)
     email = models.EmailField(null=True)
     phone = models.CharField(null=True)
+    is_active = models.BooleanField(default=True)
 
     class Meta:
         verbose_name = 'Поставщик'
