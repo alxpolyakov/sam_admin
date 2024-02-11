@@ -354,3 +354,14 @@ class ProductAccept(models.Model):
     qty = models.IntegerField()
     ts = models.DateTimeField()
 
+
+class SupplierOrder(models.Model):
+    supplier = models.ForeignKey(Supplier, blank=True, null=True, on_delete=models.SET_NULL)
+    ts = models.DateTimeField(auto_created=True)
+    is_notified = models.BooleanField(default=False)
+
+
+class SupplierOrderItem(models.Model):
+    order = models.ForeignKey(SupplierOrder, on_delete=models.CASCADE)
+    item = models.ForeignKey(Product, on_delete=models.CASCADE)
+    qty = models.PositiveSmallIntegerField()

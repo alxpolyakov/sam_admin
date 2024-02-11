@@ -572,8 +572,12 @@ class ProductRequestsListAPIView(APIView):
         date_from = request.GET.get('dateFrom', now().date())
         date_to = request.GET.get('dateTo', now().date())
         shop_id = self.request.session.get('shop_id', None)
-        qs = ProductRequestDocument.objects.filter(shop_id=shop_id, ts__gte=date_from,
-                                                   ts__date__lte=date_to,).order_by('-ts')
+        shop = Shop.objects.get(id=shop_id)
+        qs = ProductRequestDocument.objects.filter(ts__gte=date_from,
+                                                   ts__date__lte=date_to, ).order_by('-ts')
+        if shop.sort > 0:
+            qs = qs.filter(shop_id=shop_id)
+
         ser = ProductRequestDocumentSerializer(qs, many=True,
                                                context={'request': request, 'shop_id': shop_id}
                                                )

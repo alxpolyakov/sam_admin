@@ -25,8 +25,11 @@ SECRET_KEY = 'django-insecure-%h(ttsjudu$g*^mt(lfs-piz%rf@^ns-fl$a(j=+g_)tn9v83_
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = ['admin-sam-masters.netadmin.by', '127.0.0.1']
-
+ALLOWED_HOSTS = ['admin-sam-masters.netadmin.by', '127.0.0.1', '192.168.33.49']
+CSRF_ALLOWED_ORIGINS = ['https://admin-sam-masters.netadmin.by', '192.168.33.49']
+CSRF_TRUSTED_ORIGINS = ['https://admin-sam-masters.netadmin.by']
+#CSRF_HEADER_NAME = 'X-Csrftoken'
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https',)
 
 # Application definition
 
