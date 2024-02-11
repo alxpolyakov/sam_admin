@@ -424,14 +424,17 @@ class StockOnDateView(ListView):
 
     def get_queryset(self):
         ordered = Subquery(
-            ProductRequestItem.objects.select_related("item__group_id",
-                                                      "request__shop_id"
-                                                      "item__group__name").filter(
+            ProductRequestItem.objects
+            .select_related("item__group_id","request__shop_id", "item__group__name")
+            .filter(
                 item__group_id=OuterRef('group_id'),
                 request__shop_id__in=self.workshops,
-                request__ts__gte=datetime.date(self.from_date)).values(
-                "item__group_id").annotate(total_ordered=Sum("qty")).values(
-                "total_ordered"))
+                request__ts__gte=datetime.date(self.from_date))
+            .values("item__group_id")
+            .annotate(total_ordered=Sum("qty"))
+            .values("total_ordered")
+        )
+
         qs = (
             Product.objects
             .select_related("group_id", "group__name")
@@ -476,14 +479,18 @@ class RequestFromStockView(RequestStatisticsView):
         return context
 
     def get_queryset(self):
-        items = ProductRequestItem.objects.select_related("item__id", "item__group_id", "item__group__name").filter(
+        items = (
+            ProductRequestItem.objects
+            .select_related("item__id", "item__group_id", "item__group__name")
+            .filter(
                 request__ts__gte=datetime.date(self.start_date),
-                request__ts__lte=datetime.date(self.end_date)).values("item__id").annotate(total_ordered=Sum("qty")).values(
-                "item__id", "total_ordered")
+                request__ts__lte=datetime.date(self.end_date))
+            .values("item__id")
+            .annotate(total_ordered=Sum("qty"))
+            .values("item__id", "total_ordered")
+        )
 
-        ordered = {}
-        for item in items:
-            ordered[item["item__id"]] = ordered.get(item["item__id"], 0) + item["total_ordered"]
+        ordered = {item["item__id"]: item["total_ordered"] for item in items}
 
         products = (
             Product.objects
