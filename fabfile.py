@@ -9,7 +9,7 @@ def deploy(c):
     conn = Connection(HOST, USER, PORT)
     conn.run('cd %s; git pull origin master' % (DST_DIR,))
     print('cd %s; '
-             'source .env/bin/activate; pip install -r %s/requierements.txt' % (DST_DIR, DST_DIR,))
+          'source .env/bin/activate; pip install -r %s/requierements.txt' % (DST_DIR, DST_DIR,))
     conn.run('cd %s; '
              'source .env/bin/activate; pip install -r %s/requierements.txt' % (DST_DIR, DST_DIR,))
     conn.run('cd %s; npm install; npm run build' % (NPM_DIR,))

@@ -11,7 +11,7 @@ https://docs.djangoproject.com/en/4.2/ref/settings/
 """
 
 from pathlib import Path
-
+import os
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -25,8 +25,10 @@ SECRET_KEY = 'django-insecure-%h(ttsjudu$g*^mt(lfs-piz%rf@^ns-fl$a(j=+g_)tn9v83_
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = ['admin-sam-masters.netadmin.by', '127.0.0.1']
-
+ALLOWED_HOSTS = ['admin-sam-masters.netadmin.by', '127.0.0.1', '192.168.33.49']
+CSRF_ALLOWED_ORIGINS = ['https://admin-sam-masters.netadmin.by', '192.168.33.49']
+CSRF_TRUSTED_ORIGINS = ['https://admin-sam-masters.netadmin.by']
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https',)
 
 # Application definition
 
@@ -50,6 +52,9 @@ INSTALLED_APPS = [
     'old'
 ]
 
+if os.getenv('SHOW_DEBUG_TOOLBAR'):
+    INSTALLED_APPS += ["debug_toolbar"]
+
 MIDDLEWARE = [
     # "debug_toolbar.middleware.DebugToolbarMiddleware",
     'django.middleware.security.SecurityMiddleware',
@@ -60,6 +65,9 @@ MIDDLEWARE = [
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
+if os.getenv('SHOW_DEBUG_TOOLBAR'):
+    MIDDLEWARE = ["debug_toolbar.middleware.DebugToolbarMiddleware"] + MIDDLEWARE
+
 INTERNAL_IPS = ["127.0.0.1"]
 ROOT_URLCONF = 'sam_masters.urls'
 

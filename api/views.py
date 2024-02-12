@@ -572,11 +572,15 @@ class ProductRequestsListAPIView(APIView):
         date_from = request.GET.get('dateFrom', now().date())
         date_to = request.GET.get('dateTo', now().date())
         shop_id = self.request.session.get('shop_id', None)
-        qs = ProductRequestDocument.objects.filter(shop_id=shop_id, ts__gte=date_from,
-                                                   ts__date__lte=date_to,).order_by('-ts')
+        shop = Shop.objects.get(id=shop_id)
+        qs = ProductRequestDocument.objects.filter(ts__date__gte=date_from, ts__date__lte=date_to)\
+            .prefetch_related('items', 'items__item', 'items__item__shop_stock', 'items__item__group')\
+            .order_by('-ts')
+        if shop.sort > 0:
+            qs = qs.filter(shop_id=shop_id)
+
         ser = ProductRequestDocumentSerializer(qs, many=True,
-                                               context={'request': request, 'shop_id': shop_id}
-                                               )
+                                               context={'request': request, 'shop_id': shop_id})
         data = json.loads(json.dumps(ser.data))
         for r in data:
             c = 1
@@ -1535,3 +1539,17 @@ class StorageAdminView(APIView):
             return self.send_to_shop(data)
         else:
             pass
+
+
+class AddItemToDocView(APIView):
+    def post(self, request, pk, **kwargs):
+        product_id = request.data.get('productID', None)
+        product = Product.objects.get(id=product_id)
+        qty = int(request.data.get('qty', None))
+        doc = ProductRequestDocument.objects.get(id=pk)
+        req = ProductRequest.objects.create(shop=doc.shop, user=request.user, document=doc)
+        ProductRequestItem.objects.create(
+            request=req, document=doc, qty=qty, item=product
+        )
+        return Response({'success': True})
+

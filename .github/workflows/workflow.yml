@@ -20,7 +20,7 @@ jobs:
 
       - name: Install dependencies
         working-directory: vue_frontend
-        run: npm install
+        run: npm ci
 
       - name: Run Vue build
         working-directory: vue_frontend
@@ -47,6 +47,9 @@ jobs:
           uses: actions/download-artifact@v4
           with:
             name: build
+            
+        - name: directory
+          run: ls vue_frontend/
 
         - name: directory
           run: ls vue_frontend/

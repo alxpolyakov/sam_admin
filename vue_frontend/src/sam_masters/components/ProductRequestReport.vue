@@ -33,14 +33,75 @@
                  :class="(idx==0)?'show':''"
                  data-parent="#accordionExample">
                 <div class="card-body">
-                  <p class="text-right" >
+                  <div class="text-right mb-3" >
                     <button v-if="doc.can_edit_accepted_qty"
                         class="btn btn-sm btn-info"
                     @click="acceptDocument(doc)">Приходовать</button>
+                    <button class="btn btn-sm btn-warning" data-toggle="modal" :data-target="'#add-item-modal-'+doc.id">
+                      <i class="fa-solid fa-plus"></i>
+                    </button>
+                    <div class="modal fade" :id="'add-item-modal-'+doc.id" tabindex="-1" role="dialog"
+                         :aria-labelledby="'add-item-modal-lbl-'+doc.id" aria-hidden="true">
+                      <div class="modal-dialog modal-lg" role="document">
+                        <div class="modal-content">
+                          <div class="modal-header">
+                            <h5 class="modal-title" :id="'#add-item-modal-lbl-'+doc.id"
+                                v-text="'Добавить продукт в запрос №'+doc.id"></h5>
+                            <button type="button" class="close" data-dismiss="modal" aria-label="Close" @click="resetData()">
+                              <span aria-hidden="true">&times;</span>
+                            </button>
+                          </div>
+                          <div class="modal-body text-left">
+                            <div class="row">
+                              <div class="col-10">
+                                <label>Артикул</label>
+                                <vue-bootstrap-autocomplete
+                                  :ref="'productSearch'+doc.id"
+                                  class=""
+                                  v-model="productsQuery"
+                                  :ieCloseFix="false"
+                                  :data="searchedProducts"
+                                  :serializer="(item) => item.sku"
+                                  :maxMatches="999"
+                                  @hit="onProductSelect($event)"
+                                  placeholder="Введите артикул заготовки"
+                                  @input="searchProduct">
+                                <template slot="suggestion" slot-scope="{ data, htmlText }">
+                                  <div>
+                                    <span class="ml-4" v-html="htmlText"></span>
+                                    <small class="ml-4 gray" v-text="data.group_name"></small>
+                                  </div>
+                                </template>
+                              </vue-bootstrap-autocomplete>
+                              </div>
+                              <div class="col-2 form-group">
+                                <label>Кол-во</label>
+                                <input type="number" step="1" min="1" class="form-control" v-model="qty">
+                              </div>
+                            </div>
+                            <div class="row">
+                              <div class="col-12 form-group">
+                                <label>Комментарий</label>
+                                <input type="text" class="form-control" v-model="comment">
+                              </div>
+                            </div>
+                            <div class="row">
+                              <div class="col-12 text-right">
+                                <button class="btn btn-primary" @click="addItem(doc.id, idx)">Добавить</button>
+                              </div>
+                            </div>
+
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                    &nbsp;
                     <button v-if="doc.can_edit_qty" title="Сохранить количество"
                             @click="updateQty(doc)"
                         class="btn btn-sm btn-info">Сохранить</button>
-                  </p>
+                  </div>
+
+
                     <table class="table table-sm table-condensed">
                       <thead>
                         <tr>
@@ -110,6 +171,9 @@
 </template>
 
 <script>
+import VueBootstrapAutocomplete from '@vue-bootstrap-components/vue-bootstrap-autocomplete';
+import {debounce} from 'lodash';
+
 const moment = require('moment');
 
 const categories = JSON.parse(document.getElementById('key-types').innerText)
@@ -121,7 +185,7 @@ axios.defaults.xsrfCookieName = 'csrftoken';
 
 export default {
   name: 'ProductRequestReport',
-  components: {},
+  components: {VueBootstrapAutocomplete},
   props: {
     isAccept: null
   },
@@ -134,6 +198,11 @@ export default {
       dateFrom: moment().subtract(1, 'M').format('YYYY-MM-DD'),
       dateTo:  moment().format('YYYY-MM-DD'),
       sourceURL: null,
+      productsQuery: null,
+      selectedProduct: null,
+      qty: 0,
+      searchedProducts: [],
+      comment: null
     }
   },
   mounted() {
@@ -161,7 +230,7 @@ export default {
               if (doc.can_edit_accepted_qty && item.accepted_qty === null){
 
                 item.accepted_qty = 0
-                console.log(item)
+                // console.log(item)
               }
             })
           })
@@ -189,7 +258,21 @@ export default {
         alert('Заполните все значения')
       })
     },
-
+    searchProduct: debounce(function(){
+      let self = this
+      if(!self.productsQuery){
+        self.searchedProducts = []
+      }
+      const url = `/api/product-search/?q=${encodeURI(self.productsQuery)}&area=workspace`
+      axios.get(url).then(function (resp) {
+        self.searchedProducts = resp.data
+      }).catch(function (err){
+        console.log(err);
+      })
+    }, 0),
+    onProductSelect(evt){
+      this.selectedProduct = evt
+    },
     acceptDocument(document) {
       let self = this
       let data = {request: document.id, items: []}
@@ -220,7 +303,48 @@ export default {
       }).catch(function (err) {
         console.log(err)
       })
-
+    },
+    addItem(docID){
+      let self = this
+      if (this.qty === 0){
+        alert('Введите положительное число')
+        return
+      }
+      if (this.selectedProduct === null){
+        alert('Укажите продукт')
+        return
+      }
+      let isErr ;
+      let data = {
+        productID: self.selectedProduct.id,
+        qty: self.qty
+      }
+      axios.post(`/api/product-request/${docID}/add-item/`, data).then(function (resp) {
+        // self.documents[idx].items.push(resp.data)
+        if (!resp.data.success) {
+          isErr = true
+          return
+        }
+        alert('Добавлено')
+        self.initData()
+      }).catch(function (err) {
+        console.log(err)
+        isErr = true
+        alert('Ошибка')
+      })
+      if(isErr){
+        return;
+      }
+      this.resetData()
+    },
+    resetData(){
+      this.qty = null
+      this.searchedProducts = []
+      this.selectedProduct = null
+      this.comment = null
+      document.querySelector(".modal-backdrop").style.display = "none"
+      document.querySelector('.modal.fade.show').style.display = "none"
+      document.querySelector('.modal.fade.show').classList.remove("show")
     }
   },
   computed: {

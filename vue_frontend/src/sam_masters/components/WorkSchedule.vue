@@ -67,7 +67,6 @@
             >
               <div v-text="x.text" :class="(x.dow === 0 || x.dow === 6)?'rest':''"></div>
               <button class="btn btn-sm btn-block btn-primary"
-
                       v-if="assignedShops[x.string].doubles.length > 0"
                data-toggle="modal" :data-target="'#status-modal-'+idx" >Дубли</button>
               <button
@@ -101,7 +100,6 @@
                     </div>
                   </div>
                 </div>
-
 
               </div>
               <div class="modal fade" :id="'status-modal-'+idx" tabindex="-1" role="dialog"

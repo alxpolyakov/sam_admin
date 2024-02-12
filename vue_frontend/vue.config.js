@@ -11,7 +11,7 @@ const pages = {
       'chunk-product-request-accept-list', 'chunk-product-request-report',
       'chunk-login-control', 'chunk-workers', 'chunk-shops', 'chunk-report-card',
       'chunk-schedule-config', 'chunk-report-workers', 'chunk-report-shops',
-      'chunk-report-balance', 'chunk-storage-admin'
+      'chunk-report-balance', 'chunk-storage-admin', 'chunk-requests-equip'
 
     ]
   },

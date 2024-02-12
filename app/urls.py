@@ -11,7 +11,7 @@ from app.views import LoginView, HomeView, SMSRedirectView, LogoutView, \
     ScheduleConfigView, \
     ReportShopsView, ReportWorkersView, ProductsBalanceReport, \
     StorageAdminView, ProductAddView, RequestStatisticsView, OrderRequestView, \
-    StockOnDateView
+    StockOnDateView, RequestsEquipView, RequestFromStockView
 
 urlpatterns = [
     path('', HomeView.as_view(), name='home'),
@@ -31,6 +31,7 @@ urlpatterns = [
     path('request-statistics/', RequestStatisticsView.as_view(), name='request-statistics'),
     path('order-request', OrderRequestView.as_view(), name='order-request'),
     path('stock-on-date', StockOnDateView.as_view(), name='stock-on-date'),
+    path('request-from-stock', RequestFromStockView.as_view(), name='request-from-stock'),
     # path('product-request-accept-report/', RequestAcceptListView.as_view(), name='product-request-accept-report'),
     path('product-request-report/', ProductRequestReport.as_view(), name='product-request-report'),
     path('login-control/', LoginControlView.as_view(), name='login-control'),
@@ -42,6 +43,8 @@ urlpatterns = [
     path('report-products-balance/', ProductsBalanceReport.as_view(), name='products-balance'),
     path('storage-admin/unprocessed/', StorageAdminView.as_view(new_only=True, to_storage=False),
          name='new-product-requests'),
+    path('storage-admin/requests-equip/', RequestsEquipView.as_view(),
+         name='product-requests-equip'),
     path('storage-admin/processed/', StorageAdminView.as_view(new_only=False, to_storage=False),
          name='storage-invoices'),
     # path('storage-admin/refill-report/',  StorageAdminView.as_view(to_storage=True), name='storage-refill-report')
