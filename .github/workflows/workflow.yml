@@ -32,7 +32,6 @@ jobs:
           name: build
           path: |
             static
-            media
             templates
             vue_frontend/webpack-stats.json
 
