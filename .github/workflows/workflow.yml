@@ -3,7 +3,7 @@ on:
   push:
   pull_request:
     branches:
-      - master
+      - deploy
 
 jobs:
   build:
@@ -32,7 +32,6 @@ jobs:
           name: build
           path: |
             static
-            media
             templates
             vue_frontend/webpack-stats.json
 
@@ -52,11 +51,14 @@ jobs:
         - name: directory
           run: ls vue_frontend/
 
+        - name: directory
+          run: ls vue_frontend/
+
         - name: Run rsync
           uses: easingthemes/ssh-deploy@main
           with:
               SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
-              ARGS: "-rlgoDzvc --delete -i"
+              ARGS: "-avz --delete"
               SOURCE: "."
               REMOTE_HOST: ${{ secrets.REMOTE_HOST }}
               REMOTE_USER: ${{ secrets.REMOTE_USER }}
