@@ -3,7 +3,7 @@ on:
   push:
   pull_request:
     branches:
-      - deploy
+      - master
 
 jobs:
   build:
@@ -47,12 +47,6 @@ jobs:
           uses: actions/download-artifact@v4
           with:
             name: build
-            
-        - name: directory
-          run: ls vue_frontend/
-
-        - name: directory
-          run: ls vue_frontend/
 
         - name: Run rsync
           uses: easingthemes/ssh-deploy@main
@@ -64,5 +58,5 @@ jobs:
               REMOTE_USER: ${{ secrets.REMOTE_USER }}
               REMOTE_PORT: ${{ secrets.REMOTE_PORT }}
               TARGET: ${{ secrets.REMOTE_TARGET }}
-              EXCLUDE: ".*, usage.md"
+              EXCLUDE: ".*, usage.md, *.xlsx"
               SCRIPT_AFTER: scripts/deploy.sh
