@@ -34,9 +34,13 @@
                  data-parent="#accordionExample">
                 <div class="card-body">
                   <p class="text-right" >
+
                     <button v-if="doc.can_edit_accepted_qty"
                         class="btn btn-sm btn-info"
                     @click="acceptDocument(doc)">Приходовать</button>
+                    <button class="btn btn-sm btn-warning">
+                      <i class="fa-solid fa-plus"></i>
+                    </button>
                     <button v-if="doc.can_edit_qty" title="Сохранить количество"
                             @click="updateQty(doc)"
                         class="btn btn-sm btn-info">Сохранить</button>

@@ -452,7 +452,6 @@ class StockOnDateView(ListView):
             }
 
 
-
 class RequestFromStockView(RequestStatisticsView):
     template_name = 'app/request_from_stock.html'
     model = Product
