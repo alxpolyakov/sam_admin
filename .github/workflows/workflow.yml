@@ -43,20 +43,10 @@ jobs:
         - name: Checkout code
           uses: actions/checkout@v4
 
-        - name: Show list
-          run: |
-            ls -al static
-
         - name: Download build
           uses: actions/download-artifact@v4
           with:
             name: build
-
-        - name: Show list
-          run: |
-            ls -al static
-            ls -al static/vue/css
-            ls -al static/vue/js
 
         - name: Run rsync
           uses: easingthemes/ssh-deploy@main
