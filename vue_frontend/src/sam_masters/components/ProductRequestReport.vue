@@ -101,7 +101,6 @@
                         class="btn btn-sm btn-info">Сохранить</button>
                   </div>
 
-
                     <table class="table table-sm table-condensed">
                       <thead>
                         <tr>
