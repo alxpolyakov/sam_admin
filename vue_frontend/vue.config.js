@@ -24,6 +24,12 @@ module.exports = {
   publicPath: process.env.NODE_ENV === 'production' ? '/static/vue'
     : 'http://localhost:8080/',
   outputDir: '../static/vue/',
+  configureWebpack: {
+    output: {
+      hashFunction: 'sha256',
+      hashDigestLength: 8,
+    }
+  },
 
   chainWebpack: config => {
 
@@ -55,7 +61,9 @@ module.exports = {
       config.plugins.delete(`html-${page}`);
       config.plugins.delete(`preload-${page}`);
       config.plugins.delete(`prefetch-${page}`);
-    })
+    });
+
+
 
     config
       .plugin('BundleTracker')
