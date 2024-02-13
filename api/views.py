@@ -1548,8 +1548,6 @@ class AddItemToDocView(APIView):
         qty = int(request.data.get('qty', None))
         doc = ProductRequestDocument.objects.get(id=pk)
         req = ProductRequest.objects.create(shop=doc.shop, user=request.user, document=doc)
-        ProductRequestItem.objects.create(
-            request=req, document=doc, qty=qty, item=product
-        )
+        ProductRequestItem.objects.create(request=req, document=doc, qty=qty, item=product)
         return Response({'success': True})
 
