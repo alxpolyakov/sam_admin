@@ -12,8 +12,10 @@ from .decorators import check_user_permission
 from django.utils.decorators import method_decorator
 from django.contrib.auth.views import LoginView, LogoutView
 from django.views.generic import TemplateView, RedirectView, ListView
-from .forms import AuthenticationForm, ShopSelectForm, ProductAddForm
-from django.urls import reverse
+from django.views.generic.edit import CreateView, DeleteView, UpdateView
+from .forms import AuthenticationForm, ShopSelectForm, ProductAddForm, \
+    SupplierForm
+from django.urls import reverse, reverse_lazy
 from django.db.models import Sum, F, Count
 from django.db.models.expressions import RawSQL, Subquery, OuterRef, Value
 from django.contrib import messages
@@ -509,3 +511,31 @@ class RequestFromStockView(RequestStatisticsView):
    
 class RequestsEquipView(TemplateView):
     template_name = 'app/storage_admin_requests_equip.html'
+
+
+class SuppliersView(ListView):
+    context_object_name = 'suppliers'
+    template_name = 'app/suppliers.html'
+    model = Supplier
+
+
+class SupplierAddView(CreateView):
+    context_object_name = 'supplier'
+    form_class = SupplierForm
+    template_name = 'app/supplier.html'
+    model = Supplier
+    success_url = reverse_lazy("suppliers")
+
+
+class SupplierUpdateView(UpdateView):
+    context_object_name = 'supplier'
+    form_class = SupplierForm
+    template_name = 'app/supplier.html'
+    model = Supplier
+    success_url = reverse_lazy("suppliers")
+
+
+class SupplierDeleteView(DeleteView):
+    model = Supplier
+    success_url = reverse_lazy("suppliers")
+

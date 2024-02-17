@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+{% block title %}Поставщик{% endblock %}
+{% block content %}
+  <h1>{% if supplier %}Изменить поставщика {{ supplier.name }}{% else %}Добавить поставщика{% endif %}</h1>
+  <div class="container">
+    <div class="row">
+      <div class="col-6">
+        <form method="post">
+          <div class="form-row align-items-end">
+            {{ form.non_field_errors }}
+            <div class="form-group col-12">
+              {{ form.name.errors }}
+              <label for="{{ form.name.id_for_label }}">Название:</label>
+              {{ form.name }}
+            </div>
+            <div class="form-group col-12">
+              {{ form.email.errors }}
+              <label for="{{ form.email.id_for_label }}">Email:</label>
+              {{ form.email }}
+            </div>
+            <div class="form-group col-12">
+              <label for="{{ form.phone.id_for_label }}">Телефон:</label>
+              {{ form.phone }}
+            </div>
+            <div class="form-group form-check col-12">
+              <label class="form-check-label" for="{{ form.is_active.id_for_label }}">Активный:</label>
+              {{ form.is_active }}
+            </div>
+            <div class="form-group col-12">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-primary px-5">Сохранить</button>
+              <a href="{% url 'suppliers' %}" class="btn btn-outline-primary">Отмена</a>
+              <button type="button" class="btn btn-danger float-right" data-target="#deleteModal" data-toggle="modal">Удалить</button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+  {% if supplier %}
+  <div class="modal fade" id="deleteModal">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="exampleModalLabel">Удаление</h5>
+          <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+            <span aria-hidden="true">&times;</span>
+          </button>
+        </div>
+        <div class="modal-body">
+          <p>Вы действительно хотите удалить <b>{{ supplier.name }}</b>?</p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="close-modal" data-dismiss="modal">Отмена</button>
+          <form action="{% url "supplier-delete" pk=supplier.pk %}" method="post">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-danger px-5">Да</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+{% endblock %}
