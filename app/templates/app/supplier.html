@@ -30,7 +30,9 @@
               {% csrf_token %}
               <button type="submit" class="btn btn-primary px-5">Сохранить</button>
               <a href="{% url 'suppliers' %}" class="btn btn-outline-primary">Отмена</a>
+              {% if supplier %}
               <button type="button" class="btn btn-danger float-right" data-target="#deleteModal" data-toggle="modal">Удалить</button>
+              {% endif %}
             </div>
           </div>
         </form>
