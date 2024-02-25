@@ -20,7 +20,8 @@ from django.db.models import Sum, F, Count
 from django.db.models.expressions import RawSQL, Subquery, OuterRef, Value
 from django.contrib import messages
 from .models import Shop, User, ShopPassword, ShopStock, ProductRequest, \
-    Product, GOOD, Order, AuthLog, ProductRequestItem, Supplier
+    Product, GOOD, Order, AuthLog, ProductRequestItem, Supplier, SupplierOrder, \
+    SupplierOrderItem
 from urllib.parse import urlencode
 from django.utils.timezone import now
 import secrets
@@ -463,29 +464,68 @@ class RequestFromStockView(RequestStatisticsView):
     model = Product
 
     def dispatch(self, request, *args, **kwargs):
+        self.orders = []
         self.suppliers = Supplier.objects.all()
         return super().dispatch(request, *args, **kwargs)
 
     def post(self, request, *args, **kwargs):
-        suppliers = request.POST.get('suppliers', None)
+        suppliers = request.POST.getlist('suppliers', None)
         if suppliers is not None:
-            self.suppliers = Supplier.objects.filter(id__in=suppliers)
+            self.suppliers = Supplier.objects.filter(pk__in=suppliers)
         else:
             self.suppliers = Supplier.objects.all()
+
+        suppliers_ = request.POST.getlist('supplier', None)
+        if suppliers_ is not None:
+            self.orders = []
+            for supplier_id in suppliers_:
+                supplier = Supplier.objects.get(id=supplier_id)
+                items = request.POST.getlist(
+                    f'supplier[{supplier_id}][items]',
+                    None
+                )
+                totals = request.POST.getlist(
+                    f'supplier[{supplier_id}][qty]',
+                    None
+                )
+                if items and totals and len(items) == len(totals):
+                    order = SupplierOrder.objects.create(
+                        supplier=supplier,
+                        ts=datetime.now()
+                    )
+                    for i, sku in enumerate(items):
+                        SupplierOrderItem.objects.create(
+                            order=order,
+                            item=Product.objects.get(sku=sku),
+                            qty=totals[i]
+                        )
+                self.orders.append({
+                    "order": order,
+                    "supplier": supplier
+                })
         return super().post(request, *args, **kwargs)
 
     def get_context_data(self, *args, **kwargs):
         context = super().get_context_data(*args, **kwargs)
         context['suppliers'] = Supplier.objects.all()
+        context['total_suppliers'] = {
+            supplier.id: supplier.name for supplier in self.suppliers
+        }
+        context['orders'] = self.orders
         return context
 
     def get_queryset(self):
         items = (
             ProductRequestItem.objects
-            .select_related("item__id", "item__group_id", "item__group__name")
+            .select_related(
+                "item__id",
+                "item__group_id",
+                "item__group__name",
+                "item__suppliers")
             .filter(
                 request__ts__gte=datetime.date(self.start_date),
-                request__ts__lte=datetime.date(self.end_date))
+                request__ts__lte=datetime.date(self.end_date),
+                item__suppliers__in=self.suppliers)
             .values("item__id")
             .annotate(total_ordered=Sum("qty"))
             .values("item__id", "total_ordered")
@@ -493,16 +533,25 @@ class RequestFromStockView(RequestStatisticsView):
 
         ordered = {item["item__id"]: item["total_ordered"] for item in items}
 
+        if not self.suppliers:
+            self.suppliers = Supplier.objects.all()
+
         products = (
             Product.objects
             .select_related("group")
-            .filter(type="G") # supplier__id__in=self.suppliers)
+            .prefetch_related("suppliers")
+            .filter(type="G", suppliers__in=self.suppliers)
             .order_by("group__name", "sku")
+            .distinct()
         )
 
         for product in products:
             yield {
+                "id": product.pk,
                 "group_name": product.group.name,
+                "suppliers": json.dumps({
+                    supplier.id: supplier.name
+                    for supplier in product.suppliers.all()}),
                 "ordered": ordered.get(product.id, 0),
                 "sku": product.sku,
                 "stock_qty": product.stock_qty
@@ -538,4 +587,3 @@ class SupplierUpdateView(UpdateView):
 class SupplierDeleteView(DeleteView):
     model = Supplier
     success_url = reverse_lazy("suppliers")
-
