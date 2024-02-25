@@ -587,3 +587,38 @@ class SupplierUpdateView(UpdateView):
 class SupplierDeleteView(DeleteView):
     model = Supplier
     success_url = reverse_lazy("suppliers")
+
+
+class OrderRequestToSupplierView(ListView):
+    context_object_name = 'orders'
+    template_name = 'app/order-request-to-supplier.html'
+    model = SupplierOrderItem
+
+    def dispatch(self, request, *args, **kwargs):
+        today = datetime.now()
+        start_month = today.replace(day=1)
+        self.start_date = start_month
+        self.end_date = today
+        return super().dispatch(request, *args, **kwargs)
+
+    def post(self, request, *args, **kwargs):
+        date_start = request.POST.get('date_start', None)
+        date_end = request.POST.get('date_end', None)
+        if date_start is not None and date_end is not None:
+            self.start_date = datetime.strptime(date_start, "%d.%m.%Y")
+            self.end_date = datetime.strptime(date_end, "%d.%m.%Y")
+        return self.get(request, *args, **kwargs)
+
+    def get_context_data(self, *args, **kwargs):
+        context = super().get_context_data(*args, **kwargs)
+        context['date_start'] = self.start_date.strftime("%d.%m.%Y")
+        context['date_end'] = self.end_date.strftime("%d.%m.%Y")
+        return context
+
+    def get_queryset(self):
+        return SupplierOrderItem.objects.select_related("order", "order__supplier", "item__group").filter(
+            order__ts__gte=datetime.date(self.start_date),
+            order__ts__lte=datetime.date(self.end_date)
+        )
+                #.values("item__group__name", "item__sku").annotate(
+            #total=Sum("qty")).order_by("-total"))
