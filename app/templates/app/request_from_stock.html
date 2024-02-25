@@ -145,7 +145,7 @@
       const btn = document.getElementById("order");
       const selectors = document.querySelectorAll("input.product__qty");
       const select = $('#suppliers')[0].selectedOptions;
-      const totalSuppliers = {{ total_suppliers|safe }};
+      const selectedSuppliers = {{ selected_suppliers|safe }};
       selectors.forEach(selector => {
           selector.addEventListener("input", e => {
               btn.style.display = "block";
@@ -153,7 +153,7 @@
               const productName = e.target.dataset.name;
               const suppliers = JSON.parse(e.target.dataset.suppliers);
               for (const [id, name] of Object.entries(suppliers)) {
-                  if (id in totalSuppliers) {
+                  if (id in selectedSuppliers) {
                       if (!(id in request)) {
                           request[id] = {
                               "name": name,

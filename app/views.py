@@ -508,7 +508,7 @@ class RequestFromStockView(RequestStatisticsView):
     def get_context_data(self, *args, **kwargs):
         context = super().get_context_data(*args, **kwargs)
         context['suppliers'] = Supplier.objects.all()
-        context['total_suppliers'] = {
+        context['selected_suppliers'] = {
             supplier.id: supplier.name for supplier in self.suppliers
         }
         context['orders'] = self.orders
