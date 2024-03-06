@@ -13,7 +13,7 @@ from app.views import LoginView, HomeView, SMSRedirectView, LogoutView, \
     StorageAdminView, ProductAddView, RequestStatisticsView, OrderRequestView, \
     StockOnDateView, RequestsEquipView, RequestFromStockView, SuppliersView, \
     SupplierAddView, SupplierUpdateView, SupplierDeleteView, \
-    OrderRequestToSupplierView
+    OrderRequestToSupplierView, OrderRequestToSupplierEditView
 
 urlpatterns = [
     path('', HomeView.as_view(), name='home'),
@@ -33,6 +33,7 @@ urlpatterns = [
     path('request-statistics/', RequestStatisticsView.as_view(), name='request-statistics'),
     path('order-request', OrderRequestView.as_view(), name='order-request'),
     path('order-request-to-supplier/', OrderRequestToSupplierView.as_view(), name='order-request-to-supplier'),
+    path('order-request-to-supplier/<int:pk>/', OrderRequestToSupplierEditView.as_view(), name='order-request-to-supplier-edit'),
     path('stock-on-date', StockOnDateView.as_view(), name='stock-on-date'),
     path('request-from-stock', RequestFromStockView.as_view(), name='request-from-stock'),
 

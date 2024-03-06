@@ -1,7 +1,7 @@
 from django.contrib.auth.forms import AuthenticationForm, UsernameField
 from django import forms
 from django.utils.translation import gettext_lazy as _
-from .models import Shop, User, Product, Supplier
+from .models import Shop, User, Product, Supplier, SupplierOrderItem
 from django.contrib.auth.forms import UserCreationForm, UserChangeForm
 from django.contrib.auth.validators import UnicodeUsernameValidator
 
@@ -104,4 +104,30 @@ class SupplierForm(forms.ModelForm):
 
     class Meta:
         model = Supplier
+        fields = "__all__"
+
+
+class SupplierOrderForm(forms.ModelForm):
+
+    required_css_class = "required"
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        for visible in self.visible_fields():
+            if (hasattr(visible.field.widget, 'input_type') and
+                    visible.field.widget.input_type == 'checkbox'):
+                visible.field.widget.attrs['class'] = 'form-checkbox-input'
+            else:
+                visible.field.widget.attrs['class'] = 'form-control'
+
+    def is_valid(self):
+        data = super().is_valid()
+        for i in (self.fields if '__all__' in self.errors else self.errors):
+            attrs = self.fields[i].widget.attrs
+            attrs.update({'class': attrs.get('class', '') + ' is-invalid'})
+        return data
+
+    class Meta:
+        model = SupplierOrderItem
         fields = "__all__"

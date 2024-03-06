@@ -14,7 +14,7 @@ from django.contrib.auth.views import LoginView, LogoutView
 from django.views.generic import TemplateView, RedirectView, ListView
 from django.views.generic.edit import CreateView, DeleteView, UpdateView
 from .forms import AuthenticationForm, ShopSelectForm, ProductAddForm, \
-    SupplierForm
+    SupplierForm, SupplierOrderForm
 from django.urls import reverse, reverse_lazy
 from django.db.models import Sum, F, Count
 from django.db.models.expressions import RawSQL, Subquery, OuterRef, Value
@@ -592,7 +592,7 @@ class SupplierDeleteView(DeleteView):
 class OrderRequestToSupplierView(ListView):
     context_object_name = 'orders'
     template_name = 'app/order-request-to-supplier.html'
-    model = SupplierOrderItem
+    model = SupplierOrder
 
     def dispatch(self, request, *args, **kwargs):
         today = datetime.now()
@@ -616,9 +616,36 @@ class OrderRequestToSupplierView(ListView):
         return context
 
     def get_queryset(self):
-        return SupplierOrderItem.objects.select_related("order", "order__supplier", "item__group").filter(
-            order__ts__gte=datetime.date(self.start_date),
-            order__ts__lte=datetime.date(self.end_date)
-        )
+        return SupplierOrder.objects.select_related("supplier").filter(
+            ts__gte=datetime.date(self.start_date),
+            ts__lte=datetime.date(self.end_date)
+        ).order_by("-id")
                 #.values("item__group__name", "item__sku").annotate(
             #total=Sum("qty")).order_by("-total"))
+
+
+class OrderRequestToSupplierEditView(UpdateView):
+    context_object_name = 'order'
+    form_class = SupplierOrderForm
+    template_name = 'app/order-request-to-supplier-edit.html'
+    model = SupplierOrder
+    success_url = reverse_lazy("order-request-to-supplier")
+
+    def post(self, request, *args, **kwargs):
+        product_id = request.POST.get('product_id', None)
+        quantity = request.POST.get('quantity', None)
+        if product_id is not None and quantity is not None:
+            print(self.get_object())
+            item = Product.objects.get(id=product_id)
+            SupplierOrderItem.objects.update_or_create(
+                order=self.get_object(),
+                item=item,
+                qty=quantity
+            )
+        return self.get(request, *args, **kwargs)
+
+    def get_context_data(self, *args, **kwargs):
+        context = super().get_context_data(*args, **kwargs)
+        context["items"] = SupplierOrderItem.objects.select_related("item").filter(order=self.get_object())
+        context["products"] = Product.objects.filter(suppliers__in=[self.get_object().supplier]).order_by("sku")
+        return context
