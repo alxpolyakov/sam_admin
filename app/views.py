@@ -138,11 +138,11 @@ def stock_report(request, pk):
     ts = now()
     response = HttpResponse(content_type='application/vnd.ms-excel')
     filename = 'Остатки-%s-%s.xlsx' % (
-    shop.name, ts.strftime('%Y.%m.%d-%H:%m:%s'))
+        shop.name, ts.strftime('%Y.%m.%d-%H:%m:%s'))
     response['Content-Disposition'] = "attachment; filename*=utf-8''%s" \
                                       % (
-                                      quote(filename, safe='/', encoding=None,
-                                            errors=None),
+                                          quote(filename, safe='/', encoding=None,
+                                                errors=None),
                                       )
     # response['Content-Disposition'] = "attachment; filename*=UTF-8''REPORT.xlsx"
     col_headers = ['Группа', "Артикул", "Количество"]
@@ -428,7 +428,7 @@ class StockOnDateView(ListView):
     def get_queryset(self):
         ordered = Subquery(
             ProductRequestItem.objects
-            .select_related("item__group_id","request__shop_id", "item__group__name")
+            .select_related("item__group_id", "request__shop_id", "item__group__name")
             .filter(
                 item__group_id=OuterRef('group_id'),
                 request__shop_id__in=self.workshops,
@@ -557,7 +557,7 @@ class RequestFromStockView(RequestStatisticsView):
                 "stock_qty": product.stock_qty
             }
 
-   
+
 class RequestsEquipView(TemplateView):
     template_name = 'app/storage_admin_requests_equip.html'
 
@@ -620,8 +620,8 @@ class OrderRequestToSupplierView(ListView):
             ts__gte=datetime.date(self.start_date),
             ts__lte=datetime.date(self.end_date)
         ).order_by("-id")
-                #.values("item__group__name", "item__sku").annotate(
-            #total=Sum("qty")).order_by("-total"))
+        # .values("item__group__name", "item__sku").annotate(
+        # total=Sum("qty")).order_by("-total"))
 
 
 class OrderRequestToSupplierEditView(UpdateView):
@@ -634,6 +634,13 @@ class OrderRequestToSupplierEditView(UpdateView):
     def post(self, request, *args, **kwargs):
         product_id = request.POST.get('product_id', None)
         quantity = request.POST.get('quantity', None)
+        items_id = request.POST.getlist('items_id', None)
+        items_qty = request.POST.getlist('items_qty', None)
+        item_id = request.POST.get('item_id', None)
+
+        if item_id is not None:
+            SupplierOrderItem.objects.filter(id=item_id).delete()
+
         if product_id is not None and quantity is not None:
             print(self.get_object())
             item = Product.objects.get(id=product_id)
@@ -642,6 +649,11 @@ class OrderRequestToSupplierEditView(UpdateView):
                 item=item,
                 qty=quantity
             )
+
+        if items_id is not None and items_qty is not None:
+            for item_id, qty in zip(items_id, items_qty):
+                SupplierOrderItem.objects.filter(id=item_id).update(qty=qty)
+
         return self.get(request, *args, **kwargs)
 
     def get_context_data(self, *args, **kwargs):
