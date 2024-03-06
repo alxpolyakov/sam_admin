@@ -50,19 +50,15 @@
           <tr>
             <th scope="col">№</th>
             <th scope="col">Поставщик</th>
-            <th scope="col">Группа</th>
-            <th scope="col">Артикул</th>
-            <th scope="col">Количество</th>
+            <th scope="col">Дата заявки</th>
           </tr>
           </thead>
           <tbody>
-          {% for product in  orders %}
+          {% for order in  orders %}
             <tr>
-              <th scope="row">{{ forloop.counter }}</th>
-              <td>{{ product.order.supplier.name }}</td>
-              <td>{{ product.item.group.name }}</td>
-              <td>{{ product.item.sku }}</td>
-              <td>{{ product.qty }}</td>
+                <th scope="row"><a href="{% url 'order-request-to-supplier-edit' pk=order.pk %}">{{ order.id }}</a></th>
+              <td>{{ order.supplier.name }}</td>
+              <td>{{ order.ts }}</td>
             </tr>
           {% endfor %}
           </tbody>
