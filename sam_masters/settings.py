@@ -109,7 +109,7 @@ DATABASES = {
         'old': {
             'ENGINE': 'django.db.backends.mysql',
             'NAME': 'sam_masters',
-            'USER': 'alx',
+            'USER': 'samadmin',
             'CONN_MAX_AGE': 0,
             'PASSWORD': '112211',
             'HOST': '127.0.0.1',

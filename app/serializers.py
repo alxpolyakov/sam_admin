@@ -246,6 +246,7 @@ class ProductRequestDocumentSerializer(serializers.ModelSerializer):
     accepted_by = UserSerializer()
     can_edit_qty = serializers.SerializerMethodField('get_can_edit_qty')
     can_edit_accepted_qty = serializers.SerializerMethodField('get_can_edit_accepted_qty')
+    shop = ShopSerializer()
 
     def get_can_edit_qty(self, obj):
         # Оприходован
@@ -283,7 +284,7 @@ class ProductRequestDocumentSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = ProductRequestDocument
-        fields = ['id', 'shop_id', 'product_requests', 'accepted_by', 'accepted_at',
+        fields = ['id', 'shop', 'product_requests', 'accepted_by', 'accepted_at',
                   'can_edit_qty', 'can_edit_accepted_qty', 'is_sent']
 
 

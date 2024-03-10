@@ -321,15 +321,5 @@ export default {
 </script>
 
 <style scoped>
-.width-auto {
-  width: auto !important;
-}
 
-#accordionExample .card-header {
-  padding: 0.4rem 0.2rem;
-}
-
-#accordionExample .card-header h6 {
-  margin-bottom: 0;
-}
 </style>

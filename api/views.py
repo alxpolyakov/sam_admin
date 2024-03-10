@@ -1493,11 +1493,11 @@ class StorageAdminView(APIView):
             else:
                 raise NotImplemented('')
         else:
-            # raise Exception(1492)
             if not self.to_storage:
                 qs = ProductRequestDocument.objects.filter(
-                    is_sent=False, notifications__isnull=True, product_requests__items__isnull=False
-                ).prefetch_related('product_requests', 'product_requests__items').distinct()
+                    is_sent=False,
+                    # notifications__isnull=True, product_requests__items__isnull=False
+                ).prefetch_related('product_requests', 'product_requests__items').distinct().order_by('-id')
             else:
                 raise NotImplemented("Приемка на склад")
 

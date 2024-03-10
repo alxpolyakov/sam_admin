@@ -173,7 +173,6 @@ class Command(BaseCommand):
         ProductRequestItem.objects.all().delete()
         ProductRequest.objects.all().delete()
         ProductRequestDocument.objects.all().delete()
-        cur = connections['old'].cursor()
         self.cur.execute('SHOW COLUMNS FROM zayavki')
         keys = [x[0] for x in self.cur.fetchall()]
         self.cur.execute('SELECT * from zayavki ORDER BY NOMER_ZAKAZA ASC, ID')
@@ -261,7 +260,9 @@ class Command(BaseCommand):
         fmt = ', '.join(['(%s, %s, %s)'] * c)
         sql = sql.format(fmt)
         self.pg_cursor.execute(sql, values)
-        self.pg_cursor.execute('UPDATE app_productrequestitem SET document_id=id')
+
+        self.pg_cursor.execute('UPDATE app_productrequestitem SET document_id=request_id')
+        self.pg_cursor.execute('UPDATE app_productrequest SET document_id=id')
         self.cur.execute('SELECT * FROM `beznal_companies`')
         values = []
         n = 0
@@ -306,6 +307,13 @@ class Command(BaseCommand):
         fmt = ', '.join(['(%s, %s)'] * n)
         sql = sql.format(fmt)
         self.pg_cursor.execute(sql, values)
+        self.pg_cursor.execute("UPDATE app_productrequestdocument SET is_sent='f'")
+        self.cur.execute('SELECT DISTINCT NOMER_ZAKAZA FROM zayavki WHERE SEND_FROM_SKALD=1')
+        sent = []
+        for r in self.cur.fetchall():
+            sent.append(r[0])
+        self.pg_cursor.execute("UPDATE app_productrequestdocument SET is_sent='t' WHERE id = ANY (%s)", (sent,))
+
         self.cur.close()
         self.pg_cursor.close()
 
