@@ -108,7 +108,7 @@ DATABASES = {
         },
         'old': {
             'ENGINE': 'django.db.backends.mysql',
-            'NAME': 'testcrm',
+            'NAME': 'sam_masters',
             'USER': 'alx',
             'CONN_MAX_AGE': 0,
             'PASSWORD': '112211',
