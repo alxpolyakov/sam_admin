@@ -80,7 +80,7 @@ class Command(BaseCommand):
 
     def do_inserts(self):
         sql = 'INSERT INTO app_order (id, client_id, payment_type, ts, total1, total2, shop_id, user_id, product_id, ' \
-              'price_type, price1, price12, quantity, worker_sub_total) VALUES {}'
+              'price_type, price1, price2, quantity, worker_sub_total) VALUES {}'
         fmt = ', '.join(['(%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)'] * len(self.data))
         sql = sql.format(fmt)
         values = []
