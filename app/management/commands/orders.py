@@ -46,7 +46,8 @@ class Command(BaseCommand):
             total2 = 0
             price1 = 0
             price2 = 0
-
+            if r[5] == 0:
+                r[5] = 1
             if r[4] == 'K':
                 total1 = r[15]
                 price1 = total1 / r[5]
@@ -55,6 +56,7 @@ class Command(BaseCommand):
                 price2 = total2 / r[5]
 
             row = [
+                r[0],  # id
                 client,  # client_id
                 payment_type,  # payment_type
                 dt,  # ts
@@ -76,9 +78,9 @@ class Command(BaseCommand):
             self.do_inserts()
 
     def do_inserts(self):
-        sql = 'INSERT INTO app_order (client_id, payment_type, ts, total1, total2, shop_id, user_id, product_id, ' \
+        sql = 'INSERT INTO app_order (id, client_id, payment_type, ts, total1, total2, shop_id, user_id, product_id, ' \
               'price_type, price1, price12, quantity, worker_sub_total) VALUES {}'
-        fmt = ', '.join(['(%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)'] * len(self.data))
+        fmt = ', '.join(['(%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)'] * len(self.data))
         sql = sql.format(fmt)
         values = []
         for r in self.data:
