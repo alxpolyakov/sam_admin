@@ -267,7 +267,7 @@ class Order(models.Model):
     price_type = models.CharField(max_length=2, choices=PRICE_TYPE_CHOICES, default=STANDARD_PRICE)
     price1 = models.DecimalField(decimal_places=2, max_digits=10, null=True)
     price2 = models.DecimalField(decimal_places=2, max_digits=10, default=0)
-    quantity = models.PositiveSmallIntegerField(default=1)
+    quantity = models.PositiveIntegerField(default=1)
     worker_sub_total = models.DecimalField(decimal_places=2, max_digits=10, null=True)
     # status = models.PositiveSmallIntegerField(default=0)
 
