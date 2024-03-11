@@ -462,6 +462,8 @@ class StockOnDateView(ListView):
 class RequestFromStockView(RequestStatisticsView):
     template_name = 'app/request_from_stock.html'
     model = Product
+    suppliers = None
+    orders = None
 
     def dispatch(self, request, *args, **kwargs):
         self.orders = []
