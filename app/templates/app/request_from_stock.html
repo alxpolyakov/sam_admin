@@ -50,6 +50,9 @@
    padding: 0.15rem;
   font-size: 0.8rem;
 }
+.product__qty {
+    width: 6rem;
+}
   </style>
 {% endblock %}
 {% block content %}
@@ -123,7 +126,9 @@
                 <td>{{ product.ordered }}</td>
                 <td>{{ product.stock_qty }}</td>
                 <td>
-                  <input class="product__qty input-sm" type="number" min="0" name="{{ product.id }}" data-name="{{ product.sku }}" data-suppliers="{{ product.suppliers }}"/>
+                  <div class="form-group small mb-0">
+                    <input class="product__qty input-sm form-control" type="number" min="0" name="{{ product.id }}" data-name="{{ product.sku }}" data-suppliers="{{ product.suppliers }}"/>
+                  </div>
                 </td>
               </tr>
             {% endfor %}
