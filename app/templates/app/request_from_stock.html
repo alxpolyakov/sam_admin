@@ -28,6 +28,28 @@
               width: 85% !important;
           }
       }
+      .input-sm {
+  font-size: 0.8rem;
+  line-height: 1.2rem;
+  height: calc(1.5em + 0.35rem + 2px);
+  padding: 0.275rem 0.75rem;
+}
+.table-sm td.form-group {
+  padding-bottom: 0;
+}
+.input-sm {
+  font-size: 0.8rem;
+  line-height: 1.2rem;
+  height: calc(1.5em + 0.35rem + 2px);
+  padding: 0.275rem 0.75rem;
+}
+.table-sm input {
+  color: #212529;
+}
+.table-sm th, .table-sm td {
+   padding: 0.15rem;
+  font-size: 0.8rem;
+}
   </style>
 {% endblock %}
 {% block content %}
@@ -81,7 +103,7 @@
       <button id="order" class="btn btn-primary btn-lg px-5" data-target="#orderModal" data-toggle="modal">Оформить</button>
       <div class="col">
         {% if products %}
-          <table class="table table-bordered">
+          <table class="table table-bordered table-sm">
             <thead>
             <tr>
               <th scope="col">№</th>
@@ -89,7 +111,7 @@
               <th scope="col">Артикул</th>
               <th scope="col">Отгружено</th>
               <th scope="col">Остаток</th>
-              <th scope="col">Количество</th>
+              <th scope="col">Кол-во</th>
             </tr>
             </thead>
             <tbody>
@@ -101,7 +123,7 @@
                 <td>{{ product.ordered }}</td>
                 <td>{{ product.stock_qty }}</td>
                 <td>
-                  <input class="product__qty" type="number" min="0" name="{{ product.id }}" data-name="{{ product.sku }}" data-suppliers="{{ product.suppliers }}"/>
+                  <input class="product__qty input-sm" type="number" min="0" name="{{ product.id }}" data-name="{{ product.sku }}" data-suppliers="{{ product.suppliers }}"/>
                 </td>
               </tr>
             {% endfor %}

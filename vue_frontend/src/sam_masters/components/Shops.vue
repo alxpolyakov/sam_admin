@@ -190,7 +190,7 @@ export default {
 }
 </script>
 
-<style scoped>
+<style>
 .input-sm {
   font-size: 0.8rem;
   line-height: 1.2rem;
