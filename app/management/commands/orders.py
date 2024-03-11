@@ -2,7 +2,7 @@ from django.core.management.base import BaseCommand
 from django.db import connections
 from datetime import datetime
 from pytz import timezone
-from ...models import BANK, CARD, CACHE, Product, OrgClient, STANDARD_PRICE, DISCOUNT_PRICE, DISCOUNT2_PRICE
+from ...models import BANK, CARD, CACHE, User, OrgClient, STANDARD_PRICE, DISCOUNT_PRICE, DISCOUNT2_PRICE
 from old.models import BeznalCompanies
 
 TZ = timezone('Europe/Minsk')
@@ -17,6 +17,8 @@ class Command(BaseCommand):
         firms_x = {}
         mysql_cur = connections['old'].cursor()
         # pg_cur =
+        uids = list(User.objects.values_list('id', flat=True))
+
         mysql_cur.execute('SELECT * FROM log_work ORDER BY ID')
         for r in mysql_cur.fetchall():
             r = list(r)
@@ -64,7 +66,7 @@ class Command(BaseCommand):
                 total1,
                 total2,
                 r[8],  # shop_id
-                r[9],  # user_id
+                r[9] if r[9] in uids else None,  # user_id
                 r[3],  # product_id
                 r[12],  # price_type
                 price1,
