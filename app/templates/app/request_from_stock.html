@@ -63,7 +63,7 @@
             </div>
             <div class="form-group col-12 col-md-4">
               <label for="supplier">Поставщики</label>
-              <select name="suppliers" class="selectpicker form-control" id="suppliers" multiple data-live-search="true" title="Выбeрите поставщика">
+              <select name="suppliers" class="selectpicker form-control" id="suppliers" multiple data-live-search="true" title="Выбeрите поставщика(ов)">
                 {% for supplier in suppliers %}
                   <option value="{{ supplier.id }}" {% if supplier in view.suppliers %}selected {% endif %}>{{ supplier.name }}</option>
                 {% endfor %}

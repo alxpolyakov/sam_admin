@@ -10,7 +10,8 @@
   {% block css %}
     <!-- Latest compiled and minified Bootstrap CSS -->
     {% compress css %}
-      <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/css/bootstrap.min.css" integrity="sha384-xOolHFLEh07PJGoPkLv1IbcEPTNtaed2xpHsD9ESMhqIYd0nLMwNLD69Npy4HI+N" crossorigin="anonymous">
+      <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/css/bootstrap.min.css"
+            integrity="sha384-xOolHFLEh07PJGoPkLv1IbcEPTNtaed2xpHsD9ESMhqIYd0nLMwNLD69Npy4HI+N" crossorigin="anonymous">
       <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
       <link href="{% static 'css/project.css' %}" rel="stylesheet">
       <script src="https://cdn.jsdelivr.net/npm/jquery@3.5.1/dist/jquery.slim.min.js"
@@ -31,7 +32,8 @@
     {{ key_types|json_script:"key-types" }}
     {{ cities|json_script:"cities" }}
     {{ user_data|json_script:"userData" }}
-    {% if request.user.is_superuser  or 1 in request.user.get_gids %}<script id="allUsers">{{ users|safe }}</script>{% endif %}
+    {% if request.user.is_superuser  or 1 in request.user.get_gids %}
+      <script id="allUsers">{{ users|safe }}</script>{% endif %}
   {% endblock %}
 </head>
 
@@ -118,6 +120,9 @@
                   <div class="dropdown-item">
                     <a href="{% url 'products' %}">Редактирование базы данных</a>
                   </div>
+                  <div class="dropdown-item">
+                    <a href="{% url 'suppliers' %}" >Поставщики</a>
+                  </div>
                 </div>
             </li>
             <li class="nav-item mr-4">
@@ -157,43 +162,46 @@
                   <div class="dropdown-item">
                     <a href="{% url 'new-product-requests' %}">Нераспределенные заявки</a>
                   </div>
-                  <div class="dropdown-item">
+                  <!--div class="dropdown-item">
                     <a href="{% url 'storage-refill-report' %}">Отчет по заявкам на пополнение склада</a>
+                  </div-->
+                  <div class="dropdown-item">
+                    <a href="{% url 'product-add' %}">Приход на склад</a>
+                  </div>
+                  <div class="dropdown-item">
+                    <a href="{% url 'order-request' %}" >Заявка в мастерскую со склада</a>
+                  </div>
+                  <div class="dropdown-item">
+                    <a href="{% url 'request-from-stock' %}">Создать заявку на пополнение
+                      склада</a>
+                  </div>
+                  <div class="dropdown-item">
+                    <a href="{% url 'order-request-to-supplier' %}" >Отчет по заявкам на пополнение
+                      склада</a>
+                  </div>
+                  <div class="dropdown-item">
+                    <a href="{% url 'request-statistics' %}">Статистика заявок</a>
+                  </div>
+                  <div class="dropdown-item">
+                    <a href="{% url 'stock-on-date' %}" >Остатки на дату</a>
                   </div>
                 </div>
               </div>
             </li>
             <li class="nav-item mr-4">
-              <div class="dropdown">
-                <a class="dropdown-toggle"
-                   id="dropdown07"
-                   href="#" role="button" data-toggle="dropdown"
-                   aria-expanded="false"
-                >В работе</a>
+            <div class="dropdown">
+              <a class="dropdown-toggle"
+                 id="dropdown07"
+                 href="#" role="button" data-toggle="dropdown"
+                 aria-expanded="false"
+              >В работе</a>
               <div class="dropdown-menu" aria-labelledby="dropdown07">
-                <div class="dropdown-item">
-                  <a href="{% url 'product-add' %}" class="text-success">Приход на склад</a>
-                </div>
-                <div class="dropdown-item">
-                  <a href="{% url 'request-statistics' %}" class="text-success">Статистика заявок</a>
-                </div>
-                <div class="dropdown-item">
-                  <a href="{% url 'stock-on-date' %}" class="text-success">Остатки на дату</a>
-                </div>
-                <div class="dropdown-item">
-                  <a href="{% url 'order-request' %}" class="text-success">Заявка в мастерскую со склада</a>
-                </div>
-                <div class="dropdown-item">
-                  <a href="{% url 'request-from-stock' %}" class="text-success">Создать заявку на пополнение склада</a>
-                </div>
-                <div class="dropdown-item">
-                  <a href="{% url 'order-request-to-supplier' %}" class="text-success">Отчет по заявкам на пополнение склада</a>
-                </div>
-                <div class="dropdown-item">
-                  <a href="{% url 'suppliers' %}" class="text-success">Поставщики</a>
-                </div>
+
+
+
+
               </div>
-              </div>
+            </div>
           {% endif %}
         </ul>
         {% if not request.user.is_anonymous %}
