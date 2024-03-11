@@ -661,3 +661,8 @@ class OrderRequestToSupplierEditView(UpdateView):
         context["items"] = SupplierOrderItem.objects.select_related("item").filter(order=self.get_object())
         context["products"] = Product.objects.filter(suppliers__in=[self.get_object().supplier]).order_by("sku")
         return context
+
+
+class StorageRefillReportView(TemplateView):
+    template_name = 'app/report_storage_refill.html'
+

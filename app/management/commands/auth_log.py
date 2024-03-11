@@ -1,11 +1,10 @@
 from django.core.management.base import BaseCommand
 from django.db import connections
 from ...models import User, Firm, Position, City, Shop, KeyType, Product
-from django.db.models import Max
-from openpyxl import load_workbook
-from openpyxl.workbook import Workbook
-import os
-from django.conf import settings
+from pytz import timezone
+from datetime import datetime
+
+tz = timezone('Europe/Minsk')
 
 
 class Command(BaseCommand):
@@ -26,6 +25,12 @@ class Command(BaseCommand):
                 continue
             else:
                 shop_id = r[2]
+            dt = datetime.now()
+            dt = dt.replace(tzinfo=tz)
+            if r[3] is not None:
+                r[3] = r[3].replace(tzinfo=tz)
+            if r[4] is not None:
+                r[4] = r[4].replace(tzinfo=tz)
             values += [
                     shop_id,
                     user_id,

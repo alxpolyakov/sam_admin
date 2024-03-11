@@ -20,7 +20,8 @@ const ReportWorkers = () => import(/* webpackChunkName: "chunk-report-workers" *
 const ReportShops = () => import(/* webpackChunkName: "chunk-report-shops" */  '../components/ReportShops.vue');
 const ReportProductsBalance = () => import(/* webpackChunkName: "chunk-report-balance" */  '../components/ReportProductsBalance.vue');
 const StorageAdmin = () => import(/* webpackChunkName: "chunk-storage-admin" */  '../components/StorageAdmin.vue');
-const ProductRequestsEquip = () => import(/* webpackChunkName: "chunk-requests-equip" */'../components/ProductRequestsEquip.vue')
+const ProductRequestsEquip = () => import(/* webpackChunkName: "chunk-requests-equip" */'../components/ProductRequestsEquip.vue');
+const StorageRefillReport = () => import(/*  webpackChunkName: "chunk-storage-refill-report" */'../components/StorageRefillReport.vue')
 // import './app.scss';
 
 // import 'bootstrap/dist/css/bootstrap.css';
@@ -37,6 +38,7 @@ new Vue({
     ProductsRequest, ProductsAccept, JobReport,
   ProductRequestAcceptList, ProductRequestReport,
   LoginControl, ReportCard, Workers, Shops, ScheduleConfig,
-  ReportWorkers, ReportShops, ReportProductsBalance, StorageAdmin, ProductRequestsEquip}
+  ReportWorkers, ReportShops, ReportProductsBalance, StorageAdmin, ProductRequestsEquip,
+  StorageRefillReport}
 });
 Vue.use(BootstrapVue);

@@ -13,7 +13,7 @@ from app.views import LoginView, HomeView, SMSRedirectView, LogoutView, \
     StorageAdminView, ProductAddView, RequestStatisticsView, OrderRequestView, \
     StockOnDateView, RequestsEquipView, RequestFromStockView, SuppliersView, \
     SupplierAddView, SupplierUpdateView, SupplierDeleteView, \
-    OrderRequestToSupplierView, OrderRequestToSupplierEditView
+    OrderRequestToSupplierView, OrderRequestToSupplierEditView, StorageRefillReportView
 
 urlpatterns = [
     path('', HomeView.as_view(), name='home'),
@@ -58,6 +58,7 @@ urlpatterns = [
          name='product-requests-equip'),
     path('storage-admin/processed/', StorageAdminView.as_view(new_only=False, to_storage=False),
          name='storage-invoices'),
-    # path('storage-admin/refill-report/',  StorageAdminView.as_view(to_storage=True), name='storage-refill-report')
+    path('storage-admin/refill-report/',  StorageRefillReportView.as_view(),
+         name='storage-refill-report')
 
 ]
