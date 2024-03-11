@@ -19,6 +19,7 @@ class Command(BaseCommand):
         # pg_cur =
         mysql_cur.execute('SELECT * FROM log_work ORDER BY ID')
         for r in mysql_cur.fetchall():
+            r = list(r)
             dt = datetime(r[1].year, r[1].month, r[1].day, r[2].hour, r[2].minute, r[2].second, tzinfo=TZ)
             if r[18] >= 100000000:
                 try:
