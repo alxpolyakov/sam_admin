@@ -29,6 +29,8 @@ class Command(BaseCommand):
                     client = OrgClient.objects.get(unp=r[18]).id
                 except OrgClient.DoesNotExist:
                     client = None
+                except OrgClient.MultipleObjectsReturned:
+                    client = OrgClient.objects.filter(unp=r[18]).order_by('id').first()
             elif 0 < r[18] < 100000000:
                 try:
                     client = OrgClient.objects.get(id=r[18]).id
