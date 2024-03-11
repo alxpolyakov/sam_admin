@@ -35,7 +35,7 @@ class Command(BaseCommand):
 
             if r[11] == 'B':
                 payment_type = BANK
-            elif r['11'] == 'K':
+            elif r[11] == 'K':
                 payment_type = CARD
             elif r[11] == 'K':
                 payment_type = CACHE
