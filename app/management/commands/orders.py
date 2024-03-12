@@ -48,12 +48,13 @@ class Command(BaseCommand):
             else:
                 payment_type = None
 
+            if r[5] == 0:
+                continue
+
             total1 = 0
             total2 = 0
             price1 = 0
             price2 = 0
-            if r[5] == 0:
-                r[5] = 1
             if r[4] == 'K':
                 total1 = r[15]
                 price1 = total1 / r[5]
