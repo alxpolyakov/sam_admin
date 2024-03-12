@@ -25,6 +25,35 @@
               crossorigin="anonymous"></script>
 
     {% endcompress %}
+    <style>
+        .input-sm {
+      font-size: 0.8rem;
+      line-height: 1.2rem;
+      height: calc(1.5em + 0.35rem + 2px);
+      padding: 0.275rem 0.75rem;
+    }
+
+    .table-sm td.form-group {
+      padding-bottom: 0;
+    }
+
+    .input-sm {
+      font-size: 0.8rem;
+      line-height: 1.2rem;
+      height: calc(1.5em + 0.35rem + 2px);
+      padding: 0.275rem 0.75rem;
+    }
+
+    .table-sm input {
+      color: #212529;
+    }
+
+    .table-sm th, .table-sm td {
+      padding: 0.15rem;
+      font-size: 0.8rem;
+    }
+
+    </style>
   {% endblock %}
   {% block json_data %}
     {{ current_shop|json_script:"current-shop" }}
