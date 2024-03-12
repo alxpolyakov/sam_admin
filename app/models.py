@@ -365,3 +365,9 @@ class SupplierOrderItem(models.Model):
     order = models.ForeignKey(SupplierOrder, on_delete=models.CASCADE)
     item = models.ForeignKey(Product, on_delete=models.CASCADE)
     qty = models.PositiveSmallIntegerField()
+
+
+class SupplierOrderAccept(models.Model):
+    order = models.OneToOneField(SupplierOrder, on_delete=models.CASCADE, related_name='accept')
+    ts = models.DateTimeField(auto_created=True)
+    accepted_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True)
