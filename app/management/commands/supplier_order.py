@@ -14,7 +14,7 @@ class Command(BaseCommand):
         for z in ZayavkiFromSklad.objects.using('old').order_by('id'):
             if z.nomer_zakaza != order_id:
                 ts = z.date.replace(tzinfo=TZ)
-                order = SupplierOrder.objects.create(id=z.nomer_zakaza, ts=ts)
+                order = SupplierOrder.objects.get_or_create(id=z.nomer_zakaza, defaults=dict(ts=ts))
                 order_id = order.id
                 if z.oprihodovona:
                     SupplierOrderAccept.objects.create(order=order, ts=ts+timedelta(days=1))
