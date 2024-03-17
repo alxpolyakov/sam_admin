@@ -48,11 +48,15 @@
       color: #212529;
     }
 
+    .table td, .table th,
     .table-sm th, .table-sm td {
       padding: 0.15rem;
       font-size: 0.8rem;
     }
-
+    .container {
+      margin-left: 0!important;
+      margin-right: 0!important;
+    }
     </style>
   {% endblock %}
   {% block json_data %}
@@ -217,20 +221,6 @@
                 </div>
               </div>
             </li>
-            <li class="nav-item mr-4">
-            <div class="dropdown">
-              <a class="dropdown-toggle"
-                 id="dropdown07"
-                 href="#" role="button" data-toggle="dropdown"
-                 aria-expanded="false"
-              >В работе</a>
-              <div class="dropdown-menu" aria-labelledby="dropdown07">
-
-
-
-
-              </div>
-            </div>
           {% endif %}
         </ul>
         {% if not request.user.is_anonymous %}
