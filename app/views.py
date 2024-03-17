@@ -1,13 +1,12 @@
+import base64
 import json
 from datetime import timedelta, datetime
 
-from django.db import models
-from django.db.models.functions import Coalesce
-from django.forms import model_to_dict
+import celery
 from django.shortcuts import redirect, render
 from django.contrib.auth.decorators import login_required
-from rest_framework.generics import ListAPIView, UpdateAPIView
-
+from django.utils.formats import date_format
+from sam_masters.services import XLS
 from .decorators import check_user_permission
 from django.utils.decorators import method_decorator
 from django.contrib.auth.views import LoginView, LogoutView
@@ -34,7 +33,6 @@ from openpyxl.styles import Font
 from urllib.parse import quote
 from .serializers import ProductsRequestSerializer
 from .constants import Group
-from datetime import date
 from dateutil.relativedelta import relativedelta, MO
 
 alphabet = string.ascii_uppercase + string.digits
@@ -639,15 +637,18 @@ class OrderRequestToSupplierEditView(UpdateView):
         items_id = request.POST.getlist('items_id', None)
         items_qty = request.POST.getlist('items_qty', None)
         item_id = request.POST.get('item_id', None)
+        download = request.POST.get('download', None)
+        send = request.POST.get('send', None)
+
+        order = self.get_object()
 
         if item_id is not None:
             SupplierOrderItem.objects.filter(id=item_id).delete()
 
         if product_id is not None and quantity is not None:
-            print(self.get_object())
             item = Product.objects.get(id=product_id)
             SupplierOrderItem.objects.update_or_create(
-                order=self.get_object(),
+                order=order,
                 item=item,
                 qty=quantity
             )
@@ -655,6 +656,34 @@ class OrderRequestToSupplierEditView(UpdateView):
         if items_id is not None and items_qty is not None:
             for item_id, qty in zip(items_id, items_qty):
                 SupplierOrderItem.objects.filter(id=item_id).update(qty=qty)
+
+        if download is not None or send is not None:
+            values = (
+                SupplierOrderItem
+                .objects.select_related("item")
+                .filter(order=order)
+                .values_list("item__sku", "qty")
+            )
+            xls = XLS(values)
+            for_supplier = f" для {order.supplier.name}" if order.supplier else ""
+            title = f"Заявка №{order.id}{for_supplier} от {date_format(order.ts)}"
+
+            if download is not None:
+                return HttpResponse(
+                    xls.get_file(title),
+                    content_type='application/vnd.ms-excel',
+                    headers={
+                        'Content-Disposition': f'attachment;filename=order-{order.id}.xlsx'}
+                )
+            if send is not None:
+                celery.current_app.send_task(
+                    "app.tasks.send_order_to_supplier",
+                    (
+                        order.id,
+                        base64.b64encode(xls.get_file(title)),
+                        order.supplier.email,
+                    ),
+                )
 
         return self.get(request, *args, **kwargs)
 
