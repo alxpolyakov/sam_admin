@@ -27,10 +27,12 @@
           </div>
         </div>
         <div class="row">
-          <div class="col-4 form-group small mb-0" v-for="u in allShops" :key="u.id">
-            <input type="checkbox" class="form-check-input" :id="'shop-'+u.id"
+          <div class="col-sm" v-for='(g, groupIndex) in groupedIs' v-bind:key="groupIndex">
+            <div v-for='(u, index) in g' v-bind:key="index">
+                <input type="checkbox" class="form-check-input" :id="'shop-'+u.id"
                    v-model="u.showReport">
-            <label class="form-check-label" :for="'shop-'+u.id" v-text="getShopLabel(u)"></label>
+                <label class="form-check-label" :for="'shop-'+u.id" v-text="getShopLabel(u)"></label>
+            </div>
           </div>
         </div>
       </div>
@@ -87,11 +89,13 @@ export default {
       allShopsX: allShopsX,
       shops: [],
       shopsX: {},
+      nColumns: 3,
+      groupedItems: [],
     }
   },
   components: {},
   mounted() {
-
+    this.chunk(this.allShops, Math.ceil(this.allShops.length/this.nColumns));
   },
   methods: {
     getReport() {
@@ -118,6 +122,13 @@ export default {
     formatDate(value) {
       return moment(value).format('DD.MM.YYYY')
     },
+    chunk(arr, size) {
+      var newArr = [];
+      for (var i=0; i<arr.length; i+=size) {
+        newArr.push(arr.slice(i, i+size));
+      }
+      this.groupedItems  = newArr;
+    }
   },
   computed: {
     sid(){
@@ -128,7 +139,16 @@ export default {
         }
       })
       return res
-    }
+    },
+    groupedIs() {
+        let arr = this.allShops;
+        let size = Math.ceil(this.allShops.length / 3);
+        var newArr = [];
+        for (var i = 0; i < arr.length; i += size) {
+            newArr.push(arr.slice(i, i + size));
+        }
+        return newArr;
+    },
   }
 }
 </script>
