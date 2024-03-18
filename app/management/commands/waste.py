@@ -36,7 +36,7 @@ class Command(BaseCommand):
             waste = Waste(order_id=parent_order.id, ts=dt, worker_pen=-w.zp_raba, total1=0, total2=0,
                           waste_qty=0, back_qty=0)
             setattr(waste, key_qty_dst, getattr(w, key_qty_src, 0))
-            setattr(type_key, -w.viruchka)
+            setattr(waste, type_key, -w.viruchka)
             waste.save()
             print(n)
 
