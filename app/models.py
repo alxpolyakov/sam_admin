@@ -344,8 +344,7 @@ class Waste(models.Model):
     back_qty = models.PositiveSmallIntegerField(default=0)
     total1 = models.DecimalField(decimal_places=2, max_digits=10, default=0)
     total2 = models.DecimalField(decimal_places=2, max_digits=10, default=0)
-
-    order = models.ForeignKey(SupplierOrdworker_pen = models.DecimalField(decimal_places=2, max_digits=10, default=0)
+    worker_pen = models.DecimalField(decimal_places=2, max_digits=10, default=0)
 
 
 class ProductAccept(models.Model):
@@ -362,8 +361,8 @@ class SupplierOrder(models.Model):
     is_notified = models.BooleanField(default=False)
 
 
-class SupplierOrderItem(models.Model):er, on_delete=models.CASCADE)
-    item = models.ForeignKey(Product, on_delete=models.CASCADE)
+class SupplierOrderItem(models.Model):
+    item = models.ForeignKey('Product', on_delete=models.CASCADE)
     qty = models.PositiveSmallIntegerField()
 
 
