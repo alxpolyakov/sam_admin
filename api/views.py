@@ -1495,7 +1495,7 @@ def generate_report(data):
     thin = Side(border_style="thin", color="000000")
     fill = PatternFill(fill_type='solid', start_color='00CCCCCC', end_color='00CCCCCC')
     border = Border(top=thin, left=thin, right=thin, bottom=thin)
-    for r in data['requests']:
+    for idx, r in enumerate(data['requests']):
         if r['shop']['sort'] == 0:
             continue
         # rich_string = CellRichText(
@@ -1523,7 +1523,14 @@ def generate_report(data):
                 ws['%s%s' % (get_column_letter(_), n,)].font = font_10
                 ws['%s%s' % (get_column_letter(_), n,)].border = border
             n += 1
-        n += 2
+        to_50 = 0
+        if n % 50 != 0:
+            next_50 = (n // 50 + 1) * 50
+
+        if next_50 != 0 and len(r['items']) + 3 > next_50:
+            n = next_50 + 1
+        else:
+            n += 2
 
     tmp_file = NamedTemporaryFile()
     tmp_file.close()
