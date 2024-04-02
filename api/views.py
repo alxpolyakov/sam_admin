@@ -1551,7 +1551,7 @@ class StorageAdminView(APIView):
             if not self.to_storage:
                 qs = ProductRequestDocument.objects.filter(
                     ts__gte=self.date_from, ts__date__lte=self.date_to, product_requests__items__isnull=False,
-                    is_sent=True).distinct()
+                    is_sent=True).exclude(shop__order=0).distinct()
             else:
                 raise NotImplemented('')
         else:
