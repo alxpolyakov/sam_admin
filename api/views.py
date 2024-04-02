@@ -28,9 +28,17 @@ from datetime import timedelta, datetime
 from functools import reduce
 from operator import or_
 from .serializers import ShopReportSerializer
-
-
+from openpyxl.cell.rich_text import TextBlock, CellRichText
+from openpyxl.cell.text import InlineFont
 import locale
+from openpyxl.styles.colors import Color
+from openpyxl.styles import PatternFill
+
+blk = TextBlock
+font_bold = InlineFont(b=True)
+font_normal = InlineFont(b=False)
+font_10 = Font('Calibri', size='10')
+gray = c = Color(indexed=27)
 locale.setlocale(locale.LC_ALL, 'ru_RU.UTF-8')
 
 
@@ -1011,7 +1019,6 @@ class ReportCardsView(APIView):
 
         tmp_file = NamedTemporaryFile()
         tmp_file.close()
-
         wb.save(tmp_file.name)
         report_name = 'Табель.%s.%s-%s.xlsx' % (city_name, date_from.strftime('%Y.%m.%d'), date_to.strftime('%Y.%m.%d'))
         fp = open(tmp_file.name, 'rb')
@@ -1473,6 +1480,61 @@ class PositionView(ListAPIView):
         return Response({'success': True})
 
 
+def generate_report(data):
+    wb = Workbook()
+    ws = wb.active
+    n = 4
+    ws['A1'].value = 'Отгруженные заявки со склада с %s по %s' % (data['date_from'], data['date_to'],)
+    col_headers = ['№', 'Группа', 'Артикул', 'Кол-во', 'Примечание']
+    col_widths = [5, 28, 36, 7, 24]
+    for i, x in enumerate(col_widths):
+        ws.column_dimensions[get_column_letter(i + 1)].width = x
+    page_margins = PageMargins(left=0.2, right=0.2, top=0.6, bottom=0.6,
+                               header=0.2, footer=0.3)
+    ws.page_margins = page_margins
+    thin = Side(border_style="thin", color="000000")
+    fill = PatternFill(fill_type='solid', start_color='00CCCCCC', end_color='00CCCCCC')
+    border = Border(top=thin, left=thin, right=thin, bottom=thin)
+    for r in data['requests']:
+        if r['shop']['sort'] == 0:
+            continue
+        # rich_string = CellRichText(
+        #     blk(font_normal, text='Заявка №'),
+        #     blk(font_bold, text=str(r['id'])),
+        #     blk(font_normal, text=' Мастерская'),
+        #     blk(font_bold, text=str(r['shop']['sort'])),
+        #     blk(font_normal, r['shop']['name'])
+        # )
+        ws['A%s' % (n,)] = 'Заявка № %s. Мастерская %s %s ' % (r['id'], r['shop']['sort'], r['shop']['name'],)
+        n += 1
+        for j, h in enumerate(col_headers):
+            ws['%s%s' % (get_column_letter(j + 1), n)] = h
+            ws['%s%s' % (get_column_letter(j + 1), n)].font = font_10
+            ws['%s%s' % (get_column_letter(j + 1), n)].fill = fill
+            ws['%s%s' % (get_column_letter(j + 1), n)].border = border
+        n += 1
+        for i, item in enumerate(r['items']):
+            ws['A%s' % (n,)] = i+1
+            ws['B%s' % (n,)] = item['item']['group_name']
+            ws['C%s' % (n,)] = item['item']['sku']
+            ws['D%s' % (n,)] = item['qty']
+            ws['E%s' % (n,)] = item['comment']
+            for _ in range(1, 6):
+                ws['%s%s' % (get_column_letter(_), n,)].font = font_10
+                ws['%s%s' % (get_column_letter(_), n,)].border = border
+            n += 1
+        n += 2
+
+    tmp_file = NamedTemporaryFile()
+    tmp_file.close()
+    wb.save(tmp_file.name)
+    report_name = 'Отгруженные заявки с %s по %s.xlsx' % (data['date_from'], data['date_to'],)
+    fp = open(tmp_file.name, 'rb')
+    resp = FileResponse(fp, as_attachment=True, filename=report_name)
+    os.remove(tmp_file.name)
+    return resp
+
+
 class StorageAdminView(APIView):
     new_only = False
     to_storage = False
@@ -1489,7 +1551,7 @@ class StorageAdminView(APIView):
             if not self.to_storage:
                 qs = ProductRequestDocument.objects.filter(
                     ts__gte=self.date_from, ts__date__lte=self.date_to, product_requests__items__isnull=False,
-                    is_sent=True)
+                    is_sent=True).distinct()
             else:
                 raise NotImplemented('')
         else:
@@ -1519,6 +1581,9 @@ class StorageAdminView(APIView):
                     c += 1
                     r['items'].append(z)
             r['items'] = sorted(r['items'], key=lambda d: (d['item']['group_name'], d['item']['sku'],))
+        if 'excel' in request.GET:
+            data = {'requests': data, 'date_from': self.date_from, 'date_to': self.date_to}
+            return generate_report(data)
         return Response(data)
 
     def send_to_shop(self, data):

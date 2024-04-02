@@ -11,6 +11,11 @@
           <button class=" btn btn-primary" @click="initData()">Показать</button>
         </div>
       </div>
+      <div class="col-1">
+        <a class="btn btn-secondary" title="Скачать отчет в Excel" :href="`/api/storage-admin/processed/?dateFrom=${dateFrom}&dateTo=${dateTo}&excel=true`">
+          <i class="fa fa-download" ></i>
+        </a>
+      </div>
     </div>
     <div class="row">
        <div class="accordion col-12" id="accordionExample">
