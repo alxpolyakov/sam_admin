@@ -22,6 +22,8 @@ class Command(BaseCommand):
             settings.BASE_DIR,
             options['filename'].name
         )
+        list_missing = open('missing.txt', 'w')
+        list_doubles = open('doubles.txt', 'w')
         wb = load_workbook(filename=file_path)
         sheet = wb.active
         suppliers = {}
@@ -33,8 +35,10 @@ class Command(BaseCommand):
                 if supplier not in suppliers:
                     obj, *_ = Supplier.objects.get_or_create(name=supplier)
                     suppliers[supplier] = obj
-
-            product = Product.objects.filter(sku=sku.value).first()
+            qs = Product.objects.filter(sku=sku.value)
+            if qs.count() > 1:
+                list_doubles.write(sku.value + '\r\n')
+            product = qs.first()
             if product:
                 product.suppliers.clear()
                 product.suppliers.add(
@@ -45,3 +49,7 @@ class Command(BaseCommand):
                 self.stdout.write(
                     self.style.ERROR(f"{sku.value} - Not found in database")
                 )
+                list_missing.write(sku.value + '\r\n')
+        list_missing.close()
+        list_doubles.close()
+        
