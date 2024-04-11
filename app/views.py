@@ -459,7 +459,7 @@ class StockOnDateView(ListView):
 
 class RequestFromStockView(RequestStatisticsView):
     template_name = 'app/request_from_stock.html'
-    model = Product
+    model = ShopStock
     suppliers = None
     orders = None
 
@@ -536,25 +536,27 @@ class RequestFromStockView(RequestStatisticsView):
         if not self.suppliers:
             self.suppliers = Supplier.objects.all()
 
+        shop = Shop.objects.get(name="Склад")
+
         products = (
-            Product.objects
-            .select_related("group")
-            .prefetch_related("suppliers")
-            .filter(type="G", suppliers__in=self.suppliers)
-            .order_by("group__name", "sku")
+            ShopStock.objects
+            .select_related("shop", "product")
+            .prefetch_related("product__suppliers")
+            .filter(product__type="G", product__suppliers__in=self.suppliers, shop=shop)
+            .order_by("product__sku")
             .distinct()
         )
 
         for product in products:
             yield {
-                "id": product.pk,
-                "group_name": product.group.name,
+                "id": product.product.pk,
+                "group_name": product.product.group.name,
                 "suppliers": json.dumps({
                     supplier.id: supplier.name
-                    for supplier in product.suppliers.all()}),
+                    for supplier in product.product.suppliers.all()}),
                 "ordered": ordered.get(product.id, 0),
-                "sku": product.sku,
-                "stock_qty": product.stock_qty
+                "sku": product.product.sku,
+                "stock_qty": product.in_stock
             }
 
 
