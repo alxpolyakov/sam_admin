@@ -1,85 +1,98 @@
 {% extends 'base.html' %}
 {% block title %}Отчет по заявкам на склад{% endblock %}
 {% block css %}
-  {{ block.super }}
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-select@1.13.14/dist/css/bootstrap-select.min.css">
-  <link rel="stylesheet" href="https://unpkg.com/bootstrap-datepicker@1.9.0/dist/css/bootstrap-datepicker3.min.css">
-  <style>
-      input {
-          position: relative;
-      }
+    {{ block.super }}
+    <link rel="stylesheet"
+          href="https://cdn.jsdelivr.net/npm/bootstrap-select@1.13.14/dist/css/bootstrap-select.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/bootstrap-datepicker@1.9.0/dist/css/bootstrap-datepicker3.min.css">
+    <style>
+        input {
+            position: relative;
+        }
 
-      input + i {
-          position: absolute;
-          right: 15px;
-          top: 42px;
-          color: gray;
-      }
-  </style>
+        input + i {
+            position: absolute;
+            right: 15px;
+            top: 42px;
+            color: gray;
+        }
+    </style>
 {% endblock %}
 {% block content %}
-  <h1>Отчет по заявкам на склад</h1>
-  <div class="container">
-    <div class="row mb-3">
-      <div class="col">
-        <form method="POST">
-          <div class="form-row align-items-end">
-            <div class="form-group col-12 col-md-3">
-              <label for="startDate">Дата начала</label>
-              <input id="startDate" type="text" class="form-control" name="date_start" value="{{ date_start}}">
-              <i class="fa-solid fa-calendar-days"></i>
+    <h1>Отчет по заявкам на склад</h1>
+    <div class="container">
+        <div class="row mb-3">
+            <div class="col">
+                <form method="POST">
+                    <div class="form-row align-items-end">
+                        <div class="form-group col-12 col-md-3">
+                            <label for="startDate">Дата начала</label>
+                            <input id="startDate" type="text" class="form-control" name="date_start"
+                                   value="{{ date_start }}">
+                            <i class="fa-solid fa-calendar-days"></i>
+                        </div>
+                        <div class="form-group col-12 col-md-3">
+                            <label for="endDate">Дата окончания</label>
+                            <input id="endDate" type="text" class="form-control" name="date_end" value="{{ date_end }}">
+                            <i class="fa-solid fa-calendar-days"></i>
+                        </div>
+                        <div class="form-group col-12 col-md-2">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-primary btn-block">Показать</button>
+                        </div>
+                    </div>
+                </form>
             </div>
-            <div class="form-group col-12 col-md-3">
-              <label for="endDate">Дата окончания</label>
-              <input id="endDate" type="text" class="form-control" name="date_end" value="{{ date_end }}">
-              <i class="fa-solid fa-calendar-days"></i>
+        </div>
+        <div class="row">
+            <div class="col">
+                {% if orders %}
+                    <table class="table table-bordered table-sm">
+                        <thead>
+                        <tr>
+                            <th scope="col">№</th>
+                            <th scope="col">Поставщик</th>
+                            <th scope="col">Дата заявки</th>
+                            <th scope="col">Заявка оформлена</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        {% for order in  orders %}
+                            <tr>
+                                <th scope="row"><a
+                                        href="{% url 'order-request-to-supplier-edit' pk=order.pk %}">{{ order.id }}</a>
+                                </th>
+                                <td>{{ order.supplier.name }}</td>
+                                <td>{{ order.ts }}</td>
+                                <td>
+                                    {% if order.confirmed %}
+                                        <i class="fa-solid fa-circle-check text-success"></i>
+                                    {% else %}
+                                        <i class="fa-solid fa-circle-xmark text-danger"></i>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                {% else %}
+                    <p>Записей с <b>{{ date_start }}</b> по <b>{{ date_end }}</b> не найдено</p>
+                {% endif %}
             </div>
-            <div class="form-group col-12 col-md-2">
-              {% csrf_token %}
-              <button type="submit" class="btn btn-primary btn-block">Показать</button>
-            </div>
-          </div>
-        </form>
-      </div>
+        </div>
     </div>
-    <div class="row">
-      <div class="col">
-      {% if orders %}
-        <table class="table table-bordered table-sm">
-          <thead>
-          <tr>
-            <th scope="col">№</th>
-            <th scope="col">Поставщик</th>
-            <th scope="col">Дата заявки</th>
-          </tr>
-          </thead>
-          <tbody>
-          {% for order in  orders %}
-            <tr>
-                <th scope="row"><a href="{% url 'order-request-to-supplier-edit' pk=order.pk %}">{{ order.id }}</a></th>
-              <td>{{ order.supplier.name }}</td>
-              <td>{{ order.ts }}</td>
-            </tr>
-          {% endfor %}
-          </tbody>
-        </table>
-      {% else %}
-        <p>Записей с <b>{{ date_start }}</b> по <b>{{ date_end }}</b> не найдено</p>
-      {% endif %}
-      </div>
-    </div>
-  </div>
 {% endblock %}
 {% block javascript %}
-  {{ block.super }}
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap-select@1.13.14/dist/js/bootstrap-select.min.js"></script>
-  <script src="https://unpkg.com/bootstrap-datepicker@1.9.0/dist/js/bootstrap-datepicker.min.js"></script>
-  <script src="https://unpkg.com/bootstrap-datepicker@1.9.0/dist/locales/bootstrap-datepicker.ru.min.js" charset="UTF-8"></script>
-  <script>
-      $('input').each(function () {
-          $(this).datepicker({
-              language: 'ru'
-          });
-      });
-  </script>
+    {{ block.super }}
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap-select@1.13.14/dist/js/bootstrap-select.min.js"></script>
+    <script src="https://unpkg.com/bootstrap-datepicker@1.9.0/dist/js/bootstrap-datepicker.min.js"></script>
+    <script src="https://unpkg.com/bootstrap-datepicker@1.9.0/dist/locales/bootstrap-datepicker.ru.min.js"
+            charset="UTF-8"></script>
+    <script>
+        $('input').each(function () {
+            $(this).datepicker({
+                language: 'ru'
+            });
+        });
+    </script>
 {% endblock %}

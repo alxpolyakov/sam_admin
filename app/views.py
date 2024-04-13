@@ -3,6 +3,7 @@ import json
 from datetime import timedelta, datetime
 
 import celery
+from django.db import transaction, IntegrityError
 from django.shortcuts import redirect, render
 from django.contrib.auth.decorators import login_required
 from django.utils.formats import date_format
@@ -633,6 +634,14 @@ class OrderRequestToSupplierEditView(UpdateView):
     model = SupplierOrder
     success_url = reverse_lazy("order-request-to-supplier")
 
+    def dispatch(self, request, *args, **kwargs):
+        self.notification = {
+            "show": False,
+            "type": "",
+            "message": "",
+        }
+        return super().dispatch(request, *args, **kwargs)
+
     def post(self, request, *args, **kwargs):
         product_id = request.POST.get('product_id', None)
         quantity = request.POST.get('quantity', None)
@@ -641,6 +650,7 @@ class OrderRequestToSupplierEditView(UpdateView):
         item_id = request.POST.get('item_id', None)
         download = request.POST.get('download', None)
         send = request.POST.get('send', None)
+        confirmed = request.POST.get('confirmed', None)
 
         order = self.get_object()
 
@@ -687,12 +697,31 @@ class OrderRequestToSupplierEditView(UpdateView):
                     ),
                 )
 
+        if confirmed is not None:
+            self.notification["show"] = True
+            try:
+                shop = Shop.objects.get(name="Склад")
+                with transaction.atomic():
+                    order.confirmed = True
+                    order.save()
+                    for item_id, qty in zip(items_id, items_qty):
+                        product = SupplierOrderItem.objects.get(id=item_id).item
+                        stock, created = ShopStock.objects.get_or_create(shop=shop, product=product)
+                        stock.in_stock = (stock.in_stock or 0) + int(qty)
+                        stock.save()
+                self.notification["type"] = "success"
+                self.notification["message"] = "Остатки для склада успешно обновлены"
+            except IntegrityError:
+                self.notification["type"] = "danger"
+                self.notification["message"] = "Ошибка синхронизации остатков"
+
         return self.get(request, *args, **kwargs)
 
     def get_context_data(self, *args, **kwargs):
         context = super().get_context_data(*args, **kwargs)
         context["items"] = SupplierOrderItem.objects.select_related("item").filter(order=self.get_object())
         context["products"] = Product.objects.filter(suppliers__in=[self.get_object().supplier]).order_by("sku")
+        context["notification"] = self.notification
         return context
 
 

@@ -358,7 +358,8 @@ class ProductAccept(models.Model):
 class SupplierOrder(models.Model):
     supplier = models.ForeignKey(Supplier, blank=True, null=True, on_delete=models.SET_NULL)
     ts = models.DateTimeField(auto_created=True)
-    is_notified = models.BooleanField(default=False)
+    notified = models.BooleanField(default=False)
+    confirmed = models.BooleanField(default=False)
 
 
 class SupplierOrderItem(models.Model):
