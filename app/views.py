@@ -333,12 +333,11 @@ class ProductAddView(ListView):
         product_id = request.POST.get('product', None)
         quantity = request.POST.get('quantity', None)
         if product_id is not None and quantity is not None:
+            shop = Shop.objects.get(name="Склад")
             product = Product.objects.get(id=product_id)
-            if product.stock_qty is None:
-                product.stock_qty = int(quantity)
-            else:
-                product.stock_qty += int(quantity)
-            product.save()
+            stock, created = ShopStock.objects.get_or_create(shop=shop, product=product)
+            stock.in_stock = (stock.in_stock or 0) + int(quantity)
+            stock.save()
         return self.get(request, *args, **kwargs)
 
 
