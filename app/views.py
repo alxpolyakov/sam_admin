@@ -534,7 +534,7 @@ class RequestFromStockView(RequestStatisticsView):
         ordered = {item["item__id"]: item["total_ordered"] for item in items}
 
         if not self.suppliers:
-            self.suppliers = Supplier.objects.all()
+            self.suppliers = Supplier.objects.filter(is_active=True)
 
         shop = Shop.objects.get(name="Склад")
 
