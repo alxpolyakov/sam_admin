@@ -407,12 +407,15 @@ class StockOnDateView(ListView):
 
     def dispatch(self, request, *args, **kwargs):
         self.from_date = datetime.now()
-        self.workshops = []
+        self.workshops = Shop.objects.filter(name="Склад")
         return super().dispatch(request, *args, **kwargs)
 
     def post(self, request, *args, **kwargs):
         date_from = request.POST.get('date_from', None)
-        self.workshops = request.POST.get('workshops', [])
+        workshops = request.POST.getlist('workshops', None)
+        print(workshops)
+        if workshops is not None:
+            self.workshops = Shop.objects.filter(id__in=workshops)
         if date_from is not None:
             self.from_date = datetime.strptime(date_from, "%d.%m.%Y")
         return self.get(request, *args, **kwargs)
@@ -420,6 +423,7 @@ class StockOnDateView(ListView):
     def get_context_data(self, *args, **kwargs):
         context = super().get_context_data(*args, **kwargs)
         context['date_from'] = self.from_date.strftime("%d.%m.%Y")
+        context["selected_workshops"] = self.workshops
         context['workshops'] = Shop.objects.exclude(firm__isnull=True).order_by("-firm__name", "name")
         return context
 
@@ -428,7 +432,7 @@ class StockOnDateView(ListView):
             ProductRequestItem.objects
             .select_related("item__group_id", "request__shop_id", "item__group__name")
             .filter(
-                item__group_id=OuterRef('group_id'),
+                item__group_id=OuterRef('product__group_id'),
                 request__shop_id__in=self.workshops,
                 request__ts__gte=datetime.date(self.from_date))
             .values("item__group_id")
@@ -437,22 +441,22 @@ class StockOnDateView(ListView):
         )
 
         qs = (
-            Product.objects
-            .select_related("group_id", "group__name")
-            .filter(type="G")
-            .values("group__name")
+            ShopStock.objects
+            .select_related("product__group_id", "product__group__name")
+            .filter(product__type="G", shop_id__in=self.workshops)
+            .values("product__group__name")
             .annotate(
-                sub_total=Sum("stock_qty"))
+                sub_total=Sum("in_stock"))
             .annotate(
                 ordered=ordered)
             # .annotate(
             #    ordered=F(Coalesce("ordered", 0)) + F("su_total"))
-            .order_by("group__name")
+            .order_by("product__group__name")
         )
 
         for group in qs:
             yield {
-                "group_name": group["group__name"],
+                "group_name": group["product__group__name"],
                 "total": group["sub_total"] + (group["ordered"] or 0)
             }
 
