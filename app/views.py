@@ -413,7 +413,18 @@ class StockOnDateView(ListView):
     def post(self, request, *args, **kwargs):
         date_from = request.POST.get('date_from', None)
         workshops = request.POST.getlist('workshops', None)
-        print(workshops)
+        download = request.POST.get('download', None)
+        if download is not None:
+            values = [tuple(item.values()) for item in self.get_queryset()]
+            print(values)
+            xls = XLS(values, type="balance")
+            title = f"Остатки на дату {date_from}"
+            return HttpResponse(
+                xls.get_balance(title),
+                content_type='application/vnd.ms-excel',
+                headers={
+                    'Content-Disposition': f'attachment;filename=balance-{date_from}.xlsx'}
+            )
         if workshops is not None:
             self.workshops = Shop.objects.filter(id__in=workshops)
         if date_from is not None:

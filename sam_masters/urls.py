@@ -8,7 +8,7 @@ urlpatterns = [
     path('', include('app.urls')),
     path('admin/', admin.site.urls),
     path('api/', include(('api.urls',  'api',))),
-    # path("__debug__/", include("debug_toolbar.urls")),
+    path("__debug__/", include("debug_toolbar.urls")),
 ]
 if os.getenv('SHOW_DEBUG_TOOLBAR'):
     urlpatterns += [path("__debug__/", include("debug_toolbar.urls"))]
