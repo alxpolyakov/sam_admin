@@ -416,7 +416,6 @@ class StockOnDateView(ListView):
         download = request.POST.get('download', None)
         if download is not None:
             values = [tuple(item.values()) for item in self.get_queryset()]
-            print(values)
             xls = XLS(values, type="balance")
             title = f"Остатки на дату {date_from}"
             return HttpResponse(
@@ -470,6 +469,48 @@ class StockOnDateView(ListView):
                 "group_name": group["product__group__name"],
                 "total": group["sub_total"] + (group["ordered"] or 0)
             }
+
+
+class StockCurrentView(ListView):
+    context_object_name = 'products'
+    template_name = 'app/stock_current.html'
+    model = Product
+
+    def dispatch(self, request, *args, **kwargs):
+        self.workshop = Shop.objects.get(name="Склад")
+        return super().dispatch(request, *args, **kwargs)
+
+    def post(self, request, *args, **kwargs):
+        workshop = request.POST.get('workshop', None)
+        download = request.POST.get('download', None)
+        print("WORKSHOP", workshop)
+        if download is not None:
+            values = [tuple(item.values()) for item in self.get_queryset()]
+            xls = XLS(values, type="balance")
+            title = f"Остатки "
+            return HttpResponse(
+                xls.get_balance(title),
+                content_type='application/vnd.ms-excel',
+                headers={
+                    'Content-Disposition': f'attachment;filename=stock.xlsx'}
+            )
+        if workshop is not None:
+            self.workshop = Shop.objects.get(id=workshop)
+        return self.get(request, *args, **kwargs)
+
+    def get_context_data(self, *args, **kwargs):
+        context = super().get_context_data(*args, **kwargs)
+        context["current_workshop"] = self.workshop
+        context['workshops'] = Shop.objects.exclude(firm__isnull=True).order_by("-firm__name", "name")
+        return context
+
+    def get_queryset(self):
+        return (
+            ShopStock.objects
+            .select_related("product__group")
+            .filter(product__type="G", shop_id=self.workshop)
+            .order_by("product__group__name", "product__sku")
+        )
 
 
 class RequestFromStockView(RequestStatisticsView):
