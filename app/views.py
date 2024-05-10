@@ -529,7 +529,7 @@ class StockCurrentView(ListView):
         if self.workshop.sort > 0:
             return ShopStock.objects.select_related("product__group").filter(
                 product__type="G", shop_id=self.workshop).order_by("product__group__name", "product__sku")
-        return Product.objects.order_by('sku', 'group__name')
+        return Product.objects.filter(stock_only=True).order_by('sku', 'group__name')
 
 
 class RequestFromStockView(RequestStatisticsView):
