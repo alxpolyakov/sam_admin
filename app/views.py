@@ -35,6 +35,7 @@ from urllib.parse import quote
 from .serializers import ProductsRequestSerializer
 from .constants import Group
 from dateutil.relativedelta import relativedelta, MO
+from django.db import connection
 
 alphabet = string.ascii_uppercase + string.digits
 
@@ -499,6 +500,23 @@ class StockCurrentView(ListView):
             )
         if workshop is not None:
             self.workshop = Shop.objects.get(id=workshop)
+
+        if request.POST.get('save', None):
+            data = []
+            pids = request.POST.getlist('product_id', [])
+            stock = request.POST.getlist('product_stock', [])
+            for x in range(len(pids)):
+                data.append([pids[x], stock[x], self.workshop.id])
+            if len(data):
+                sql = 'INSERT INTO app_shopstock (product_id, in_stock, shop_id) VALUES {} ' \
+                      'ON CONFLICT (product_id, shop_id) DO UPDATE SET in_stock=EXCLUDED.in_stock'
+                fmt = ', '.join(['(%s, %s, %s)'] * len(data))
+                sql = sql.format(fmt)
+                values = []
+                for x in data:
+                    values += x
+                cur = connection.cursor()
+                cur.execute(sql, values)
         return self.get(request, *args, **kwargs)
 
     def get_context_data(self, *args, **kwargs):
