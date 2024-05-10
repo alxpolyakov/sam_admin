@@ -75,7 +75,7 @@
                     </th>
                     <td>{{ product.product.group.name }}</td>
                     <td>{{ product.product.sku }}</td>
-                    <td><input type="number" name="product_stock" value="{{ product.stock_qty }}"></td>
+                    <td><input type="number" name="product_stock" value="{{ product.in_stock }}"></td>
                   </tr>
                 {% endfor %}
                 </tbody>
