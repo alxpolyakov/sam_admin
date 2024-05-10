@@ -480,7 +480,7 @@ class StockCurrentView(ListView):
 
     def dispatch(self, request, *args, **kwargs):
         first_shop_id = Shop.objects.get(name='Склад').id
-        current_shop_id = request.session.get('shop_id', first_shop_id)
+        current_shop_id = request.GET.get('workshop', first_shop_id)
         self.workshop = Shop.objects.get(id=current_shop_id)
         return super().dispatch(request, *args, **kwargs)
 
@@ -529,7 +529,7 @@ class StockCurrentView(ListView):
         if self.workshop.sort > 0:
             return ShopStock.objects.select_related("product__group").filter(
                 product__type="G", shop_id=self.workshop).order_by("product__group__name", "product__sku")
-        return Product.objects.all()
+        return Product.objects.order_by('sku', 'group__name')
 
 
 class RequestFromStockView(RequestStatisticsView):

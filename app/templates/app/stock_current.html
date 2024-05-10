@@ -23,8 +23,7 @@
   <div class="container">
     <div class="row">
       <div class="col">
-        <form method="post">
-          {% csrf_token %}
+        <form method="get">
           <div class="form-row align-items-end">
             <div class="form-group col-12 col-md-5">
               <label for="inputProduct">Мастерская</label>
@@ -52,7 +51,11 @@
     </div>
     <div class="row">
       <form method="post">
+      {% csrf_token %}
         <div class="col">
+        <div class="row mb-3">
+          <button type="submit" class="btn btn-success" name="save" value="1">Сохранить</button>
+        </div>
           {% if current_workshop.sort > 0 %}
             {% if products %}
               <table class="table table-bordered">
@@ -67,10 +70,12 @@
                 <tbody>
                 {% for product in  products %}
                   <tr>
-                    <th scope="row">{{ forloop.counter }}</th>
+                    <th scope="row">{{ forloop.counter }}
+                      <input type="hidden" name="product_id" value="{{ product.product.id }}">
+                    </th>
                     <td>{{ product.product.group.name }}</td>
                     <td>{{ product.product.sku }}</td>
-                    <td>{{ product.shop_stock }}</td>
+                    <td><input type="number" name="product_stock" value="{{ product.stock_qty }}"></td>
                   </tr>
                 {% endfor %}
                 </tbody>
