@@ -52,4 +52,4 @@ class Command(BaseCommand):
                 list_missing.write(sku.value + '\r\n')
         list_missing.close()
         list_doubles.close()
-        
+

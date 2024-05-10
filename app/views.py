@@ -475,15 +475,18 @@ class StockCurrentView(ListView):
     context_object_name = 'products'
     template_name = 'app/stock_current.html'
     model = Product
+    workshop = None
 
     def dispatch(self, request, *args, **kwargs):
-        self.workshop = Shop.objects.get(name="Склад")
+        first_shop_id = Shop.objects.get(name='Склад').id
+        current_shop_id = request.session.get('shop_id', first_shop_id)
+        self.workshop = Shop.objects.get(id=current_shop_id)
         return super().dispatch(request, *args, **kwargs)
 
     def post(self, request, *args, **kwargs):
         workshop = request.POST.get('workshop', None)
         download = request.POST.get('download', None)
-        print("WORKSHOP", workshop)
+        # print("WORKSHOP", workshop)
         if download is not None:
             values = [tuple(item.values()) for item in self.get_queryset()]
             xls = XLS(values, type="balance")
@@ -505,12 +508,10 @@ class StockCurrentView(ListView):
         return context
 
     def get_queryset(self):
-        return (
-            ShopStock.objects
-            .select_related("product__group")
-            .filter(product__type="G", shop_id=self.workshop)
-            .order_by("product__group__name", "product__sku")
-        )
+        if self.workshop.sort > 0:
+            return ShopStock.objects.select_related("product__group").filter(
+                product__type="G", shop_id=self.workshop).order_by("product__group__name", "product__sku")
+        return Product.objects.all()
 
 
 class RequestFromStockView(RequestStatisticsView):

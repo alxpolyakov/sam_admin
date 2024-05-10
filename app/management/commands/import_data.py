@@ -113,6 +113,7 @@ class Command(BaseCommand):
             for x in product_data:
                 values += x
             self.pg_cursor.execute(sql, values)
+            
         print('products ready')
         self.cur.execute('SELECT ID, ID_SHOP, KOL FROM `keys_in_shops`')
         values = []
