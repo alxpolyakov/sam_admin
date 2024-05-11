@@ -507,7 +507,7 @@ class StockCurrentView(ListView):
             stock = request.POST.getlist('product_stock', [])
             for x in range(len(pids)):
                 data.append([pids[x], stock[x], self.workshop.id])
-            if len(data):
+            if len(data) and self.workshop.sort != 0:
                 sql = 'INSERT INTO app_shopstock (product_id, in_stock, shop_id) VALUES {} ' \
                       'ON CONFLICT (product_id, shop_id) DO UPDATE SET in_stock=EXCLUDED.in_stock'
                 fmt = ', '.join(['(%s, %s, %s)'] * len(data))
@@ -517,6 +517,8 @@ class StockCurrentView(ListView):
                     values += x
                 cur = connection.cursor()
                 cur.execute(sql, values)
+            # elif len(data) and self.workshop.sort == 0:
+
         return self.get(request, *args, **kwargs)
 
     def get_context_data(self, *args, **kwargs):
@@ -528,8 +530,8 @@ class StockCurrentView(ListView):
     def get_queryset(self):
         if self.workshop.sort > 0:
             return ShopStock.objects.select_related("product__group").filter(
-                product__type="G", shop_id=self.workshop).order_by("product__group__name", "product__sku")
-        return Product.objects.filter(stock_only=True).exclude(stock_qty=0).order_by('group__name', 'sku')
+                shop_id=self.workshop).order_by("product__group__name", "product__sku")
+        return Product.objects.exclude(stock_qty=0).order_by('group__name', 'sku')
 
 
 class RequestFromStockView(RequestStatisticsView):

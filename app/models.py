@@ -62,6 +62,9 @@ class User(AbstractUser):
     def get_gids(self):
         return list(self.groups.values_list('id', flat=True))
 
+    def get_group_names(self):
+        return list(self.groups.values_list('name', flat=True))
+
     def get_full_name(self):
         """
         Return the first_name plus the last_name, with a space in between.
@@ -109,8 +112,8 @@ class Shop(models.Model):
     phone = models.CharField(max_length=200, null=True, blank=True)
     sort = models.PositiveSmallIntegerField(default=0)
     sort_orders = models.PositiveSmallIntegerField(default=0)
-    time_on = models.TimeField()
-    time_off = models.TimeField()
+    time_on = models.TimeField(null=True, blank=True)
+    time_off = models.TimeField(null=True, blank=True)
     firm = models.ForeignKey('Firm', null=True, on_delete=models.CASCADE, blank=True)
 
     workers = models.ManyToManyField('User', through='UserShopAssign')

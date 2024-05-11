@@ -44,7 +44,7 @@ class Command(BaseCommand):
                           }
                                           )[0]
             sids.append(s.id)
-        grp = Group.objects.get(name='Мастера')
+        grp = Group.objects.get_or_create(name='Мастера')[0]
         User.objects.all().delete()
         self.cur.execute('SELECT * FROM `users` ORDER BY `users`.`ID` ASC')
         for r in self.cur.fetchall():
@@ -305,6 +305,9 @@ class Command(BaseCommand):
             values += r
             n += 1
         sql = 'INSERT INTO app_user_shops (user_id, shop_id) VALUES {} ON CONFLICT DO NOTHING '
+        Shop.objects.get_or_create(name='Выходной', id=-1, sort=9999, time_on='00:00:00', time_off='00:00:00')
+        Shop.objects.get_or_create(name='Отпуск', id=-2, sort=9999, time_on='00:00:00', time_off='00:00:00')
+        Shop.objects.get_or_create(name='Больничный', id=-3, sort=9999, time_on='00:00:00', time_off='00:00:00')
         fmt = ', '.join(['(%s, %s)'] * n)
         sql = sql.format(fmt)
         self.pg_cursor.execute(sql, values)

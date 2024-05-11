@@ -29,5 +29,5 @@ class Migration(migrations.Migration):
             name='document',
             field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='items', to='app.productrequestdocument'),
         ),
-        migrations.RunSQL('alter table app_productrequestdocument alter COLUMN is_sent set default \'f\'')
+        # migrations.RunSQL('alter table app_productrequestdocument alter COLUMN is_sent set default \'f\'')
     ]
