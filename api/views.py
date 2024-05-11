@@ -106,6 +106,12 @@ class OrderView(APIView):
             shop_id=shop_id, quantity=data['quantity'],
             payment_type=data.get('paymentType', None)
         )
+        stock = ShopStock.objects.get(product=product, shop_id=shop_id)
+        try:
+            stock.in_stock -= int(data['quantity'])
+        except ValueError:
+            pass
+        stock.save()
         return Response({'order': order.id})
 
     def delete(self, request, pk, *args, **kwargs):
