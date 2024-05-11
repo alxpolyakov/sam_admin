@@ -1582,6 +1582,7 @@ class StorageAdminView(APIView):
                                                context={'request': request, 'shop_id': 1}
                                                )
         data = json.loads(json.dumps(ser.data))
+
         for r in data:
             c = 1
             r['items'] = []
@@ -1605,10 +1606,14 @@ class StorageAdminView(APIView):
         doc.save()
         for x in data['items']:
             z = ProductRequestItem.objects.get(id=x['id'])
+            try:
+                z.item.stock_qty -= int(x['qty'])
+            except ValueError:
+                pass
             if z.qty != x['qty'] or z.comment != x['comment']:
                 z.qty = x['qty']
                 z.comment = x['comment']
-                z.save()
+            z.save()
         return Response({'success': True})
 
     def post(self, request, *args, **kwargs):
