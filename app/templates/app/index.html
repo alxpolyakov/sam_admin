@@ -1,12 +1,13 @@
 {% extends 'base.html' %}
 {% load render_bundle from webpack_loader %}
 {% block content %}
-  <div id="app">
-    <workspace></workspace>
-  </div>
+    <h4>Рабочее место мастера</h4>
+    <div id="app">
+        <workspace></workspace>
+    </div>
 {% endblock %}
 {% block extra_js %}
-  {% render_bundle 'chunk-common' %}
-  {% render_bundle 'chunk-workspace' %}
-  {% render_bundle 'main' %}
+    {% render_bundle 'chunk-common' %}
+    {% render_bundle 'chunk-workspace' %}
+    {% render_bundle 'main' %}
 {% endblock %}
