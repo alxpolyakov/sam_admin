@@ -173,6 +173,7 @@ WEBPACK_LOADER = {
     }
 }
 
+DATA_UPLOAD_MAX_NUMBER_FIELDS = 100000
 
 try:
     from .local_settings import *
