@@ -402,6 +402,12 @@ class WorkScheduleView(APIView):
 
 class ShopStockAPIview(APIView):
     def get(self,  request, pk, *args, **kwargs):
+        shop = Shop.objects.get(id=pk)
+        if shop.sort == 0:
+            qs = Product.objects.annotate(
+                group_name=F('group__name'), in_stock=F('stock_qty')
+            ).values('group', 'sku', 'shop_id', 'id', 'in_stock', 'group_name').filter(stock_only=True)
+            return Response(qs)
         qs = Product.objects.annotate(
             in_stock=RawSQL(
                 'SELECT st.in_stock FROM app_shopstock AS st '
