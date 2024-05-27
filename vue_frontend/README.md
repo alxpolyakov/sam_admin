@@ -18,3 +18,5 @@ Or use the PyCharm run configuration *Vue build*.
 
 ### Customize configuration
 See [Configuration Reference](https://cli.vuejs.org/config/).
+
+v16.14.2

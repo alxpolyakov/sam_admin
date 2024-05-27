@@ -17,7 +17,7 @@ from app.serializers import ProductSerializer, ShopSerializer, OrgClientSerializ
     UserUpdateSerializer, KeyTypeEditSerializer, CitySerializer, PositionSerializer
 from app.models import Product, Order, ShopUserAssign, Shop, User, UserShops, City, OrgClient, \
     ProductRequest, ProductRequestItem, Waste, ShopStock, ProductAccept, ProductRequestDocument, \
-    KeyType, AuthLog, CARD, BANK, CACHE, Position
+    KeyType, AuthLog, CARD, BANK, CACHE, Position, SupplierOrder, Supplier
 from django.utils.timezone import now
 from django.db.models import Sum, Q, F, Max, Count
 from django.db.models.expressions import RawSQL
@@ -33,6 +33,7 @@ from openpyxl.cell.text import InlineFont
 import locale
 from openpyxl.styles.colors import Color
 from openpyxl.styles import PatternFill
+from app.tasks import send_order_to_supplier
 
 blk = TextBlock
 font_bold = InlineFont(b=True)
@@ -1492,11 +1493,11 @@ class PositionView(ListAPIView):
         return Response({'success': True})
 
 
-def generate_report(data):
+def generate_report(data, title, return_file=False):
     wb = Workbook()
     ws = wb.active
     n = 4
-    ws['A1'].value = 'Отгруженные заявки со склада с %s по %s' % (data['date_from'], data['date_to'],)
+    ws['A1'].value = title
     col_headers = ['№', 'Группа', 'Артикул', 'Кол-во', 'Примечание']
     col_widths = [5, 28, 36, 7, 24]
     for i, x in enumerate(col_widths):
@@ -1510,13 +1511,6 @@ def generate_report(data):
     for idx, r in enumerate(data['requests']):
         if r['shop']['sort'] == 0:
             continue
-        # rich_string = CellRichText(
-        #     blk(font_normal, text='Заявка №'),
-        #     blk(font_bold, text=str(r['id'])),
-        #     blk(font_normal, text=' Мастерская'),
-        #     blk(font_bold, text=str(r['shop']['sort'])),
-        #     blk(font_normal, r['shop']['name'])
-        # )
         ws['A%s' % (n,)] = 'Заявка № %s. Мастерская %s %s ' % (r['id'], r['shop']['sort'], r['shop']['name'],)
         n += 1
         for j, h in enumerate(col_headers):
@@ -1547,7 +1541,9 @@ def generate_report(data):
     tmp_file = NamedTemporaryFile()
     tmp_file.close()
     wb.save(tmp_file.name)
-    report_name = 'Отгруженные заявки с %s по %s.xlsx' % (data['date_from'], data['date_to'],)
+    if return_file:
+        return tmp_file
+    report_name = '%s.xlsx' % (title,)
     fp = open(tmp_file.name, 'rb')
     resp = FileResponse(fp, as_attachment=True, filename=report_name)
     os.remove(tmp_file.name)
@@ -1559,33 +1555,40 @@ class StorageAdminView(APIView):
     to_storage = False
     date_from = None
     date_to = None
+    all = False
 
     def get(self, request, *args, **kwargs):
         self.date_from = request.GET.get('dateFrom', now().date().strftime('%Y-%m-%d'))
         self.date_from = datetime.strptime(self.date_from, '%Y-%m-%d')
         self.date_to = request.GET.get('dateTo', now().date().strftime('%Y-%m-%d'))
         self.date_to = datetime.strptime(self.date_to, '%Y-%m-%d')
+        self.all = kwargs.get('all', False)
         print('new_only', self.new_only, 'to_storage', self.to_storage)
-        if not self.new_only:
-            if not self.to_storage:
-                qs = ProductRequestDocument.objects.filter(
-                    ts__gte=self.date_from, ts__date__lte=self.date_to, product_requests__items__isnull=False,
-                    is_sent=True).exclude(shop__order=0).distinct()
+        if not self.all:
+            if not self.new_only:
+                if not self.to_storage:
+                    qs = ProductRequestDocument.objects.filter(
+                        ts__gte=self.date_from, ts__date__lte=self.date_to, product_requests__items__isnull=False,
+                        is_sent=True).exclude(shop__order=0).distinct()
+                else:
+                    raise NotImplemented('')
             else:
-                raise NotImplemented('')
+                if not self.to_storage:
+                    qs = ProductRequestDocument.objects.filter(
+                        is_sent=False,
+                        # notifications__isnull=True, product_requests__items__isnull=False
+                    ).prefetch_related('product_requests', 'product_requests__items').distinct().order_by('-id')
+                else:
+                    raise NotImplemented("Приемка на склад")
         else:
-            if not self.to_storage:
-                qs = ProductRequestDocument.objects.filter(
-                    is_sent=False,
-                    # notifications__isnull=True, product_requests__items__isnull=False
-                ).prefetch_related('product_requests', 'product_requests__items').distinct().order_by('-id')
-            else:
-                raise NotImplemented("Приемка на склад")
-
+            qs = ProductRequestDocument.objects.filter(
+                ts__gte=self.date_from, ts__date__lte=self.date_to, product_requests__items__isnull=False
+                ).exclude(shop__order=0).distinct()
         qs = qs.order_by('-ts')
         # print(qs.query)
+        store = Shop.objects.get(sort=0)
         ser = ProductRequestDocumentSerializer(qs, many=True,
-                                               context={'request': request, 'shop_id': 1}
+                                               context={'request': request, 'shop_id': store.id}
                                                )
         data = json.loads(json.dumps(ser.data))
 
@@ -1601,17 +1604,32 @@ class StorageAdminView(APIView):
                     c += 1
                     r['items'].append(z)
             r['items'] = sorted(r['items'], key=lambda d: (d['item']['group_name'], d['item']['sku'],))
-        if 'excel' in request.GET:
+        if 'excel' in request.GET and not self.all:
             data = {'requests': data, 'date_from': self.date_from, 'date_to': self.date_to}
-            return generate_report(data)
+            title = 'Отгруженные заявки со склада с %s по %s' % (self.date_from, self.date_to,)
+            return generate_report(data, title)
+        elif 'excel' in request.GET and self.all:
+            data = {'requests': data, 'date_from': self.date_from, 'date_to': self.date_to}
+            title = 'Заявки с %s по %s' % (self.date_from, self.date_to,)
+            return generate_report(data, title)
         return Response(data)
 
     def send_to_shop(self, data):
+        if data.get('equip', False):
+            return self.equip(data)
         doc = ProductRequestDocument.objects.get(id=data['id'])
         doc.is_sent = True
         doc.save()
+        return Response({'success': True})
+
+    def equip(self, data):
+        doc = ProductRequestDocument.objects.get(id=data['id'])
+        doc.is_equipped = True
+        doc.save()
         for x in data['items']:
             z = ProductRequestItem.objects.get(id=x['id'])
+            if not z.item.stock_only:
+                continue
             try:
                 z.item.stock_qty -= int(x['qty'])
             except ValueError:
@@ -1639,4 +1657,53 @@ class AddItemToDocView(APIView):
         req = ProductRequest.objects.create(shop=doc.shop, user=request.user, document=doc)
         ProductRequestItem.objects.create(request=req, document=doc, qty=qty, item=product)
         return Response({'success': True})
+
+
+class SendDoxToSuppliers(APIView):
+    def post(self, request, **kwargs):
+        date_from = request.data.get('dateFrom', None)
+        date_to = request.data.get('dateTo', None)
+        qs = ProductRequestDocument.objects.filter(
+            ts__date__gte=date_from, ts__date__lte=date_to,
+        ).exclude(shop__order=0)
+        store = Shop.objects.get(sort=0)
+        ser = ProductRequestDocumentSerializer(qs, many=True,
+                                               context={'request': request, 'shop_id': store.id}
+                                               )
+        data = json.loads(json.dumps(ser.data))
+        products = []
+        for r in data:
+            c = 1
+            r['items'] = []
+            for x in r['product_requests']:
+                # print(r['id'], x)
+                # print(x['items'][0])
+                # x['items'] = sorted(x['items'], key=lambda d: (d['item']['group_name'], d['item']['sku'],))
+                for z in x['items']:
+                    if z['stock_only']:
+                        continue
+                    z['number'] = c
+                    if z['id'] not in products:
+                        products.append(z['id'])
+
+                    c += 1
+                    r['items'].append(z)
+            r['items'] = sorted(r['items'], key=lambda d: (d['item']['group_name'], d['item']['sku'],))
+        _data = []
+        for x in r['product_requests']:
+            if len(r['items']) == 0:
+                continue
+            _data.append(x)
+        title = 'Заявка на продукцию от %s' (now().date().strftime('%d.%m.%Y'),)
+        doc = generate_report(_data, title=title, return_file=True)
+        content = doc.read()
+        os.remove(doc.filename)
+        suppliers = Supplier.objects.filter(products__id__in=products).distinct()
+        for s in suppliers:
+            order = SupplierOrder.objects.create(supplier=s, ts=now())
+            send_order_to_supplier(order.id, content, s.email)
+        return Response({'success': True})
+
+
+
 

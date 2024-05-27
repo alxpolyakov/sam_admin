@@ -15,6 +15,7 @@ from app.views import LoginView, HomeView, SMSRedirectView, LogoutView, \
     SupplierAddView, SupplierUpdateView, SupplierDeleteView, \
     OrderRequestToSupplierView, OrderRequestToSupplierEditView, StorageRefillReportView, StockCurrentView
 
+
 urlpatterns = [
     path('', HomeView.as_view(), name='home'),
     path('login/', LoginView.as_view(), name='account_login'),

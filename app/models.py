@@ -181,7 +181,7 @@ class Product(models.Model):
     group = models.ForeignKey(KeyType, verbose_name="Группа", on_delete=models.CASCADE,
                               related_name='products')
     service_id = models.PositiveIntegerField(null=True, blank=True, unique=True)
-    suppliers = models.ManyToManyField(Supplier, blank=True)
+    suppliers = models.ManyToManyField(Supplier, blank=True, related_name='products')
     sku = models.CharField(max_length=255, verbose_name='Артикул')
     is_active = models.BooleanField(default=False, verbose_name="Активен")
     stock_qty = models.IntegerField(null=True)
@@ -329,6 +329,8 @@ class ProductRequestDocument(models.Model):
                                     related_name='acceptor', verbose_name="Принял")
     accepted_at = models.DateTimeField(null=True, verbose_name='Дата получения')
     is_sent = models.BooleanField(default=False, verbose_name='Отправлен в мастерскую')
+    is_equipped = models.BooleanField(default=False)
+    supplier_order = models.ForeignKey('SupplierOrder', null=True, blank=True, on_delete=models.SET_NULL)
 
 
 class SupplierNotification(models.Model):

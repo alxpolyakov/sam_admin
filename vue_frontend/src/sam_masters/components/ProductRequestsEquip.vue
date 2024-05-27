@@ -1,6 +1,6 @@
 <template>
   <div class="container-fluid">
-    <div class="row">
+    <div class="row mb-1">
       <div class="col-4 input-group">
         <div class="input-group-prepend">
           <span id="" class="input-group-text">Диапазон дат</span>
@@ -11,6 +11,14 @@
           <button class=" btn btn-primary" @click="initData()">Показать</button>
         </div>
       </div>
+      <div class="col-3 text-right">
+        <a target="_blank" title="Скачать в эксель"
+           :href="`/api/storage-admin/all-requests/?dateFrom=${dateFrom}&dateTo=${dateTo}&excel=1` " class="btn btn-outline-secondary">
+          <i class="fa fa-download"></i></a>
+        &nbsp;
+        <button class="btn btn-secondary" @click="sendMail()">Отправить почту</button>
+      </div>
+
     </div>
     <div class="row">
        <div class="accordion col-12" id="accordionExample">
@@ -23,6 +31,7 @@
             >
                 <h6 class="title">
                   Заявка №{{doc.id}} от {{ formatDate(doc.ts) }}
+                  <span v-if="doc.is_equipped" v-text="'(скомплектовано) '"></span>
                   <span v-if="doc.accepted_at !== null ">
                     (получено {{formatDate(doc.accepted_at)}}, {{doc.accepted_by.username}})</span>
                   <span class="accicon">
@@ -33,11 +42,13 @@
             <div :id="'collapse-'+doc.id" class="collapse"
                  :class="(idx==0)?'show':''"
                  data-parent="#accordionExample">
-                <div class="card-body">
-                  <p class="" >
-                    <button v-if="newOnly"
-                            @click="sendToShop(doc)" class="btn btn-sm btn-info">Отгрузить</button>
-                  </p>
+                <div class="card-body d-flex ">
+                  <div class="p-2">
+                    <p class="text-right">
+                      <button v-if="newOnly && doc.is_equipped"
+                              @click="sendToShop(doc)" class="btn btn-sm btn-info">Отгрузить</button>
+                      <button v-if="!doc.is_equipped" @click="equip(doc)"  class="btn btn-sm btn-info">Скомплектовать</button>
+                    </p>
                     <table class="table table-sm table-condensed width-auto">
                       <thead>
                         <tr>
@@ -45,8 +56,6 @@
                           <th>Группа</th>
                           <th>Артикул</th>
                           <th>Запрошено</th>
-                          <th
-                              v-if="!newOnly">Получено</th>
                           <th>Мастер</th>
                           <th>Примечание</th>
                         </tr>
@@ -63,24 +72,6 @@
                               <input  type="number" class="form-control form-control-sm"
                                    step="1" v-model="x.qty">
                             </div>
-                            <span class="btn-group-xs float-right">
-                              <button class="btn btn-secondary btn-xs" title="Подставить значение"
-                                v-if="!newOnly"
-                                    @click="x.accepted_qty = x.qty"
-                            >
-                              <i class="fa fa-forward"></i>
-                            </button>
-
-                            </span>
-
-                          </td>
-                          <td class="" v-if="!newOnly">
-                            <div class="form-group form-group-sm w-5em mb-0" v-if="doc.can_edit_accepted_qty">
-                              <input class="form-control form-control-xs"
-                                   type="number" min="0" step="1" v-model="x.accepted_qty">
-                            </div>
-                            <span v-if="doc.accepted_at !== null" v-text="x.accepted_qty"></span>
-
                           </td>
                           <td>{{x.user_name}}</td>
                           <td>
@@ -93,6 +84,8 @@
                         </tr>
                       </tbody>
                     </table>
+                  </div>
+
                 </div>
             </div>
         </div>
@@ -168,6 +161,7 @@ export default {
         console.log(err)
       })
     },
+
     updateQty(doc){
       let self = this
       let data = {request: doc.id, items: []}
@@ -187,6 +181,9 @@ export default {
       })
     },
     sendToShop(doc){
+      if(doc.equip === undefined){
+        doc.equip = false
+      }
       let self = this
       axios.post('/api/storage-admin/unprocessed/', doc).then(function () {
         self.initData()
@@ -195,6 +192,18 @@ export default {
         alert('Ошибка при отправке заявки')
         console.log(err)
       })
+    },
+    equip(doc){
+      doc.equip = true
+      this.sendToShop(doc)
+    },
+    sendMail(){
+      axios.post(`/api/storage-admin/mail-suppliers/?dateFrom=${this.dateFrom}&dateTo=${this.dateTo}`).then(function () {
+        this.initData()
+      }).catch(function (err) {
+        console.log(err);
+      })
+
     },
     acceptDocument(document) {
       let self = this
