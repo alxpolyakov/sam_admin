@@ -168,8 +168,9 @@ class ShopPassword(models.Model):
 
 class Supplier(models.Model):
     name = models.CharField(max_length=255)
-    email = models.EmailField(null=True)
-    phone = models.CharField(null=True)
+    email = models.EmailField(null=True, blank=True)
+    send_email = models.BooleanField(default=False)
+    phone = models.CharField(null=True, blank=True)
     is_active = models.BooleanField(default=True)
 
     class Meta:
@@ -334,7 +335,8 @@ class ProductRequestDocument(models.Model):
 
 
 class SupplierNotification(models.Model):
-    document = models.ForeignKey(ProductRequestDocument, on_delete=models.CASCADE, related_name='notifications')
+    supplier_order = models.ForeignKey('SupplierOrder', on_delete=models.CASCADE, related_name='notifications',
+                                       null=True)
     ts = models.DateTimeField(auto_created=True)
     smtp_error = models.TextField(blank=True, null=True)
 
@@ -363,8 +365,8 @@ class ProductAccept(models.Model):
 class SupplierOrder(models.Model):
     supplier = models.ForeignKey(Supplier, blank=True, null=True, on_delete=models.SET_NULL)
     ts = models.DateTimeField(auto_created=True)
-    notified = models.BooleanField(default=False)
     confirmed = models.BooleanField(default=False)
+    filename = models.CharField(max_length=255, blank=True, null=True)
 
 
 class SupplierOrderItem(models.Model):
@@ -377,3 +379,7 @@ class SupplierOrderAccept(models.Model):
     order = models.OneToOneField(SupplierOrder, on_delete=models.CASCADE, related_name='accept')
     ts = models.DateTimeField(auto_created=True)
     accepted_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True)
+
+
+
+

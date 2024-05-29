@@ -1,7 +1,7 @@
 from rest_framework import serializers
 from .models import KeyType, Product, Shop, ShopStock, OrgClient, \
     ProductRequest, ProductRequestItem, Order, User, ProductAccept, Waste, \
-    ProductRequestDocument, Position, City
+    ProductRequestDocument, Position, City, SupplierOrder
 from django.db.models import Count, Q, F, Sum
 from decimal import Decimal
 from django.utils.timezone import now
@@ -241,6 +241,13 @@ class UserUpdateSerializer(serializers.ModelSerializer):
         fields = ['id', 'username', 'phone', 'is_active', 'shops', 'show_report', 'city', 'position']
 
 
+class SupplierOrderSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = SupplierOrder
+        fields = ['id', 'ts', ]
+
+
+
 class ProductRequestDocumentSerializer(serializers.ModelSerializer):
     product_requests = ProductsRequestSerializer(many=True)
     accepted_by = UserSerializer()
@@ -282,10 +289,12 @@ class ProductRequestDocumentSerializer(serializers.ModelSerializer):
             return True
         return False
 
+    supplier_order = SupplierOrderSerializer()
+
     class Meta:
         model = ProductRequestDocument
         fields = ['id', 'shop', 'product_requests', 'accepted_by', 'accepted_at',
-                  'can_edit_qty', 'can_edit_accepted_qty', 'is_sent']
+                  'can_edit_qty', 'can_edit_accepted_qty', 'is_sent', 'supplier_order']
 
 
 class ProductRequestDoxSerializer(serializers.ModelSerializer):

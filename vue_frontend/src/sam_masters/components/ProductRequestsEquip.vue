@@ -16,12 +16,12 @@
            :href="`/api/storage-admin/all-requests/?dateFrom=${dateFrom}&dateTo=${dateTo}&excel=1` " class="btn btn-outline-secondary">
           <i class="fa fa-download"></i></a>
         &nbsp;
-        <button class="btn btn-secondary" @click="sendMail()">Отправить почту</button>
+        <button class="btn btn-secondary" @click="sendMail()">Отправить заявку</button>
       </div>
 
     </div>
     <div class="row">
-       <div class="accordion col-12" id="accordionExample">
+       <div class="accordion col-12 d-inline-block" id="accordionExample">
         <div class="card" v-for="(doc, idx) in documents" :key="doc.id"
              >
             <div class="card-header" data-toggle="collapse"
@@ -44,24 +44,32 @@
                  data-parent="#accordionExample">
                 <div class="card-body d-flex ">
                   <div class="p-2">
-                    <p class="text-right">
-                      <button v-if="newOnly && doc.is_equipped"
-                              @click="sendToShop(doc)" class="btn btn-sm btn-info">Отгрузить</button>
-                      <button v-if="!doc.is_equipped" @click="equip(doc)"  class="btn btn-sm btn-info">Скомплектовать</button>
-                    </p>
+                    <div class="row mb-1">
+                      <div class="col-7 form-check" v-if="!doc.supplier_order">
+                        <input type="checkbox" :value="doc.id" v-model="orderedDocs" class="form-check-input" :id="`ordered-doc-${doc.id}`">
+                        <label class="form-check-label" :for="`ordered-doc-${doc.id}`">Добавить в заявку для поставщика</label>
+                      </div>
+                      <div v-else class="col-7">Заявка №{{doc.supplier_order.id}} от {{formatDate(doc.supplier_order.ts)}}</div>
+                      <div class="text-right col-5">
+                        <button v-if="newOnly && doc.is_equipped"
+                                @click="sendToShop(doc)" class="btn btn-sm btn-info">Отгрузить</button>
+                        <button v-if="!doc.is_equipped" @click="equip(doc)"  class="btn btn-sm btn-info">Скомплектовать</button>
+                      </div>
+                    </div>
+
                     <table class="table table-sm table-condensed width-auto">
                       <thead>
                         <tr>
                           <th>№</th>
                           <th>Группа</th>
                           <th>Артикул</th>
-                          <th>Запрошено</th>
+                          <th>Кол-во</th>
                           <th>Мастер</th>
                           <th>Примечание</th>
                         </tr>
                       </thead>
                       <tbody>
-                        <tr v-for="(x, idx) in doc.items" :key="x.id">
+                        <tr v-for="(x, idx) in doc.items" :key="x.id" :class="x.item.stock_only?'item-store':'item-supplier'">
                           <td>{{idx+1}}</td>
                           <td>{{x.item.group_name}}</td>
                           <td>{{x.item.sku}}</td>
@@ -120,6 +128,7 @@ export default {
       dateFrom: moment().subtract(1, 'M').format('YYYY-MM-DD'),
       dateTo:  moment().format('YYYY-MM-DD'),
       sourceURL: null,
+      orderedDocs: []
     }
   },
   mounted() {
@@ -161,7 +170,6 @@ export default {
         console.log(err)
       })
     },
-
     updateQty(doc){
       let self = this
       let data = {request: doc.id, items: []}
@@ -198,8 +206,14 @@ export default {
       this.sendToShop(doc)
     },
     sendMail(){
-      axios.post(`/api/storage-admin/mail-suppliers/?dateFrom=${this.dateFrom}&dateTo=${this.dateTo}`).then(function () {
-        this.initData()
+      let data = {
+        dateFrom: this.dateFrom,
+        dateTo: this.dateTo,
+        documents: this.orderedDocs
+      }
+      let self = this
+      axios.post(`/api/storage-admin/mail-suppliers/`, data).then(function () {
+        self.initData()
       }).catch(function (err) {
         console.log(err);
       })
@@ -238,5 +252,12 @@ export default {
 <style>
 .width-auto {
   width: auto !important;
+}
+
+tr.item-supplier td {
+  background: #ffdf7e;
+}
+tr.item-store td {
+  background: darkseagreen;
 }
 </style>

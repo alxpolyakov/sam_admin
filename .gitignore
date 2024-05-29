@@ -99,3 +99,5 @@ static/vue/*
 
 #ignore database dump
 /config/*/dump
+
+/orders/*

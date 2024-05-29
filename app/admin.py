@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import User, Firm, Position, Shop, KeyType, Product, ProductPrice, Order, OrgClient
+from .models import User, Firm, Position, Shop, KeyType, Product, ProductPrice, Order, OrgClient, Supplier
 from .models import PRICE_TYPE_CHOICES, City
 from django.contrib.auth.admin import UserAdmin
 from django import forms
@@ -134,3 +134,6 @@ class CityAdmin(admin.ModelAdmin):
     list_editable = ['ordering']
 
 
+@admin.register(Supplier)
+class SupplierAdmin(admin.ModelAdmin):
+    list_display = ['name', 'email', 'send_email', 'phone', 'id']

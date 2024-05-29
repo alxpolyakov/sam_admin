@@ -28,7 +28,8 @@ from datetime import timedelta, datetime
 from functools import reduce
 from operator import or_
 from .serializers import ShopReportSerializer
-from openpyxl.cell.rich_text import TextBlock, CellRichText
+from openpyxl.cell.rich_text import TextBlock
+from sam_masters.mail_sender import send_with_attachments
 from openpyxl.cell.text import InlineFont
 import locale
 from openpyxl.styles.colors import Color
@@ -1509,6 +1510,7 @@ def generate_report(data, title, return_file=False):
     fill = PatternFill(fill_type='solid', start_color='00CCCCCC', end_color='00CCCCCC')
     border = Border(top=thin, left=thin, right=thin, bottom=thin)
     for idx, r in enumerate(data['requests']):
+        print(r)
         if r['shop']['sort'] == 0:
             continue
         ws['A%s' % (n,)] = 'Заявка № %s. Мастерская %s %s ' % (r['id'], r['shop']['sort'], r['shop']['name'],)
@@ -1663,45 +1665,75 @@ class SendDoxToSuppliers(APIView):
     def post(self, request, **kwargs):
         date_from = request.data.get('dateFrom', None)
         date_to = request.data.get('dateTo', None)
+        print(date_from, date_to)
         qs = ProductRequestDocument.objects.filter(
             ts__date__gte=date_from, ts__date__lte=date_to,
+            id__in=request.data.get('documents', [])
         ).exclude(shop__order=0)
         store = Shop.objects.get(sort=0)
-        ser = ProductRequestDocumentSerializer(qs, many=True,
-                                               context={'request': request, 'shop_id': store.id}
-                                               )
-        data = json.loads(json.dumps(ser.data))
-        products = []
-        for r in data:
-            c = 1
-            r['items'] = []
-            for x in r['product_requests']:
-                # print(r['id'], x)
-                # print(x['items'][0])
-                # x['items'] = sorted(x['items'], key=lambda d: (d['item']['group_name'], d['item']['sku'],))
-                for z in x['items']:
-                    if z['stock_only']:
-                        continue
-                    z['number'] = c
-                    if z['id'] not in products:
-                        products.append(z['id'])
-
-                    c += 1
-                    r['items'].append(z)
-            r['items'] = sorted(r['items'], key=lambda d: (d['item']['group_name'], d['item']['sku'],))
-        _data = []
-        for x in r['product_requests']:
-            if len(r['items']) == 0:
-                continue
-            _data.append(x)
-        title = 'Заявка на продукцию от %s' (now().date().strftime('%d.%m.%Y'),)
-        doc = generate_report(_data, title=title, return_file=True)
-        content = doc.read()
-        os.remove(doc.filename)
-        suppliers = Supplier.objects.filter(products__id__in=products).distinct()
-        for s in suppliers:
-            order = SupplierOrder.objects.create(supplier=s, ts=now())
-            send_order_to_supplier(order.id, content, s.email)
+        ordered_items = {}
+        for doc in qs:
+            for item in doc.items.filter(item__stock_only=False):
+                if item.item.id not in ordered_items:
+                    ordered_items[item.item.id] = {
+                        'product': item.item,
+                        'quantity': 0,
+                        'comment': item.comment
+                    }
+                ordered_items[item.item.id]['quantity'] += item.qty
+        wb = Workbook()
+        ws = wb.active
+        n = 4
+        for supplier in Supplier.objects.filter(send_email=True):
+            supplier_order = SupplierOrder.objects.create(supplier=supplier, ts=now())
+            title = 'Заявка на продукцию №%s от %s' % (supplier_order.id, now().date().strftime('%d.%m.%Y'),)
+            ws['A1'].value = title
+            col_headers = ['№', 'Группа', 'Артикул', 'Кол-во', 'Примечание']
+            col_widths = [5, 28, 36, 7, 24]
+            for i, x in enumerate(col_widths):
+                ws.column_dimensions[get_column_letter(i + 1)].width = x
+                ws.cell(2, i+1).value = col_headers[i]
+            page_margins = PageMargins(left=0.2, right=0.2, top=0.6, bottom=0.6,
+                                       header=0.2, footer=0.3)
+            ws.page_margins = page_margins
+            thin = Side(border_style="thin", color="000000")
+            border = Border(top=thin, left=thin, right=thin, bottom=thin)
+            n = 1
+            for item in ordered_items.values():
+                ws.cell(n+2, 1).value = n
+                ws.cell(n+2, 2).value = item['product'].group.name
+                ws.cell(n+2, 3).value = item['product'].sku
+                ws.cell(n+2, 4).value = item['quantity']
+                ws.cell(n+2, 5).value = item['comment']
+                for _ in range(1, 6):
+                    ws.cell(row=n+2, column=_).border = border
+                n += 1
+            tmp_file = NamedTemporaryFile()
+            tmp_file.close()
+            wb.save(tmp_file.name)
+            report_name = '%s.xlsx' % (title, )
+            fp = open(tmp_file.name, 'rb')
+            # resp = FileResponse(fp, as_attachment=True, filename=report_name)
+            content = fp.read()
+            fp.close()
+            os.remove(tmp_file.name)
+            result_filename = os.path.join(settings.BASE_DIR, 'orders', 'order-%s.xlsx' % (supplier_order.id,))
+            supplier_order.filename = 'orders/order-%s.xlsx' % (supplier_order.id,)
+            supplier_order.save()
+            fp = open(result_filename, 'wb')
+            fp.write(content)
+            fp.close()
+            # send_order_to_supplier(supplier_order, )
+            _title = f"Заявка №{supplier_order.id} от SAM Masters"
+            send_with_attachments(
+                subject=_title,
+                template_name="emails/order_to_supplier.html",
+                context={'title': _title, 'supplier_order': supplier_order},
+                recipient=supplier.email,
+                attachments=[
+                    ('%s.xlsx' % (title,), content,  "application/vnd.ms-excel")
+                ]
+            )
         return Response({'success': True})
 
 
