@@ -50,7 +50,7 @@
                         <label class="form-check-label" :for="`ordered-doc-${doc.id}`">Добавить в заявку для поставщика</label>
                       </div>
                       <div v-else>
-                        <div v-for="o in doc.supplier_orders" v-text="`Заявка №${o.id} от ${formatDate(o.ts)} поставщик ${o.supplier.name}`"></div>
+                        <div v-for="o in doc.supplier_orders" v-bind:key="doc.id" v-text="`Заявка №${o.id} от ${formatDate(o.ts)} поставщик ${o.supplier.name}`"></div>
                       </div>
                       <div v-else class="col-7">Заявка №{{doc.supplier_order.id}} от {{formatDate(doc.supplier_order.ts)}}</div>
                       <div class="text-right col-5">
