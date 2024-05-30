@@ -1734,6 +1734,9 @@ class SendDoxToSuppliers(APIView):
                     ('%s.xlsx' % (title,), content,  "application/vnd.ms-excel")
                 ]
             )
+            for doc in qs:
+                doc.supplier_orders.add(supplier_order)
+
         return Response({'success': True})
 
 

@@ -45,9 +45,12 @@
                 <div class="card-body d-flex ">
                   <div class="p-2">
                     <div class="row mb-1">
-                      <div class="col-7 form-check" v-if="!doc.supplier_order">
+                      <div class="col-7 form-check" v-if="doc.supplier_orders.length===0">
                         <input type="checkbox" :value="doc.id" v-model="orderedDocs" class="form-check-input" :id="`ordered-doc-${doc.id}`">
                         <label class="form-check-label" :for="`ordered-doc-${doc.id}`">Добавить в заявку для поставщика</label>
+                      </div>
+                      <div v-else>
+                        <div v-for="o in doc.supplier_orders" v-text="`Заявка №${o.id} от ${formatDate(o.ts)} поставщик ${o.}`"></div>
                       </div>
                       <div v-else class="col-7">Заявка №{{doc.supplier_order.id}} от {{formatDate(doc.supplier_order.ts)}}</div>
                       <div class="text-right col-5">

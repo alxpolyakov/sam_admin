@@ -331,7 +331,7 @@ class ProductRequestDocument(models.Model):
     accepted_at = models.DateTimeField(null=True, verbose_name='Дата получения')
     is_sent = models.BooleanField(default=False, verbose_name='Отправлен в мастерскую')
     is_equipped = models.BooleanField(default=False)
-    supplier_order = models.ForeignKey('SupplierOrder', null=True, blank=True, on_delete=models.SET_NULL)
+    supplier_orders = models.ManyToManyField('SupplierOrder')
 
 
 class SupplierNotification(models.Model):
