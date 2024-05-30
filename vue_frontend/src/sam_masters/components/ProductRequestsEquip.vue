@@ -50,7 +50,7 @@
                         <label class="form-check-label" :for="`ordered-doc-${doc.id}`">Добавить в заявку для поставщика</label>
                       </div>
                       <div class="col-7" v-if="doc.supplier_orders.length!==0">
-                        <div v-for="o in doc.supplier_orders" v-bind:key="doc.id" v-text="`Заявка №${o.id} от ${formatDate(o.ts)} поставщик ${o.supplier.name}`"></div>
+                        <div v-for="o in doc.supplier_orders" :key="o.id" v-text="`Заявка №${o.id} от ${formatDate(o.ts)} поставщик ${o.supplier.name}`"></div>
                         <div class="text-right col-5">
                           <button v-if="newOnly && doc.is_equipped"
                                   @click="sendToShop(doc)" class="btn btn-sm btn-info">Отгрузить</button>
