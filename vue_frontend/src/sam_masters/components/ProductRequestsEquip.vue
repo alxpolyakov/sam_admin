@@ -49,16 +49,14 @@
                         <input type="checkbox" :value="doc.id" v-model="orderedDocs" class="form-check-input" :id="`ordered-doc-${doc.id}`">
                         <label class="form-check-label" :for="`ordered-doc-${doc.id}`">Добавить в заявку для поставщика</label>
                       </div>
-                      <div v-if="doc.supplier_orders.length!==0">
+                      <div class="col-7" v-if="doc.supplier_orders.length!==0">
                         <div v-for="o in doc.supplier_orders" v-bind:key="doc.id" v-text="`Заявка №${o.id} от ${formatDate(o.ts)} поставщик ${o.supplier.name}`"></div>
-
-                      <div class="col-7">Заявка №{{doc.supplier_order.id}} от {{formatDate(doc.supplier_order.ts)}}</div>
-                      <div class="text-right col-5">
-                        <button v-if="newOnly && doc.is_equipped"
-                                @click="sendToShop(doc)" class="btn btn-sm btn-info">Отгрузить</button>
-                        <button v-if="!doc.is_equipped" @click="equip(doc)"  class="btn btn-sm btn-info">Скомплектовать</button>
-                      </div>
+                        <div class="text-right col-5">
+                          <button v-if="newOnly && doc.is_equipped"
+                                  @click="sendToShop(doc)" class="btn btn-sm btn-info">Отгрузить</button>
+                          <button v-if="!doc.is_equipped" @click="equip(doc)"  class="btn btn-sm btn-info">Скомплектовать</button>
                         </div>
+                      </div>
                     </div>
 
                     <table class="table table-sm table-condensed width-auto">
