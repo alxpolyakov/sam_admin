@@ -1723,6 +1723,9 @@ class SendDoxToSuppliers(APIView):
             fp = open(result_filename, 'wb')
             fp.write(content)
             fp.close()
+            for doc in qs:
+                doc.supplier_orders.add(supplier_order)
+
             # send_order_to_supplier(supplier_order, )
             _title = f"Заявка №{supplier_order.id} от SAM Masters"
             send_with_attachments(
@@ -1734,9 +1737,6 @@ class SendDoxToSuppliers(APIView):
                     ('%s.xlsx' % (title,), content,  "application/vnd.ms-excel")
                 ]
             )
-            for doc in qs:
-                doc.supplier_orders.add(supplier_order)
-
         return Response({'success': True})
 
 
