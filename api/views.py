@@ -550,13 +550,33 @@ class ProductsRequestView(APIView):
         if len(data.get('items', [])) == 0:
             return Response({}, status=400)
         # print("data.get('id', None)", data.get('id', None))
-        if data.get('id', None) is None:
-            req = ProductRequest.objects.create(ts=now(), shop_id=shop_id, user=request.user)
-        else:
-            req = ProductRequest.objects.get(id=data.get('id'), shop_id=shop_id)
+        # if data.get('id', None) is None:
+        #     req = ProductRequest.objects.create(ts=now(), shop_id=shop_id, user=request.user)
+        # else:
+        #     req = ProductRequest.objects.get(id=data.get('id'), shop_id=shop_id)
         items = data.get('items')
         sunday = now() + timedelta(days=(6 - now().date().weekday()) % 7)
         sunday = sunday.replace(hour=19, minute=15, second=0, microsecond=0)
+
+        # try:
+        #     req = ProductRequest.objects.get(
+        #         ts__lte=sunday,
+        #         ts__gte=sunday-timedelta(days=7),
+        #         shop_id=shop_id,
+        #     )
+        # except ProductRequest.DoesNotExist:
+        #     req = ProductRequest.objects.create(ts=now(), shop_id=shop_id, user=request.user)
+
+        product_req = ProductRequest.objects.filter(
+            ts__lte=sunday,
+            ts__gte=sunday-timedelta(days=7),
+            shop_id=shop_id,
+        )
+
+        if not product_req:
+            req = ProductRequest.objects.create(ts=now(), shop_id=shop_id, user=request.user)
+        else:
+            req = product_req[0]
 
         try:
             doc = ProductRequestDocument.objects.get(ts__lte=sunday, shop_id=shop_id,
@@ -571,19 +591,33 @@ class ProductsRequestView(APIView):
         _ids = []
         for x in items:
             item_id = x['item']['id']
-            if x.get('id', None) is not None:
-                _ids.append(x['id'])
-                if x['qty'] == 0:
-                    ProductRequestItem.objects.filter(id=x['id'], request=req).delete()
-
-                ProductRequestItem.objects.update_or_create(
-                    id=x['id'], request=req,
-                    defaults=dict(qty=x['qty'], comment=x['comment']))
+            req_item = ProductRequestItem.objects.filter(item__id=item_id, request=req)
+            if req_item:
+                req_item[0].qty += int(x["qty"])
+                if not req_item[0].comment and x['item']["comment"]:
+                    req_item[0].comment = x['item']["comment"]
+                req_item[0].save()
             else:
-                item = ProductRequestItem.objects.create(
-                    item_id=item_id, qty=x['qty'], comment=x['comment'], request=req)
-                _ids.append(item.id)
-        ProductRequestItem.objects.filter(request=req).exclude(id__in=_ids).delete()
+                ProductRequestItem.objects.create(
+                    item=Product.objects.get(id=item_id),
+                    request=req,
+                    qty=x['qty'],
+                    comment=x['comment']
+                )
+
+        #     if x.get('id', None) is not None:
+        #         _ids.append(x['id'])
+        #         if x['qty'] == 0:
+        #             ProductRequestItem.objects.filter(id=x['id'], request=req).delete()
+        #
+        #         ProductRequestItem.objects.update_or_create(
+        #             id=x['id'], request=req,
+        #             defaults=dict(qty=x['qty'], comment=x['comment']))
+        #     else:
+        #         item = ProductRequestItem.objects.create(
+        #             item_id=item_id, qty=x['qty'], comment=x['comment'], request=req)
+        #         _ids.append(item.id)
+        # ProductRequestItem.objects.filter(request=req).exclude(id__in=_ids).delete()
         req.is_created = True
         req.save()
         return Response({'success': True, 'id': req.id})
