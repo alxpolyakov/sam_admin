@@ -591,11 +591,12 @@ class ProductsRequestView(APIView):
         _ids = []
         for x in items:
             item_id = x['item']['id']
+            print(x)
             req_item = ProductRequestItem.objects.filter(item__id=item_id, request=req)
             if req_item:
                 req_item[0].qty += int(x["qty"])
-                if not req_item[0].comment and x['item']["comment"]:
-                    req_item[0].comment = x['item']["comment"]
+                if not req_item[0].comment and x["comment"]:
+                    req_item[0].comment = x["comment"]
                 req_item[0].save()
             else:
                 ProductRequestItem.objects.create(
