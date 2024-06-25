@@ -1,4 +1,6 @@
 import json
+
+from django.db.models.functions import Coalesce
 from openpyxl import Workbook
 from openpyxl.utils import get_column_letter, column_index_from_string
 from openpyxl.styles.borders import Border, Side
@@ -20,7 +22,7 @@ from app.models import Product, Order, ShopUserAssign, Shop, User, UserShops, Ci
     KeyType, AuthLog, CARD, BANK, CACHE, Position, SupplierOrder, Supplier
 from django.utils.timezone import now
 from django.db.models import Sum, Q, F, Max, Count
-from django.db.models.expressions import RawSQL
+from django.db.models.expressions import RawSQL, Subquery, OuterRef
 from django.db import connection
 from decimal import Decimal
 from django.contrib.auth.models import Group
@@ -403,32 +405,23 @@ class WorkScheduleView(APIView):
 
 
 class ShopStockAPIview(APIView):
-    def get(self,  request, pk, *args, **kwargs):
+    def get(self, request, pk, *args, **kwargs):
         shop = Shop.objects.get(id=pk)
-        if shop.sort == 0:
-            qs = Product.objects.annotate(
-                group_name=F('group__name'), in_stock=F('stock_qty')
-            ).values('group', 'sku', 'shop_id', 'id', 'in_stock', 'group_name').filter(stock_only=True)
-            return Response(qs)
-        qs = Product.objects.annotate(
-            in_stock=RawSQL(
-                'SELECT st.in_stock FROM app_shopstock AS st '
-                'WHERE st.product_id=app_product.id AND st.shop_id=%s',
-                (pk,)
-            ),
-            group_name=F('group__name'),
-            shop_id=RawSQL('SELECT %s AS shop_id', (pk,))
-        ).annotate(group_name=F('group__name')
-                   ).values('group', 'sku', 'shop_id', 'id', 'in_stock', 'group_name')
-        if not request.user.is_superuser:
-            qs = qs.filter(in_stock__isnull=False).exclude(in_stock=0)
-        qs = qs.order_by('group_name', 'sku')
-        # qs = ShopStock.objects.filter(shop_id=pk).annotate(
-        #     group=F('product__group__name'),
-        #     sku=F('product__sku')
-        # ).order_by('group', 'sku').values('id', 'group', 'sku', 'shop_id', 'product_id', 'in_stock')[:100]
+        subquery = Subquery(
+            ShopStock.objects
+            .filter(shop_id=shop, product=OuterRef('id'))
+            .values("in_stock")
+        )
+        return Response(
+            Product.objects
+            .prefetch_related("shop_stock", "group__name")
+            .order_by('group__name', 'sku')
+            .exclude(stock_qty=0)
+            .values('id', 'group', 'sku')
+            .annotate(in_stock=Coalesce(Sum(subquery), 0))
+            .annotate(group_name=F("group__name"))
+        )
 
-        return Response(qs)
 
     def post(self, request, *args, **kwargs):
         rows = request.data
@@ -576,7 +569,7 @@ class ProductsRequestView(APIView):
         if not product_req:
             req = ProductRequest.objects.create(ts=now(), shop_id=shop_id, user=request.user)
         else:
-            req = product_req[0]
+            req = product_req.first()
 
         try:
             doc = ProductRequestDocument.objects.get(ts__lte=sunday, shop_id=shop_id,
