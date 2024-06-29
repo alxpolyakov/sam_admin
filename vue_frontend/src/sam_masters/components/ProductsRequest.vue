@@ -228,7 +228,11 @@ export default {
     setCategory: function (category) {
       this.currentCategory = category;
       let self = this;
-      axios.get(`/api/category/${self.currentCategory.id}/products/`).then(function (resp) {
+      axios.get(`/api/category/${self.currentCategory.id}/products/`, {
+        params: {
+          shopOnly: true,
+        },
+      }).then(function (resp) {
         console.log(resp)
         self.categoryProducts = resp.data;
       }).catch(function (err) {

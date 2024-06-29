@@ -21,7 +21,7 @@
                  :class="doc.accepted_at === null ?'':'bg-light-green'"
             >
                 <h6 class="title">
-                  Заявка №{{doc.id}} от {{ formatDate(doc.product_requests[0].ts) }}
+                  Заявка №{{doc.id}} от {{ formatDate(doc.ts) }}
                   <span v-if="doc.accepted_at !== null ">
                     (получено {{formatDate(doc.accepted_at)}}, {{doc.accepted_by.username}})</span>
                   <span class="accicon">
@@ -223,7 +223,6 @@ export default {
       let dateTo =  moment(self.dateTo).format('YYYY-MM-DD')
       axios.get(`/api/product-requests-list/?dateFrom=${dateFrom}&dateTo=${dateTo}`).then(function (resp) {
         resp.data.forEach(function (doc) {
-          console.log(doc.can_edit_accepted_qty)
           doc.product_requests.forEach(function (r) {
             r.items.forEach(function (item) {
               if (doc.can_edit_accepted_qty && item.accepted_qty === null){
@@ -244,7 +243,8 @@ export default {
       let data = {request: doc.id, items: []}
         doc.product_requests.forEach(function (req) {
           req.items.forEach(function (item) {
-            data.items.push({id: item.id, qty: item.qty, comment: item.comment})
+            console.log(item)
+            data.items.push({id: item.id, qty: item.qty, comment: item.comment, item_id: item.item.id})
         })
       })
       axios.put('/api/product-requests-list/', data).then(function (resp) {

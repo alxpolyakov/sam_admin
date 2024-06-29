@@ -1,6 +1,12 @@
 <template>
   <div class="container-fluid">
     <div class="row">
+      <div class="col-2 mb-2 input-group">
+        <input type="date" class="form-control" v-model="dateFrom" >
+        <button class="btn btn-secondary btn-sm" @click="getReport()">Показать</button>
+      </div>
+    </div>
+    <div class="row">
       <div class="col-12 ">
         <button class="btn btn-sm btn-secondary"
                 v-text="(!showSelect? 'Показать':'Скрыть') + ' рабочую область'"
@@ -35,7 +41,6 @@
         ></autocomplete>
       </div>
     </div>
-
     <div class="row">
       <div class="col-12">
         <div class="form-group mb-0">
@@ -117,12 +122,6 @@
       </div>
       <div class="col-2">
         <button class="btn btn-primary" @click="saveOrder()">Добавить</button>
-      </div>
-    </div>
-    <div class="row">
-      <div class="col-4 input-group">
-        <input type="date" class="form-control" v-model="dateFrom" >
-        <button class="btn btn-secondary btn-sm" @click="getReport()">Показать</button>
       </div>
     </div>
     <div class="row mt-3" >

@@ -52,8 +52,21 @@ class CategoryProductsListAPIView(ListAPIView):
     def get_queryset(self):
         cat_id = self.kwargs.get('category_id', 0)
         shop_id = self.request.session.get('shop_id', None)
+        shop_only = self.request.query_params.get("shopOnly")
+        if shop_only:
+            return (
+                Product.objects
+                .filter(
+                    is_active=True,
+                    group__id=cat_id,
+                    shop_stock__shop_id=shop_id)
+                .annotate(
+                    shop_qty=Sum('shop_stock__in_stock', filter=Q(shop_stock__shop_id=shop_id)))
+                .order_by('sku')
+            )
         qs = Product.objects.filter(
-            is_active=True, group__id=cat_id
+            is_active=True,
+            group__id=cat_id,
         ).annotate(
             shop_qty=Sum('shop_stock__in_stock', filter=Q(shop_stock__shop_id=shop_id))
         ).order_by('sku')
@@ -177,23 +190,37 @@ class OrderView(APIView):
                                  total2=order.price2*qty
                                  )
             return Response('Ok')
-        if request.data.get('request', None) and int(request.data.get('request', '0')):
+        qty = int(request.data.get('request', '0'))
+        if qty:
             sunday = now() + timedelta(days=(6 - now().date().weekday()) % 7)
             sunday = sunday.replace(hour=19, minute=15, second=0, microsecond=0)
 
-            try:
-                doc = ProductRequestDocument.objects.get(ts__lte=sunday, shop_id=order.shop_id,
-                                                         ts__gte=sunday - timedelta(days=7)
-                                                         )
-            except ProductRequestDocument.DoesNotExist:
-                doc = ProductRequestDocument.objects.create(
-                    ts=now(), shop_id=order.shop_id
-                )
+            doc = ProductRequestDocument.objects.filter(
+                ts__lte=sunday,
+                ts__gte=sunday - timedelta(days=7),
+                shop_id=order.shop_id,
+            )
+            if not doc:
+                doc = ProductRequestDocument.objects.create(ts=now(), shop_id=order.shop_id)
+            else:
+                doc = doc.first()
 
-            _req = ProductRequest.objects.create(ts=now(), shop=order.shop, user=request.user,
-                                                 document=doc)
-            ProductRequestItem.objects.create(request=_req, item=order.product,
-                                              qty=int(request.data.get('request', '0')))
+            product_req = ProductRequest.objects.filter(document=doc,)
+            if not product_req:
+                product_req = ProductRequest.objects.create(
+                    ts=now(),
+                    shop=order.shop,
+                    user=request.user,
+                    document=doc,
+                )
+            else:
+                product_req = product_req.first()
+            product_item, created = ProductRequestItem.objects.get_or_create(request=product_req, item=order.product)
+            if not created:
+                product_item.qty += qty
+            else:
+                product_item.qty = qty
+            product_item.save()
 
             return Response('Ok')
 
@@ -582,11 +609,11 @@ class ProductsRequestView(APIView):
         req.document = doc
         req.save()
         _ids = []
+        ProductRequestItem.objects.filter(request=req).delete()
         for x in items:
             item_id = x['item']['id']
-            print(x)
-            req_item = ProductRequestItem.objects.filter(item__id=item_id, request=req)
-            if req_item:
+            req_item = ProductRequestItem.objects.filter(item__id=item_id, request=req, document=doc)
+            if req_item and req_item[0].qty != int(x["qty"]):
                 req_item[0].qty += int(x["qty"])
                 if not req_item[0].comment and x["comment"]:
                     req_item[0].comment = x["comment"]
@@ -596,6 +623,7 @@ class ProductsRequestView(APIView):
                     item=Product.objects.get(id=item_id),
                     request=req,
                     qty=x['qty'],
+                    document=doc,
                     comment=x['comment']
                 )
 
@@ -691,18 +719,20 @@ class ProductRequestsListAPIView(APIView):
         return Response({'result': 'Ok'})
 
     def put(self, request, *args, **kwargs):
-        doc = ProductRequestDocument.objects.get(id=request.data['request'])
+        doc = ProductRequestDocument.objects.prefetch_related("product_requests").get(id=request.data['request'])
         shop_id = int(self.request.session.get('shop_id', None))
         if doc.shop_id != shop_id and 1 not in request.user.get_gids():
             return Response({'error': 'Incorrect shop %s' % (shop_id,)}, status=400)
+        ProductRequestItem.objects.filter(document=doc).delete()
+        print(doc.product_requests.first())
         for x in request.data['items']:
-            item = ProductRequestItem.objects.get(id=x['id'])
-            try:
+            item, created = ProductRequestItem.objects.get_or_create(item_id=x['item_id'], document=doc, request=doc.product_requests.first())
+            if not created:
+                item.qty += int(x['qty'])
+            else:
                 item.qty = int(x['qty'])
-                item.comment = x['comment']
-                item.save()
-            except ValueError:
-                continue
+            item.comment = x['comment']
+            item.save()
         return Response({'result': 'Ok'})
 
 
