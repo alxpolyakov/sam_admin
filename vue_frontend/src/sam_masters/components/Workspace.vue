@@ -1,8 +1,9 @@
 <template>
   <div class="container-fluid">
     <div class="row">
+      <div class="col-auto mb-2"><h4>Рабочее место мастера</h4></div>
       <div class="col-2 mb-2 input-group">
-        <input type="date" class="form-control" v-model="dateFrom" >
+        <input type="date" class="form-control mr-2" v-model="dateFrom" >
         <button class="btn btn-secondary btn-sm" @click="getReport()">Показать</button>
       </div>
     </div>
