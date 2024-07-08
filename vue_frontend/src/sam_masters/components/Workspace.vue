@@ -49,7 +49,7 @@
             <label class="form-check-label">
               <input type="radio" v-model="order.paymentType"
                      name="payment-type"
-                     class="form-check-input" value="N">Наличные</label>
+                     class="form-check-input" value="N">Нал</label>
           </div>
           <div class="form-check-inline">
             <label class="form-check-label">
