@@ -1,5 +1,13 @@
 <template>
   <div class="container">
+    <div class="row">
+      <div class="col mb-2">
+        <div class="form-check">
+          <input type="checkbox" class="form-check-input" name="show_stock" @change="send($event)">
+          <label class="form-check-label">Показать нулевые остатки</label>
+        </div>
+      </div>
+    </div>
     <div class="row" v-if="user.gids.indexOf('1')!==-1">
       <div class="col-2">
         <button class="btn btn-primary btn-block" @click="save()">Сохранить</button>
@@ -146,6 +154,15 @@ export default {
         this.message = null
         this.error = 'Не удалось сохранить данные'
 
+      });
+    },
+    send(event) {
+      let self = this
+      axios.post(`/api/shop-stock/${this.shopID}/`, {show_all: !event.target.checked}).then(function (resp) {
+        self.items = resp.data;
+        self.$refs.hotTableComponent.hotInstance.loadData(self.items);
+      }).catch(function (err) {
+        console.error(err)
       });
     },
   },

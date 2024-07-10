@@ -432,37 +432,44 @@ class WorkScheduleView(APIView):
 
 
 class ShopStockAPIview(APIView):
-    def get(self, request, pk, *args, **kwargs):
+    def get(self, request, pk, *args, show_all=True, **kwargs):
         shop = Shop.objects.get(id=pk)
         subquery = Subquery(
             ShopStock.objects
             .filter(shop_id=shop, product=OuterRef('id'))
             .values("in_stock")
         )
+
         return Response(
             Product.objects
             .prefetch_related("shop_stock", "group__name")
             .order_by('group__name', 'sku')
-            .exclude(stock_qty=0)
             .values('id', 'group', 'sku')
             .annotate(in_stock=Coalesce(Sum(subquery), 0))
             .annotate(group_name=F("group__name"))
+            .filter(in_stock__gte=show_all)
+            .order_by("group_name", "sku", "-in_stock")
         )
-
 
     def post(self, request, *args, **kwargs):
         rows = request.data
-        values = []
-        sql = 'INSERT INTO app_shopstock (shop_id, product_id, in_stock) VALUES {} ' \
-              'ON CONFLICT (shop_id, product_id) DO UPDATE SET in_stock=EXCLUDED.in_stock'
-        fmt = ', '.join(['(%s, %s, %s)'] * len(rows))
-        sql = sql.format(fmt)
-        for x in rows:
-            values += list(x.values())
-        cur = connection.cursor()
-        cur.execute(sql, values)
-        cur.close()
-        return self.get(request, *args, **kwargs)
+        show_all = None
+        if isinstance(request.data, dict):
+            show_all = request.data.get('show_all', None)
+        if show_all is not None:
+            return self.get(request, *args, show_all=show_all, **kwargs)
+        else:
+            values = []
+            sql = 'INSERT INTO app_shopstock (shop_id, product_id, in_stock) VALUES {} ' \
+                  'ON CONFLICT (shop_id, product_id) DO UPDATE SET in_stock=EXCLUDED.in_stock'
+            fmt = ', '.join(['(%s, %s, %s)'] * len(rows))
+            sql = sql.format(fmt)
+            for x in rows:
+                values += list(x.values())
+            cur = connection.cursor()
+            cur.execute(sql, values)
+            cur.close()
+            return self.get(request, *args, **kwargs)
 
 
 class OrgClientSearchView(ListAPIView):
@@ -723,16 +730,23 @@ class ProductRequestsListAPIView(APIView):
         shop_id = int(self.request.session.get('shop_id', None))
         if doc.shop_id != shop_id and 1 not in request.user.get_gids():
             return Response({'error': 'Incorrect shop %s' % (shop_id,)}, status=400)
-        ProductRequestItem.objects.filter(document=doc).delete()
-        print(doc.product_requests.first())
-        for x in request.data['items']:
-            item, created = ProductRequestItem.objects.get_or_create(item_id=x['item_id'], document=doc, request=doc.product_requests.first())
-            if not created:
-                item.qty += int(x['qty'])
+
+        product_items = {}
+        for item in request.data['items']:
+            qty = int(item['qty'])
+            if item["id"] in product_items:
+                product_items[item["id"]]["qty"] += qty
             else:
-                item.qty = int(x['qty'])
-            item.comment = x['comment']
-            item.save()
+                product_items[item["id"]] = {}
+                product_items[item["id"]]["qty"] = qty
+            product_items[item["id"]]["comment"] = item["comment"]
+
+        for item_id, value in product_items.items():
+            (
+                ProductRequestItem.objects
+                .filter(id=item_id)
+                .update(qty=value["qty"], comment=value["comment"])
+            )
         return Response({'result': 'Ok'})
 
 
