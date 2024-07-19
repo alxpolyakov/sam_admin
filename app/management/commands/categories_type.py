@@ -1,7 +1,7 @@
 from django.core.management.base import BaseCommand
-from ...models import KeyType
+from ...models import KeyType, Product
 from openpyxl import load_workbook
-
+from django.db.models import F
 
 class Command(BaseCommand):
     def add_arguments(self, parser):
@@ -18,8 +18,19 @@ class Command(BaseCommand):
                 t = KeyType.objects.get(name=r[2].value.strip())
             except KeyType.DoesNotExist:
                 continue
+            qs = Product.objects.filter(group=t)
             if r[4].value == '+':
                 print(t.name, t.id)
                 t.product_type = 'G'
                 t.save()
+                qs.update(type='G', price1=F('price1')+F('price2'), price1_d=F('price1_d')+F('price2_d'),
+                          price1_d2=F('price1_d2')+F('price2_d2'))
+                qs.update(price2=0, price2_d=0, price2_d2=0)
+            else:
+                qs.update(type='S', price2=F('price1') + F('price2'), price2_d=F('price1_d') + F('price2_d'),
+                          price2_d2=F('price1_d2') + F('price2_d2'))
+                qs.update(price1=0, price1_d=0, price1_d2=0)
+                t.product_type = 'S'
+                t.save()
+
 
