@@ -206,10 +206,10 @@
             </td>
             <td>
               <span v-if="item.payment_type === 'N'">
-                Наличные
+                Нал
               </span>
               <span v-if="item.payment_type === 'B'">
-                Безналичный
+                Безнал
               </span>
               <span v-if="item.payment_type === 'K'">
                 Карточка

@@ -16,7 +16,7 @@ def common_datas(request):
 
     current_shop = Shop.objects.get(id=current_shop_id)
     current_shop_ser = ShopSerializer(instance=current_shop)
-    key_types_qs = KeyType.objects.order_by('name')
+    key_types_qs = KeyType.objects.order_by('ordering', 'name')
     key_types_ser = KeyTypeSerializer(key_types_qs, many=True,
                                       context=dict(request=request, shop=current_shop))
     # products_qs = Product.objects.filter(is_active=True).annotate(

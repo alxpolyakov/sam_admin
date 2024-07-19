@@ -107,9 +107,7 @@
                           <th>№</th>
                           <th>Группа</th>
                           <th>Артикул</th>
-                          <th>Запрошено</th>
-                          <th
-                              v-if="doc.can_edit_accepted_qty || doc.accepted_at !== null">Получено</th>
+                          <th>Заказ</th>
                           <th>Мастер</th>
                           <th>Примечание</th>
                           <th v-if="doc.can_edit_qty"></th>
@@ -127,24 +125,6 @@
                               <input  type="number" class="form-control form-control-sm"
                                    step="1" v-model="x.qty">
                             </div>
-                            <span class="btn-group-xs float-right">
-                              <button class="btn btn-secondary btn-xs" title="Подставить значение"
-                                v-if="doc.can_edit_accepted_qty"
-                                    @click="x.accepted_qty = x.qty"
-                            >
-                              <i class="fa fa-forward"></i>
-                            </button>
-
-                            </span>
-
-                          </td>
-                          <td class="" v-if="doc.can_edit_accepted_qty || doc.accepted_at !== null">
-                            <div class="form-group form-group-sm w-5em mb-0" v-if="doc.can_edit_accepted_qty">
-                              <input class="form-control form-control-xs"
-                                   type="number" min="0" step="1" v-model="x.accepted_qty">
-                            </div>
-                            <span v-if="doc.accepted_at !== null" v-text="x.accepted_qty"></span>
-
                           </td>
                           <td>{{x.user_name}}</td>
                           <td>

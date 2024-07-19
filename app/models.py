@@ -139,6 +139,7 @@ class KeyType(models.Model):
     is_internal = models.BooleanField(default=False)
     product_type = models.CharField(max_length=2, null=True,
                                     choices=PRODUCT_TYPE_CHOICES)
+    ordering = models.PositiveSmallIntegerField(default=0)
 
     def __str__(self):
         return self.name
