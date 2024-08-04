@@ -137,7 +137,7 @@ class KeyType(models.Model):
     is_active = models.BooleanField(default=True)
     percent = models.PositiveSmallIntegerField(default=0)
     is_internal = models.BooleanField(default=False)
-    product_type = models.CharField(max_length=2, null=True,
+    product_type = models.CharField(max_length=2, null=True, blank=True,
                                     choices=PRODUCT_TYPE_CHOICES)
     ordering = models.PositiveSmallIntegerField(default=0)
 

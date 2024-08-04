@@ -157,9 +157,12 @@ class Command(BaseCommand):
             ]
             values += r
             n += 1
+        self.pg_cursor.execute('''SELECT setval(pg_get_serial_sequence('"app_product"','id'), 
+        coalesce(max("id"), 1), max("id") IS NOT null) FROM "app_product";''')
+
         sql = 'INSERT INTO app_product (group_id, service_id, sku, price2, price2_d, ' \
               'price2_d2, is_active, worker_percent, "type", stock_only) ' \
-              'VALUES {} ON CONFLICT DO NOTHING'
+              'VALUES {} ON CONFLICT DO NOTHING RETURNING (service_id, id)'
         fmt = ', '.join(['(%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)'] * n)
         sql = sql.format(fmt)
         self.pg_cursor.execute(sql, values)
@@ -281,7 +284,6 @@ class Command(BaseCommand):
             n += 1
         # app_orgclient
 
-        pg_cursor = connections['default'].cursor()
         sql = 'INSERT INTO app_orgclient (id, code_1c, name, unp, address_legal, address_postal, phone, email) ' \
               'VALUES {} ON CONFLICT DO NOTHING'
         fmt = ', '.join(['(%s, %s, %s, %s, %s, %s, %s, %s)'] * n)

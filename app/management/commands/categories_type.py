@@ -3,6 +3,7 @@ from ...models import KeyType, Product
 from openpyxl import load_workbook
 from django.db.models import F
 
+
 class Command(BaseCommand):
     def add_arguments(self, parser):
         parser.add_argument('filename', nargs='+')

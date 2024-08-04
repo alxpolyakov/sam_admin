@@ -2,7 +2,8 @@ from django.core.management.base import BaseCommand
 from django.db import connections
 from datetime import datetime
 from pytz import timezone
-from ...models import BANK, CARD, CACHE, User, OrgClient, Product
+from django.db.models import F
+from ...models import BANK, CARD, CACHE, User, OrgClient, Product, Order
 # from old.models import BeznalCompanies
 
 TZ = timezone('Europe/Minsk')
@@ -19,6 +20,9 @@ class Command(BaseCommand):
         # pg_cur =
         uids = list(User.objects.values_list('id', flat=True))
         pids = list(Product.objects.values_list('id', flat=True))
+
+        service_x = Product.objects.filter(service_id__isnull=False).values_list('service_id', 'id')
+        service_x = dict(service_x)
 
         mysql_cur.execute('SELECT * FROM log_work ORDER BY ID')
         for r in mysql_cur.fetchall():
@@ -83,6 +87,13 @@ class Command(BaseCommand):
                 self.do_inserts()
         if len(self.data) > 0:
             self.do_inserts()
+        goods_pid = list(Product.objects.filter(group__product_type='G').values_list('id', flat=True))
+        qs = Order.objects.filter(product_id__in=goods_pid)
+        qs.update(type='G', price1=F('price1') + F('price2'))
+        qs.update(price2=0)
+        service_pid = list(Product.objects.filter(group__product_type='S').values_list('id', flat=True))
+        qs = Order.objects.filter(product_id__in=service_pid)
+        qs.update(type='S', price2=F('price1') + F('price2'), price1=0)
 
     def do_inserts(self):
         sql = 'INSERT INTO app_order (id, client_id, payment_type, ts, total1, total2, shop_id, user_id, product_id, ' \
