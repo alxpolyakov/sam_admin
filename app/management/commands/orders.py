@@ -89,11 +89,11 @@ class Command(BaseCommand):
             self.do_inserts()
         goods_pid = list(Product.objects.filter(group__product_type='G').values_list('id', flat=True))
         qs = Order.objects.filter(product_id__in=goods_pid)
-        qs.update(type='G', price1=F('price1') + F('price2'))
+        qs.update(price1=F('price1') + F('price2'))
         qs.update(price2=0)
         service_pid = list(Product.objects.filter(group__product_type='S').values_list('id', flat=True))
         qs = Order.objects.filter(product_id__in=service_pid)
-        qs.update(type='S', price2=F('price1') + F('price2'), price1=0)
+        qs.update(price2=F('price1') + F('price2'))
 
     def do_inserts(self):
         sql = 'INSERT INTO app_order (id, client_id, payment_type, ts, total1, total2, shop_id, user_id, product_id, ' \
