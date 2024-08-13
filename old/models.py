@@ -92,8 +92,8 @@ class KeysGroups(models.Model):
 
 class KeysInShops(models.Model):
     id_index = models.AutoField(db_column='ID_INDEX', primary_key=True)  # Field name made lowercase.
-    id = models.IntegerField(db_column='ID')  # Field name made lowercase.
-    id_shop = models.IntegerField(db_column='ID_SHOP')  # Field name made lowercase.
+    id = models.ForeignKey('KeysSklad', db_column='ID', on_delete=models.CASCADE)  # Field name made lowercase.
+    id_shop = models.ForeignKey('Shops', db_column='ID_SHOP', on_delete=models.CASCADE)  # Field name made lowercase.
     kol = models.IntegerField(db_column='KOL')  # Field name made lowercase.
 
     class Meta:
@@ -103,7 +103,7 @@ class KeysInShops(models.Model):
 
 class KeysSklad(models.Model):
     id = models.AutoField(db_column='ID', primary_key=True)  # Field name made lowercase.
-    group_id = models.CharField(db_column='GROUP_ID', max_length=200)  # Field name made lowercase.
+    group_id = models.ForeignKey('KeysGroups', db_column='GROUP_ID', on_delete=models.CASCADE)  # Field name made lowercase.
     artikul = models.CharField(db_column='ARTIKUL', max_length=100)  # Field name made lowercase.
     price_discont = models.FloatField(db_column='PRICE_DISCONT')  # Field name made lowercase.
     price_discont2 = models.FloatField(db_column='PRICE_DISCONT2')  # Field name made lowercase.

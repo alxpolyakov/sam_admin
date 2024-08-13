@@ -14,12 +14,14 @@ class Command(BaseCommand):
         for r in ws.rows:
             if r[2].value in [None, 'Группа', '* - эти три группы не списываются мастером при выполнении работ']:
                 continue
-            # print(r[2].value)
+            print(r[2].value)
             try:
                 t = KeyType.objects.get(name=r[2].value.strip())
+                qs = Product.objects.filter(group=t)
             except KeyType.DoesNotExist:
                 continue
-            qs = Product.objects.filter(group=t)
+            except KeyType.MultipleObjectsReturned:
+                qs = Product.objects.filter(group__name=r[2].value.strip())
             if r[4].value == '+':
                 print(t.name, t.id)
                 t.product_type = 'G'
