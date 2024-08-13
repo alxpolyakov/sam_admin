@@ -99,7 +99,7 @@ class ProductAdmin(admin.ModelAdmin):
     list_display = ('sku', 'is_active', 'stock_qty',
                     'type', 'worker_percent',
                     'stock_reserve', 'stock_only')
-    list_filter = ['is_active', 'stock_only', 'type']
+    list_filter = ['is_active', 'stock_only', 'type', 'group']
     # inlines = [ProductPriceInline]
     form = ProductAdminForm
 
