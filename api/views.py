@@ -215,11 +215,7 @@ class OrderView(APIView):
                 )
             else:
                 product_req = product_req.first()
-            product_item, created = ProductRequestItem.objects.get_or_create(request=product_req, item=order.product)
-            if not created:
-                product_item.qty += qty
-            else:
-                product_item.qty = qty
+            product_item = ProductRequestItem.objects.create(request=product_req, item=order.product)
             product_item.save()
 
             return Response('Ok')
