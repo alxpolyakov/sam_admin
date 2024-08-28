@@ -594,6 +594,7 @@ class ProductsRequestView(APIView):
             ts__lte=sunday,
             ts__gte=sunday-timedelta(days=7),
             shop_id=shop_id,
+            # user=request.user
         )
 
         if not product_req:
@@ -612,16 +613,22 @@ class ProductsRequestView(APIView):
         req.document = doc
         req.save()
         _ids = []
-        ProductRequestItem.objects.filter(request=req).delete()
+        # ProductRequestItem.objects.filter(request=req).delete()
         for x in items:
             item_id = x['item']['id']
-            req_item = ProductRequestItem.objects.filter(item__id=item_id, request=req, document=doc)
-            if req_item and req_item[0].qty != int(x["qty"]):
-                req_item[0].qty += int(x["qty"])
-                if not req_item[0].comment and x["comment"]:
-                    req_item[0].comment = x["comment"]
-                req_item[0].save()
+            # req_item = ProductRequestItem.objects.filter(item__id=item_id, request=req, document=doc)
+            # if req_item and req_item[0].qty != int(x["qty"]):
+            #     req_item[0].qty += int(x["qty"])
+            #     if not req_item[0].comment and x["comment"]:
+            #         req_item[0].comment = x["comment"]
+            #     req_item[0].save()
+            # else:
+            if x.get('id', None):
+                item = ProductRequestItem.objects.get(id=x.get('id', None))
+                item.qty = x['qty']
+                item.comment = x['comment']
             else:
+                print(x)
                 ProductRequestItem.objects.create(
                     item=Product.objects.get(id=item_id),
                     request=req,
