@@ -309,13 +309,10 @@ class ProductRequestItem(models.Model):
     sent_qty = models.IntegerField(null=True, verbose_name="")
     accepted_qty = models.IntegerField(null=True, verbose_name="")
     comment = models.TextField(null=True)
-    is_sent = models.BooleanField(default=False, verbose_name='Отправлена со склада',
-                                  db_comment='Отправлена со склада')
-    is_processed = models.BooleanField(default=False, verbose_name="Отправлена со склада",
-                                       db_comment="Отправлена со склада")
-    is_received = models.BooleanField(default=False, verbose_name='Оприходована',
-                                      db_comment="Оприходована")
+    is_sent_to_shop = models.BooleanField(default=False, verbose_name='Отправлена в магазин')
+    is_processed = models.BooleanField(default=False, verbose_name="Скомплектована")
     supplier_notified = models.BooleanField(default=False, verbose_name="Отправлена поставщику")
+    is_received = models.BooleanField(default=False, verbose_name='Оприходована в магазине')
     document = models.ForeignKey('ProductRequestDocument', null=True, blank=True,
                                  related_name='items', on_delete=models.SET_NULL)
 

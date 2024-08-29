@@ -45,7 +45,7 @@ class Command(BaseCommand):
                                           )[0]
             sids.append(s.id)
         grp = Group.objects.get_or_create(name='Мастера')[0]
-        User.objects.all().delete()
+        # User.objects.all().delete()
         self.cur.execute('SELECT * FROM `users` ORDER BY `users`.`ID` ASC')
         for r in self.cur.fetchall():
             pos_name = r[9]
@@ -77,7 +77,8 @@ class Command(BaseCommand):
         self.pg_cursor.execute("SELECT setval('app_keytype_id_seq', %s)", (max_id,))
 
         self.pg_cursor.fetchall()
-        st = KeyType.objects.update_or_create(name='Услуги',
+
+        st = KeyType.objects.get_or_create(name='Услуги',
                                               defaults={'is_active': True, 'percent': 50}
                                               )[0]
         services_id = st.id
@@ -85,6 +86,7 @@ class Command(BaseCommand):
         print('categories ready')
         self.cur.execute('SELECT * FROM `keys_sklad` ORDER BY `keys_sklad`.`ID` ASC')
         product_data = []
+
         for r in self.cur.fetchall():
             kt = key_types_x[str(r[1])]
             product_data.append([
@@ -102,7 +104,6 @@ class Command(BaseCommand):
                 kt.percent
             ])
         if len(product_data) > 0:
-            Product.objects.all().delete()
             sql = 'INSERT INTO app_product (id, group_id, sku, stock_qty, ' \
                   'stock_reserve, is_active, stock_only, price1, price1_d, price1_d2, "type", ' \
                   'worker_percent) ' \
@@ -227,7 +228,7 @@ class Command(BaseCommand):
                 request_id=r['NOMER_ZAKAZA'],
                 item_id=r['ID_KEY'] if r['ID_KEY'] in pids else None,
                 qty=r['KOL'],
-                is_sent=bool(r['SEND_FROM_SKALD']),
+                is_sent_to_shop=bool(r['SEND_FROM_SKALD']),
                 is_received=bool(r['OPRIHODOVONA']),
                 supplier_notified=True,
                 comment=r['COMENT']
@@ -245,7 +246,7 @@ class Command(BaseCommand):
         self.pg_cursor.execute(sql, values)
 
         print('REQUESTS READY')
-        sql = 'INSERT INTO app_productrequestitem (id, request_id, item_id, qty, is_sent, ' \
+        sql = 'INSERT INTO app_productrequestitem (id, request_id, item_id, qty, is_sent_to_shop, ' \
               'is_received, ' \
               'supplier_notified, comment) VALUES {}'
         fmt = ', '.join(['(%s, %s, %s, %s, %s, %s, %s, %s)'] * len(items_data))

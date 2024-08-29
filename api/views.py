@@ -53,6 +53,7 @@ class CategoryProductsListAPIView(ListAPIView):
         cat_id = self.kwargs.get('category_id', 0)
         shop_id = self.request.session.get('shop_id', None)
         shop_only = self.request.query_params.get("shopOnly")
+        category = KeyType.objects.get(id=cat_id)
         if shop_only:
             return (
                 Product.objects
@@ -64,12 +65,17 @@ class CategoryProductsListAPIView(ListAPIView):
                     shop_qty=Sum('shop_stock__in_stock'))
                 .order_by('sku')
             )
-        qs = Product.objects.filter(
-            is_active=True,
-            group__id=cat_id,
-        ).annotate(
-            shop_qty=Sum('shop_stock__in_stock', filter=Q(shop_stock__shop_id=shop_id))
-        ).order_by('sku').filter(shop_qty__isnull=False)
+        print(category)
+        if category.name != 'Услуги':
+            qs = Product.objects.filter(
+                is_active=True,
+                group__id=cat_id,
+            ).annotate(
+                shop_qty=Sum('shop_stock__in_stock', filter=Q(shop_stock__shop_id=shop_id))
+            ).order_by('sku').filter(shop_qty__isnull=False)
+        else:
+            qs = Product.objects.filter(is_active=True, group__id=cat_id).order_by('sku')
+        print(qs.query)
         _type = self.request.GET.get('type', None)
         if _type in ['G', 'S']:
             qs = qs.filter(type=_type)
@@ -123,12 +129,14 @@ class OrderView(APIView):
             shop_id=shop_id, quantity=data['quantity'],
             payment_type=data.get('paymentType', None)
         )
-        stock = ShopStock.objects.get(product=product, shop_id=shop_id)
-        try:
-            stock.in_stock -= int(data['quantity'])
-        except ValueError:
-            pass
-        stock.save()
+
+        if product.service_id is None:
+            stock = ShopStock.objects.get(product=product, shop_id=shop_id)
+            try:
+                stock.in_stock -= int(data['quantity'])
+            except ValueError:
+                pass
+            stock.save()
         return Response({'order': order.id})
 
     def delete(self, request, pk, *args, **kwargs):
@@ -637,19 +645,6 @@ class ProductsRequestView(APIView):
                     comment=x['comment']
                 )
 
-        #     if x.get('id', None) is not None:
-        #         _ids.append(x['id'])
-        #         if x['qty'] == 0:
-        #             ProductRequestItem.objects.filter(id=x['id'], request=req).delete()
-        #
-        #         ProductRequestItem.objects.update_or_create(
-        #             id=x['id'], request=req,
-        #             defaults=dict(qty=x['qty'], comment=x['comment']))
-        #     else:
-        #         item = ProductRequestItem.objects.create(
-        #             item_id=item_id, qty=x['qty'], comment=x['comment'], request=req)
-        #         _ids.append(item.id)
-        # ProductRequestItem.objects.filter(request=req).exclude(id__in=_ids).delete()
         req.is_created = True
         req.save()
         return Response({'success': True, 'id': req.id})

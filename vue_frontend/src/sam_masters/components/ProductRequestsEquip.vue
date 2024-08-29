@@ -18,7 +18,6 @@
         &nbsp;
         <button class="btn btn-secondary" @click="sendMail()">Отправить заявку</button>
       </div>
-
     </div>
     <div class="row">
        <div class="accordion col-12 d-inline-block" id="accordionExample">
@@ -156,7 +155,7 @@ export default {
         }
       } else {
         if(!self.toStorage){
-          url = `/api/storage-admin/processed/?dateFrom=${dateFrom}&dateTo=${dateTo}`
+          url = `/api/storage-admin/unprocessed/?dateFrom=${dateFrom}&dateTo=${dateTo}`
         }
       }
       axios.get(url).then(function (resp) {
