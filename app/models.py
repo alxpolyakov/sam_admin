@@ -171,7 +171,7 @@ class Supplier(models.Model):
     name = models.CharField(max_length=255)
     email = models.EmailField(null=True, blank=True)
     send_email = models.BooleanField(default=False)
-    phone = models.CharField(null=True, blank=True)
+    phone = models.CharField(null=True, blank=True, max_length=255)
     is_active = models.BooleanField(default=True)
 
     class Meta:

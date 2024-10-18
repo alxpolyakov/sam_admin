@@ -82,11 +82,10 @@ class Grodno2(models.Model):
 class KeysGroups(models.Model):
     id = models.AutoField(db_column='ID', primary_key=True)  # Field name made lowercase.
     name_group = models.CharField(db_column='NAME_GROUP', max_length=200)  # Field name made lowercase.
-    active = models.IntegerField(db_column='ACTIVE')  # Field name made lowercase.
+    active = models.BooleanField(db_column='ACTIVE')  # Field name made lowercase.
     procent_rabochego = models.IntegerField(db_column='PROCENT_RABOCHEGO')  # Field name made lowercase.
 
     class Meta:
-        managed = False
         db_table = 'keys_groups'
 
 

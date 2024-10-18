@@ -20,6 +20,4 @@ class Migration(migrations.Migration):
             name='notified',
             field=models.BooleanField(default=False),
         ),
-        migrations.RunSQL('ALTER TABLE app_productrequestitem ALTER COLUMN is_processed SET default  \'f\''),
-        migrations.RunSQL('ALTER TABLE app_productrequestdocument ALTER COLUMN is_sent SET default  \'f\'')
     ]

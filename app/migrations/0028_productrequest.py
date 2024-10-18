@@ -22,5 +22,4 @@ class Migration(migrations.Migration):
                 ('shop', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to='app.shop')),
             ],
         ),
-        migrations.RunSQL('ALTER TABLE app_productrequest ALTER COLUMN ts SET DEFAULT now()')
     ]

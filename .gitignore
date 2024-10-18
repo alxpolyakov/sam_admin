@@ -49,10 +49,6 @@ var/
 *.egg-info/
 .installed.cfg
 *.egg
-
-# PyInstaller
-#  Usually these files are written by a python script from a template
-#  before PyInstaller builds the exe, so as to inject date/other infos into it.
 *.manifest
 *.spec
 
@@ -72,13 +68,6 @@ coverage.xml
 *.mo
 *.pot
 
-# Sphinx documentation
-docs/_build/
-
-# PyBuilder
-target/
-
-
 ### Django ###
 *.log
 *.pot
@@ -93,11 +82,3 @@ db.sqlite3
 
 sample_html/
 .idea/
-#vue_frontend/package-lock.json
-vue_frontend/webpack-stats.json
-static/vue/*
-
-#ignore database dump
-/config/*/dump
-
-/orders/*
