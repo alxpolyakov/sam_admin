@@ -110,11 +110,11 @@
                           <th>Заказ</th>
                           <th>Мастер</th>
                           <th>Примечание</th>
-                          <th v-if="doc.can_edit_qty"></th>
+                          <th></th>
                         </tr>
                       </thead>
                       <tbody>
-                        <tr v-for="(x, idx) in doc.items" :key="x.id">
+                        <tr v-for="(x, idx) in doc.product_requests[0].items" :key="x.id">
                           <td>{{idx+1}}</td>
                           <td>{{x.item.group_name}}</td>
                           <td>{{x.item.sku}}</td>
@@ -218,10 +218,10 @@ export default {
     },
     updateQty(doc){
       let self = this
+      console.log(doc)
       let data = {request: doc.id, items: []}
         doc.product_requests.forEach(function (req) {
           req.items.forEach(function (item) {
-            console.log(item)
             data.items.push({id: item.id, qty: item.qty, comment: item.comment, item_id: item.item.id})
         })
       })
