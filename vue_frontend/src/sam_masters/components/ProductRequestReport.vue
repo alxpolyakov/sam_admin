@@ -96,7 +96,7 @@
                       </div>
                     </div>
                     &nbsp;
-                    <button v-if="doc.can_edit_qty" title="Сохранить количество"
+                    <button title="Сохранить количество"
                             @click="updateQty(doc)"
                         class="btn btn-sm btn-info">Сохранить</button>
                   </div>
@@ -119,8 +119,7 @@
                           <td>{{x.item.group_name}}</td>
                           <td>{{x.item.sku}}</td>
                           <td>
-                            <span v-if="!doc.can_edit_qty" v-text="x.qty"></span>
-                            <div v-if="doc.can_edit_qty"
+                            <div
                                  class="form-group form-group-sm mb-0 w-5em">
                               <input  type="number" class="form-control form-control-sm"
                                    step="1" v-model="x.qty">
@@ -128,12 +127,11 @@
                           </td>
                           <td>{{x.user_name}}</td>
                           <td>
-                            <div class="form-group form-group-sm mb-0" v-if="doc.can_edit_qty">
+                            <div class="form-group form-group-sm mb-0" >
                               <input type="text" v-model="x.comment" class="form-control form-control-xs">
                             </div>
-                            <span v-if="!doc.can_edit_qty">{{x.comment}}</span>
                           </td>
-                          <td  v-if="doc.can_edit_qty">
+                          <td>
                             <button class="btn btn-danger btn-sm">
                               <i class="fa-solid fa-trash" @click="delItem(x.id)"></i>
                             </button>

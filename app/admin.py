@@ -73,7 +73,7 @@ class ShopAdmin(admin.ModelAdmin):
 
 @admin.register(KeyType)
 class KeyTypeAdmin(admin.ModelAdmin):
-    list_display = ('id', 'name', 'is_active', 'percent', 'product_type')
+    list_display = ('id', 'name', 'is_active', 'percent', 'product_type', 'ordering')
     list_editable = ('name', 'is_active', 'percent', 'product_type')
 
     def np(self, obj):
@@ -97,8 +97,7 @@ class ProductAdminForm(forms.ModelForm):
 @admin.register(Product)
 class ProductAdmin(admin.ModelAdmin):
     list_display = ('sku', 'is_active', 'stock_qty',
-                    'type', 'worker_percent',
-                    'stock_reserve', 'stock_only')
+                    'type', 'stock_reserve', 'stock_only')
     list_filter = ['is_active', 'stock_only', 'type', 'group']
     # inlines = [ProductPriceInline]
     form = ProductAdminForm

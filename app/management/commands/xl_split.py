@@ -35,7 +35,7 @@ class Command(BaseCommand):
                 price_d = product.price1_d + product.price2_d
                 price_d2 = product.price1_d2 + product.price2_d2
 
-                if '+' in '%s' % (r[3].value, ) :
+                if '+' in '%s' % (r[3].value,):
                     product.price1 = price
                     product.price1_d = price_d
                     product.price1_d2 = price_d2

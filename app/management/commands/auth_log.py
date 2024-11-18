@@ -28,14 +28,18 @@ class Command(BaseCommand):
             dt = datetime.now()
             dt = dt.replace(tzinfo=tz)
             if r[3] is not None:
-                r[3] = r[3].replace(tzinfo=tz)
+                r3 = r[3].replace(tzinfo=tz)
+            else:
+                r3 = r[3]
             if r[4] is not None:
-                r[4] = r[4].replace(tzinfo=tz)
+                r4 = r[4].replace(tzinfo=tz)
+            else:
+                r4 = r[4]
             values += [
                     shop_id,
                     user_id,
-                    r[3],  # logout_ts
-                    r[4]   # login_ts
+                    r3,  # logout_ts
+                    r4   # login_ts
                 ]
             n += 1
             if n % 10000 == 0:

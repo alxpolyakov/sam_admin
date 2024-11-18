@@ -37,6 +37,7 @@ import locale
 from openpyxl.styles.colors import Color
 from openpyxl.styles import PatternFill
 from app.tasks import send_order_to_supplier
+import sqlparse
 
 blk = TextBlock
 font_bold = InlineFont(b=True)
@@ -515,6 +516,7 @@ class ProductSearchView(ListAPIView):
                 qs = qs.filter(in_stock__gt=0)
         if self.request.GET.get('area', None) == 'workspace':
             qs = qs.filter(group__is_internal=False)
+        print(sqlparse.format(str(qs.query), reindent=True))
         return qs
 
 

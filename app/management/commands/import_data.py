@@ -1,24 +1,70 @@
 from django.core.management.base import BaseCommand
 from django.db import connections
-from openpyxl import load_workbook
+from datetime import datetime
 from ...models import User, Firm, Position, City, Shop, KeyType, Product, ProductRequest, ProductRequestItem, \
-    ProductRequestDocument, ShopStock
+    ProductRequestDocument, ShopStock, Order, OrgClient, BANK, CARD, CACHE
 from django.contrib.auth.models import Group
 from django.utils import timezone
-from django.db.models import Max
+from django.db.models import Max, F
 from old.models import Shops, Users, KeysGroups, KeysSklad, KeysInShops
+from django.utils.timezone import now
+import pytz
+TZ = 'Europe/Minsk'
 
 
 class Command(BaseCommand):
+    num_inserts = 0
     new_cursor = None
     old_cursor = None
+    sids = []
+    uids = []
+    start = None
+    key_types_x = {}
+    pids = []
+    services_id = None
+    data = []
 
     def handle(self, *args, **options):
-        uids = []
-        sids = []
+        self.start = now()
+        self.init_db()
+        self.shops()
+        self.users()
+        self.categories()
+        self.products()
+        self.stock()
+        self.services()
+        self.requests()
+        self.org()
+        self.orders()
+
+    def users(self):
+        grp = Group.objects.get_or_create(name='Мастера')[0]
+        for r in Users.objects.all().using('old'):
+            pos_name = r.dolznost
+            if pos_name:
+                pos = Position.objects.get_or_create(name=pos_name)[0]
+            else:
+                pos = None
+
+            u = User.objects.update_or_create(
+                id=r.id,
+                defaults={'firm_id': r.id_compani, 'username': r.name,
+                          'is_staff': r.admin, 'edit_keys': r.edit_keys,
+                          'sort': r.sort, 'sort_schedule': r.sort_sheet,
+                          'can_work_minsk': r.can_work_minsk,
+                          'can_work_region': r.can_work_region,
+                          'phone': r.phone, 'position': pos}
+                                          )[0]
+            u.groups.add(grp)
+            self.uids.append(u.id)
+        print('users ready', now()-self.start)
+
+    def init_db(self):
         mysql_conn = connections['old']
         self.old_cursor = mysql_conn.cursor()
         self.new_cursor = connections['default'].cursor()
+
+    def shops(self):
         for r in Shops.objects.all().using('old'):
             Firm.objects.update_or_create(id=r.id, defaults={'name': r.name_shop})
         minsk = City.objects.get_or_create(id=1, defaults=dict(name='Минск', is_capital=True))[0]
@@ -41,28 +87,9 @@ class Command(BaseCommand):
                           'firm_id': r.id_compani
                           }
                                           )[0]
-            sids.append(s.id)
-        grp = Group.objects.get_or_create(name='Мастера')[0]
-        for r in Users.objects.all().using('old'):
-            pos_name = r.dolznost
-            if pos_name:
-                pos = Position.objects.get_or_create(name=pos_name)[0]
-            else:
-                pos = None
+            self.sids.append(s.id)
 
-            u = User.objects.update_or_create(
-                id=r.id,
-                defaults={'firm_id': r.id_compani, 'username': r.name,
-                          'is_staff': r.admin, 'edit_keys': r.edit_keys,
-                          'sort': r.sort, 'sort_schedule': r.sort_sheet,
-                          'can_work_minsk': r.can_work_minsk,
-                          'can_work_region': r.can_work_region,
-                          'phone': r.phone, 'position': pos}
-                                          )[0]
-            u.groups.add(grp)
-            uids.append(u.id)
-        print('users ready')
-
+    def categories(self):
         key_types_x = {}
         for r in KeysGroups.objects.all().using('old'):
             t = KeyType.objects.update_or_create(
@@ -70,62 +97,80 @@ class Command(BaseCommand):
                                    'percent': r.procent_rabochego})[0]
             key_types_x[str(t.id)] = t
         st = KeyType.objects.get_or_create(name='Услуги', defaults={'is_active': True, 'percent': 50})[0]
-
-        services_id = st.id
+        self.services_id = st.id
         key_types_x[str(st.id)] = st
+        print('categories ready', now() - self.start)
 
-        print('categories ready')
+    def products(self):
+        self.old_cursor.execute('SELECT * FROM `keys_sklad` ORDER BY `keys_sklad`.`ID` ASC')
+        product_data = []
+        for r in self.old_cursor.fetchall():
+            product_data.append([
+                r[0],  # id
+                r[1],  # group_id,
+                r[2],  # sku
+                r[6],  # stock_qty
+                r[7],  # stock_reserve
+                bool(r[8]),  # is_active
+                bool(r[9]),  # stock_only
+                r[5],  # price1
+                r[3],  # price1_d
+                r[4],  # price1_d2
+                'G',
+            ])
+        if len(product_data) > 0:
+            sql = 'INSERT INTO app_product (id, group_id, sku, stock_qty, ' \
+                  'stock_reserve, is_active, stock_only, price1, price1_d, price1_d2, "type") ' \
+                  'VALUES {} ON CONFLICT DO NOTHING'
+            fmt = ', '.join(['(%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)'] * len(product_data))
+            sql = sql.format(fmt)
+            values = []
+            for x in product_data:
+                values += x
+            self.new_cursor.execute(sql, values)
+        self.pids = product_data
+        print('products ready', now()-self.start)
 
-        for r in KeysSklad.objects.all().using('old'):
-            kt = key_types_x[str(r[1])]
-            Product.objects.update_or_create(id=r.id,
-                                             defaults={
-                                                 'group_id': r.group_id.id, 'sku': r.artikul,
-                                                 'stock_qty': r.kol, 'stock_reserve': r.kol_rezerv,
-                                                 'stock_only': r.olny_sklad, 'price1': r.price,
-                                                 'price1_d': r.price_discont, 'price1_d2': r.price_discont2,
-                                                 'is_active': r.active, 'percent': kt.percent, 'type': 'G'})
-
-        print('products ready')
+    def stock(self):
         self.old_cursor.execute('SELECT ID, ID_SHOP, KOL FROM `keys_in_shops`')
         values = []
         n = 0
         product_ids = list(Product.objects.values_list('id', flat=True))
         shop_ids = list(Shop.objects.values_list('id', flat=True))
         ShopStock.objects.all().delete()
-        pairs = []
+        n = 0
         for x in KeysInShops.objects.using('old').values_list('id', 'id_shop', 'kol'):
             if x[0] not in product_ids:
                 continue
             if x[1] not in shop_ids:
                 continue
-            if [x[0], x[1]] not in pairs:
-                values += [
-                    x[0],  # product_id
-                    x[1],  # shop_id,
-                    x[2],  # in_stock
-                ]
-                pairs.append([x[0], x[1]])
-        fmt = ', '.join(['(%s, %s, %s)'] * len(pairs))
-        sql = 'INSERT INTO app_shopstock (product_id, shop_id, in_stock) VALUES {} '
+            values += [
+                x[0],  # product_id
+                x[1],  # shop_id,
+                x[2],  # in_stock
+            ]
+            n += 1
+
+        fmt = ', '.join(['(%s, %s, %s)'] * n)
+        sql = 'INSERT INTO app_shopstock (product_id, shop_id, in_stock) VALUES {} ON CONFLICT DO NOTHING'
         sql = sql.format(fmt)
         if n > 0:
             self.new_cursor.execute(sql, values)
-        print('stock ready')
-        return
+        print('stock ready', now() - self.start)
+
+    def services(self):
         self.old_cursor.execute('SELECT * FROM uslugi')
         values = []
         n = 0
         for x in self.old_cursor.fetchall():
             r = [
-                services_id,  # group_id
+                self.services_id,  # group_id
                 x[0],  # service_id
                 x[1],  # sku
                 x[2],  # price2
                 x[3],  # price2_d
                 x[4],  # price2_d2
                 True,  # is_active
-                x[6],  # worker_percent
                 'S',
                 False  # stock_only
             ]
@@ -133,15 +178,15 @@ class Command(BaseCommand):
             n += 1
 
         sql = 'INSERT INTO app_product (group_id, service_id, sku, price2, price2_d, ' \
-              'price2_d2, is_active, worker_percent, "type", stock_only) ' \
+              'price2_d2, is_active, "type", stock_only) ' \
               'VALUES {} ON CONFLICT DO NOTHING RETURNING (service_id, id)'
-        fmt = ', '.join(['(%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)'] * n)
+        fmt = ', '.join(['(%s, %s, %s, %s, %s, %s, %s, %s, %s)'] * n)
         sql = sql.format(fmt)
         self.new_cursor.execute(sql, values)
-        print('Services ready')
+        print('Services ready', now() - self.start)
+
+    def requests(self):
         self.old_cursor.execute('SELECT * FROM sheet_masters')
-        n = 0
-        values = []
 
         uids = list(User.objects.values_list('id', flat=True))
         sids = list(Shop.objects.values_list('id', flat=True))
@@ -161,14 +206,6 @@ class Command(BaseCommand):
                 ts = r['DATE']
                 ts = ts.replace(tzinfo=timezone.utc)
                 old_num = r['NOMER_ZAKAZA']
-                # req = ProductRequest.objects.create(
-                #     id=r['NOMER_ZAKAZA'],
-                #     ts=ts,
-                #     shop_id=r['ID_SHOP'] if r['ID_SHOP'] in sids else None,
-                #     user_id=r['ID_MASTER'] if r['ID_MASTER'] in uids else None,
-                #     is_created=True,
-                #     mail_log=r['MAIL_REPORT']
-                # )
                 _d = dict(
                     id=r['NOMER_ZAKAZA'],
                     ts=ts,
@@ -183,17 +220,6 @@ class Command(BaseCommand):
                 )
             if r['ID_KEY'] not in pids:
                 continue
-            # item = ProductRequestItem.objects.create(
-            #     id=r['ID'],
-            #     request_id=r['NOMER_ZAKAZA'],
-            #     item_id=r['ID_KEY'],
-            #     qty=r['KOL'],
-            #     is_sent=bool(r['SEND_FROM_SKALD']),
-            #     is_received=bool(r['OPRIHODOVONA']),
-            #     supplier_notified=bool(r['SEND_TO_PASTOVSCHIK']),
-            #     comment=r['COMENT']
-            # )
-            # print(item.id)
             _d = dict(
                 id=r['ID'],
                 request_id=r['NOMER_ZAKAZA'],
@@ -216,7 +242,7 @@ class Command(BaseCommand):
             values += x
         self.new_cursor.execute(sql, values)
 
-        print('REQUESTS READY')
+        print('REQUESTS READY', now()-self.start)
         sql = 'INSERT INTO app_productrequestitem (id, request_id, item_id, qty, is_sent_to_shop, ' \
               'is_received, ' \
               'supplier_notified, comment) VALUES {}'
@@ -226,7 +252,7 @@ class Command(BaseCommand):
         for x in items_data:
             values += x
         self.new_cursor.execute(sql, values)
-        print('REQUEST ITEMS READY')
+        print('REQUEST ITEMS READY', now()-self.start)
         values = []
         c = 0
         for r in ProductRequest.objects.all():
@@ -239,6 +265,15 @@ class Command(BaseCommand):
 
         self.new_cursor.execute('UPDATE app_productrequestitem SET document_id=request_id')
         self.new_cursor.execute('UPDATE app_productrequest SET document_id=id')
+        self.new_cursor.execute("UPDATE app_productrequestdocument SET is_sent='f'")
+        self.old_cursor.execute('SELECT DISTINCT NOMER_ZAKAZA FROM zayavki WHERE SEND_FROM_SKALD=1')
+        sent = []
+        for r in self.old_cursor.fetchall():
+            sent.append(r[0])
+        self.new_cursor.execute("UPDATE app_productrequestdocument SET is_sent='t' WHERE id = ANY (%s)", (sent,))
+        print('requests ready', now()-self.start)
+
+    def org(self):
         self.old_cursor.execute('SELECT * FROM `beznal_companies`')
         values = []
         n = 0
@@ -261,13 +296,13 @@ class Command(BaseCommand):
         fmt = ', '.join(['(%s, %s, %s, %s, %s, %s, %s, %s)'] * n)
         sql = sql.format(fmt)
         self.new_cursor.execute(sql, values)
-        print('clients')
+
+    def process_db(self, *args, **options):
         uids = list(User.objects.values_list('id', flat=True))
         self.old_cursor.execute(
             'SELECT DISTINCT ID_MASTER, ID_SHOP FROM `sheet_masters` '
             'WHERE ID_SHOP !=0 AND ID_MASTER in %s', (uids,)
         )
-
         values = []
         n = 0
         for x in self.old_cursor.fetchall():
@@ -285,15 +320,100 @@ class Command(BaseCommand):
         fmt = ', '.join(['(%s, %s)'] * n)
         sql = sql.format(fmt)
         self.new_cursor.execute(sql, values)
-        self.new_cursor.execute("UPDATE app_productrequestdocument SET is_sent='f'")
-        self.old_cursor.execute('SELECT DISTINCT NOMER_ZAKAZA FROM zayavki WHERE SEND_FROM_SKALD=1')
-        sent = []
-        for r in self.old_cursor.fetchall():
-            sent.append(r[0])
-        self.new_cursor.execute("UPDATE app_productrequestdocument SET is_sent='t' WHERE id = ANY (%s)", (sent,))
+        print('schedule ready', now()-self.start)
 
         self.old_cursorclose()
         self.new_cursor.close()
+
+    def orders(self):
+        uids = list(User.objects.values_list('id', flat=True))
+        pids = list(Product.objects.values_list('id', flat=True))
+
+        self.old_cursor.execute('SELECT * FROM log_work ORDER BY ID')
+        for r in self.old_cursor.fetchall():
+            r = list(r)
+            dt = datetime(r[1].year, r[1].month, r[1].day, r[2].hour, r[2].minute, r[2].second,
+                          tzinfo=pytz.timezone(TZ))
+            if r[18] >= 100000000:
+                try:
+                    client = OrgClient.objects.get(unp=r[18]).id
+                except OrgClient.DoesNotExist:
+                    client = None
+                except OrgClient.MultipleObjectsReturned:
+                    client = OrgClient.objects.filter(unp=r[18]).order_by('id').first().id
+            elif 0 < r[18] < 100000000:
+                try:
+                    client = OrgClient.objects.get(id=r[18]).id
+                except OrgClient.DoesNotExist:
+                    client = None
+            else:
+                client = None
+
+            if r[11] == 'B':
+                payment_type = BANK
+            elif r[11] == 'K':
+                payment_type = CARD
+            elif r[11] == 'N':
+                payment_type = CACHE
+            else:
+                payment_type = None
+
+            if r[5] == 0:
+                continue
+
+            total1 = 0
+            total2 = 0
+            price1 = 0
+            price2 = 0
+            if r[4] == 'K':
+                total1 = r[15]
+                price1 = total1 / r[5]
+            elif r[5] == 'U':
+                total2 = r[15]
+                price2 = total2 / r[5]
+
+            row = [
+                r[0],  # id
+                client,  # client_id
+                payment_type,  # payment_type
+                dt,  # ts
+                total1,
+                total2,
+                r[8],  # shop_id
+                r[9] if r[9] in uids else None,  # user_id
+                r[3] if r[3] in pids else None,  # product_id
+                r[12],  # price_type
+                price1,
+                price2,
+                r[5],  # quantity
+                r[15]  # worker_sub_total
+            ]
+            self.data.append(row)
+            if len(self.data) == 10000:
+                self._insert_orders()
+        if len(self.data) > 0:
+            self._insert_orders()
+        goods_pid = list(Product.objects.filter(group__product_type='G').values_list('id', flat=True))
+        qs = Order.objects.filter(product_id__in=goods_pid)
+        qs.update(price1=F('price1') + F('price2'))
+        qs.update(price2=0)
+        service_pid = list(Product.objects.filter(group__product_type='S').values_list('id', flat=True))
+        qs = Order.objects.filter(product_id__in=service_pid)
+        qs.update(price2=F('price1') + F('price2'))
+        print('job complete', now() - self.start)
+
+    def _insert_orders(self):
+        sql = 'INSERT INTO app_order (id, client_id, payment_type, ts, total1, total2, shop_id, user_id, product_id, ' \
+              'price_type, price1, price2, quantity, worker_sub_total) VALUES {} ON CONFLICT DO NOTHING'
+        fmt = ', '.join(['(%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)'] * len(self.data))
+        sql = sql.format(fmt)
+        values = []
+        for r in self.data:
+            values += r
+        self.new_cursor.execute(sql, values)
+        self.num_inserts += 1
+        self.data = []
+        print(self.num_inserts)
 
 
 
