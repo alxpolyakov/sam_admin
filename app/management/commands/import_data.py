@@ -27,15 +27,15 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         self.start = now()
         self.init_db()
-        self.shops()
-        self.users()
-        self.categories()
+        # self.shops()
+        # self.users()
+        # self.categories()
         self.products()
         self.stock()
-        self.services()
+        # self.services()
         self.requests()
-        self.org()
-        self.orders()
+        # self.org()
+        # self.orders()
 
     def users(self):
         grp = Group.objects.get_or_create(name='Мастера')[0]

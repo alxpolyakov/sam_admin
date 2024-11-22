@@ -21,7 +21,7 @@
                  :class="doc.accepted_at === null ?'':'bg-light-green'"
             >
                 <h6 class="title">
-                  Заявка №{{doc.id}} от {{ formatDate(doc.ts) }}
+                  <span>Заявка №{{doc.id}} от {{ formatDate(doc.ts) }}</span>
                   <span v-if="doc.accepted_at !== null ">
                     (получено {{formatDate(doc.accepted_at)}}, {{doc.accepted_by.username}})</span>
                   <span class="accicon">
@@ -34,7 +34,7 @@
                  data-parent="#accordionExample">
                 <div class="card-body">
                   <div class="text-right mb-3" >
-                    <button v-if="doc.can_edit_accepted_qty"
+                    <button
                         class="btn btn-sm btn-info"
                     @click="acceptDocument(doc)">Приходовать</button>
                     <button class="btn btn-sm btn-warning" data-toggle="modal" :data-target="'#add-item-modal-'+doc.id">

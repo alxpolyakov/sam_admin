@@ -370,7 +370,7 @@ class SupplierOrder(models.Model):
 class SupplierOrderItem(models.Model):
     order = models.ForeignKey(SupplierOrder, on_delete=models.CASCADE)
     item = models.ForeignKey('Product', on_delete=models.CASCADE)
-    qty = models.PositiveSmallIntegerField()
+    qty = models.PositiveIntegerField()
 
 
 class SupplierOrderAccept(models.Model):

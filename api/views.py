@@ -1,5 +1,5 @@
 import json
-
+from datetime import timedelta
 from django.db.models.functions import Coalesce
 from openpyxl import Workbook
 from openpyxl.utils import get_column_letter, column_index_from_string
@@ -1647,10 +1647,13 @@ class StorageAdminView(APIView):
                 else:
                     raise NotImplemented('')
             else:
+                today = now().today()
+                sunday = today + timedelta((7 - today.weekday()) % 7)
+                sunday = sunday.replace(hour=19, minute=15, second=0)
+
                 if not self.to_storage:
                     qs = ProductRequestDocument.objects.filter(
-                        is_sent=False,
-                        # notifications__isnull=True, product_requests__items__isnull=False
+                        ts__gte=sunday-timedelta(days=7), ts__lte=sunday
                     ).prefetch_related('product_requests', 'product_requests__items').distinct().order_by('-id')
                 else:
                     raise NotImplemented("Приемка на склад")
@@ -1675,6 +1678,7 @@ class StorageAdminView(APIView):
                 # x['items'] = sorted(x['items'], key=lambda d: (d['item']['group_name'], d['item']['sku'],))
                 for z in x['items']:
                     z['number'] = c
+                    z['user'] = x['user']
                     c += 1
                     r['items'].append(z)
             r['items'] = sorted(r['items'], key=lambda d: (d['item']['group_name'], d['item']['sku'],))

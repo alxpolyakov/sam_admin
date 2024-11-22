@@ -27,7 +27,7 @@
                  :class="doc.accepted_at === null ?'':'bg-light-green'"
             >
                 <h6 class="title">
-                  Заявка №{{doc.id}} от {{ formatDate(doc.ts) }}
+                  Заявка №{{doc.id}} от {{ formatDate(doc.ts) }}&nbsp;Мастерская №{{doc.shop.sort}} {{doc.shop.name}}
                   <span v-if="doc.accepted_at !== null ">
                     (получено {{formatDate(doc.accepted_at)}}, {{doc.accepted_by.username}})</span>
                   <span class="accicon">
@@ -49,11 +49,11 @@
                           <th>№</th>
                           <th>Группа</th>
                           <th>Артикул</th>
-                          <th>Запрошено</th>
-                          <th
-                              v-if="!newOnly">Получено</th>
+                          <th>Количество</th>
                           <th>Мастер</th>
+                          <th>Телефон</th>
                           <th>Примечание</th>
+                          <th></th>
                         </tr>
                       </thead>
                       <tbody>
@@ -88,13 +88,15 @@
 
                           </td>
                           <td>{{x.user_name}}</td>
+                          <td>{{x.user.phone}}</td>
                           <td>
-                            <div class="form-group form-group-sm mb-0" v-if="doc.can_edit_qty">
+                            <div class="form-group form-group-sm mb-0" v-if="doc">
                               <input type="text" v-model="x.comment" class="form-control form-control-xs">
                             </div>
-                            <span v-if="!doc.can_edit_qty">{{x.comment}}</span>
                           </td>
-
+                          <td><button title="Сохранить количество"
+                            @click="updateQty(doc)"
+                        class="btn btn-sm btn-info"><i class="far fa-save"></i></button></td>
                         </tr>
                       </tbody>
                     </table>
@@ -234,5 +236,8 @@ export default {
 <style>
 .width-auto {
   width: auto !important;
+}
+.btn.btn-sm.btn-info .fa.fa-save {
+  padding: 0 0.1rem;
 }
 </style>

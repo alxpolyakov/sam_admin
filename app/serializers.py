@@ -188,16 +188,17 @@ class ProductsRequestItemSerializer(serializers.ModelSerializer):
             return None
 
     class Meta:
-        fields = ['id', 'item', 'qty', 'accepted_qty', 'comment', 'user_name']
+        fields = ['id', 'item', 'qty', 'accepted_qty', 'comment', 'user_name', ]
         model = ProductRequestItem
 
 
 class ProductsRequestSerializer(serializers.ModelSerializer):
     items = ProductsRequestItemSerializer(many=True)
+    user = UserCreateSerializer()
 
     class Meta:
         model = ProductRequest
-        fields = ['id', 'ts', 'items', 'is_received', 'user_id']
+        fields = ['id', 'ts', 'user', 'items', 'is_received', 'user_id', ]
 
 
 class UserSerializer(serializers.ModelSerializer):

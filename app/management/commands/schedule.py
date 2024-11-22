@@ -20,7 +20,7 @@ class Command(BaseCommand):
                 continue
             values += x
             n += 1
-        sql = 'INSERT INTO app_shopuserassign (user_id, shop_id, date) VALUES {}'
+        sql = 'INSERT INTO app_shopuserassign (user_id, shop_id, date) VALUES {} ON CONFLICT DO NOTHING'
         fmt = ', '.join(['(%s, %s, %s)'] * n)
         sql = sql.format(fmt)
         pg_cursor.execute(sql, values)
