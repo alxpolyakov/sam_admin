@@ -204,7 +204,7 @@ class Product(models.Model):
     prices = models.JSONField(null=True, blank=True)
     type = models.CharField(max_length=1, db_index=True,
                             choices=PRODUCT_TYPE_CHOICES, default=GOOD)
-    # worker_percent = models.PositiveSmallIntegerField(null=True, verbose_name="% сотрудника")
+    worker_percent = models.PositiveSmallIntegerField(null=True, verbose_name="% сотрудника")
 
     def __str__(self):
         return self.sku
