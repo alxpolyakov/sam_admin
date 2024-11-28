@@ -14,14 +14,14 @@ from rest_framework.generics import ListAPIView
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from app.serializers import ProductSerializer, ShopSerializer, OrgClientSerializer, OrderSerializer, \
-    KeyTypeSerializer, ProductAcceptSerializer, WasteSerializer, \
+    ProductAcceptSerializer, WasteSerializer, \
     ProductRequestDocumentSerializer, UserSerializer, ProductCreateSerializer, UserCreateSerializer, \
     UserUpdateSerializer, KeyTypeEditSerializer, CitySerializer, PositionSerializer
 from app.models import Product, Order, ShopUserAssign, Shop, User, UserShops, City, OrgClient, \
     ProductRequest, ProductRequestItem, Waste, ShopStock, ProductAccept, ProductRequestDocument, \
     KeyType, AuthLog, CARD, BANK, CACHE, Position, SupplierOrder, Supplier
 from django.utils.timezone import now
-from django.db.models import Sum, Q, F, Max, Count
+from django.db.models import Sum, Q, F, Count
 from django.db.models.expressions import RawSQL, Subquery, OuterRef
 from django.db import connection
 from decimal import Decimal
@@ -36,8 +36,8 @@ from openpyxl.cell.text import InlineFont
 import locale
 from openpyxl.styles.colors import Color
 from openpyxl.styles import PatternFill
-from app.tasks import send_order_to_supplier
 import sqlparse
+from rest_framework.permissions import AllowAny
 
 blk = TextBlock
 font_bold = InlineFont(b=True)
@@ -491,6 +491,7 @@ class OrgClientSearchView(ListAPIView):
 
 class ProductSearchView(ListAPIView):
     serializer_class = ProductSerializer
+    permission_classes = []
 
     def get_queryset(self):
         q = self.request.GET.get('q', '')
@@ -521,6 +522,13 @@ class ProductSearchView(ListAPIView):
 
 
 class ProductListEditView(ListAPIView):
+    permission_classes = [AllowAny]
+
+    def get(self, request, *args, **kwargs):
+        res  = super().get(request, *args, **kwargs)
+        print('here')
+        return res
+
     def get_queryset(self):
         cat_id = self.request.GET.get('cat_id', None)
         qs = Product.objects.order_by('group__name', 'sku')

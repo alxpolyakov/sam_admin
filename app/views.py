@@ -9,7 +9,6 @@ from django.shortcuts import redirect, render
 from django.contrib.auth.decorators import login_required
 from django.utils.formats import date_format
 from sam_masters.services import XLS
-from .decorators import check_user_permission
 from django.utils.decorators import method_decorator
 from django.contrib.auth.views import LoginView, LogoutView
 from django.views.generic import TemplateView, RedirectView, ListView
@@ -168,7 +167,6 @@ def stock_report(request, pk):
     return response
 
 
-@method_decorator(check_user_permission(Group.admins), name="dispatch")
 class ProductsView(TemplateView):
     template_name = 'app/products.html'
 
@@ -275,7 +273,6 @@ class ProductRequestReport(TemplateView):
         return ctx
 
 
-# @method_decorator(check_user_permission(Group.admins), name="dispatch")
 class LoginControlView(TemplateView):
     template_name = 'app/login_control.html'
 
@@ -293,7 +290,6 @@ def set_shop(request):
         return redirect(request.GET.get('next', '/'))
 
 
-@method_decorator(check_user_permission(Group.admins), name="dispatch")
 class WorkersListView(TemplateView):
     template_name = 'app/workers_list.html'
 
@@ -302,7 +298,6 @@ class WorkersListView(TemplateView):
         return ctx
 
 
-@method_decorator(check_user_permission(Group.admins), name="dispatch")
 class ShopsListView(TemplateView):
     template_name = 'app/shops_list.html'
 
@@ -311,7 +306,6 @@ class ShopsListView(TemplateView):
         return ctx
 
 
-@method_decorator(check_user_permission(Group.admins), name="dispatch")
 class ReportCardView(TemplateView):
     template_name = 'app/report_card.html'
 
