@@ -112,11 +112,11 @@ class OrderView(APIView):
         elif price_type == 'D2':
             price1 = product.price1_d2
             price2 = product.price2_d2
-        print(price1, price2)
+        # print(price1, price2)
         total_1 += int(data['quantity']) * price1
         total_2 += int(data['quantity']) * price2
-        print(product)
-        worker_total = (total_1 + total_2) * product.worker_percent / 100
+        # print(product)
+        worker_total = (total_1 + total_2) * product.group.percent / 100
         client = data.get('client', None)
         if client is not None:
             try:
