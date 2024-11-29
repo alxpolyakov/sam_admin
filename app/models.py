@@ -381,3 +381,6 @@ class SupplierOrderAccept(models.Model):
 
 
 
+'''
+CREATE USER 'runion'@'localhost' IDENTIFIED BY 'Qwerty...123';
+'''

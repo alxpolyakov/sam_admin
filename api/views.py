@@ -116,7 +116,7 @@ class OrderView(APIView):
         total_1 += int(data['quantity']) * price1
         total_2 += int(data['quantity']) * price2
         print(product)
-        worker_total = (total_1 + total_2) * product.price.worker_percent / 100
+        worker_total = (total_1 + total_2) * product.worker_percent / 100
         client = data.get('client', None)
         if client is not None:
             try:
