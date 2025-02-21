@@ -11,16 +11,20 @@ def common_datas(request):
     shops_ser = ShopSerializer(shops_qs, many=True)
 
     first_shop = Shop.objects.first()
-    first_shop_id = first_shop.id if first_shop else None
+    if first_shop:
+        first_shop_id = first_shop.id
+    else:
+        first_shop_id = None
 
-    current_shop_id = request.session.get('shop_id', first_shop_id) if first_shop else None
+    current_shop_id = request.session.get('shop_id', first_shop_id)
     if current_shop_id is None:
         current_shop_id = first_shop_id
 
-    current_shop = Shop.objects.get(id=current_shop_id) if current_shop_id else None
+    current_shop = Shop.objects.get(id=current_shop_id)
     current_shop_ser = ShopSerializer(instance=current_shop)
     key_types_qs = KeyType.objects.order_by('ordering', 'name')
-    key_types_ser = KeyTypeSerializer(key_types_qs, many=True, context=dict(request=request, shop=current_shop))
+    key_types_ser = KeyTypeSerializer(key_types_qs, many=True,
+                                      context=dict(request=request, shop=current_shop))
     # products_qs = Product.objects.filter(is_active=True).annotate(
     #     shop_qty=Sum('shop_stock__in_stock', filter=Q(shop_stock__shop_id=current_shop.id))
     # ).filter(shop_qty__gt=0)
