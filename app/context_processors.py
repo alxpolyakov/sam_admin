@@ -9,13 +9,7 @@ from django.db.models import Count, Q, Sum
 def common_datas(request):
     shops_qs = Shop.objects.filter(id__gt=0).order_by('sort')
     shops_ser = ShopSerializer(shops_qs, many=True)
-
-    first_shop = Shop.objects.first()
-    if first_shop:
-        first_shop_id = first_shop.id
-    else:
-        first_shop_id = None
-
+    first_shop_id = Shop.objects.first().id
     current_shop_id = request.session.get('shop_id', first_shop_id)
     if current_shop_id is None:
         current_shop_id = first_shop_id
@@ -45,17 +39,10 @@ def common_datas(request):
         x['active'] = True
     users = User.objects.order_by('username').distinct()
     users_ser = UserSerializer(users, many=True)
-
-    current_shop = json.loads(json.dumps(current_shop_ser.data))
-    shops = json.loads(json.dumps(shops_ser.data))
-    key_types = json.loads(json.dumps(key_types_ser.data))
-    users = json.dumps(users_ser.data, ensure_ascii=False)
-
-
-    return {
-        'current_shop': current_shop,
-        'shops': shops,
-        'key_types': key_types,
+    res = {
+        'current_shop': json.loads(json.dumps(current_shop_ser.data)),
+        'shops': json.loads(json.dumps(shops_ser.data)),
+        'key_types': json.loads(json.dumps(key_types_ser.data)),
         # 'shop_products': json.loads(json.dumps(products_ser.data, default=str)),
         'all_products': [],
         'shop': current_shop,
@@ -63,8 +50,6 @@ def common_datas(request):
         'cities': cities,
         'user_data': user_data,
         'weekday': now().weekday(),
-        'users': users,
-    }
-
-
-
+        'users': json.dumps(users_ser.data, ensure_ascii=False)
+            }
+    return res
