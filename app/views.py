@@ -323,6 +323,8 @@ class ProductsBalanceReport(TemplateView):
 
 
 class StorageAdminView(TemplateView):
+    new_only = None
+    to_storage = None
     template_name = 'app/storage_admin.html'
 
     def get_context_data(self, **kwargs):
