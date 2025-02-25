@@ -201,8 +201,8 @@
               <div v-if="item.back_qty > 0" class="text-danger">Возврат: {{item.back_qty}}шт</div>
             </td>
             <td>
-              <span v-if="item.product.price1 > 0">Продажа</span>
-              <span v-if="item.product.price2 > 0">Услуги</span>
+              <span v-if="item.price_type == 'G'">Продажа</span>
+              <span v-if="item.price_type == 'S' ">Услуги</span>
             </td>
             <td>
               <span v-if="item.payment_type === 'N'">
