@@ -45,7 +45,7 @@ class User(AbstractUser):
     position = models.ForeignKey(Position, null=True, on_delete=models.SET_NULL)
     is_visible = models.BooleanField(default=True)
     phone = models.CharField(max_length=255)
-    shops = models.ManyToManyField('Shop', null=True, through='UserShops')
+    shops = models.ManyToManyField('Shop', through='UserShops')
     city = models.ForeignKey('City', null=True, on_delete=models.SET_NULL)
     username = models.CharField(
         "Username",
@@ -133,13 +133,19 @@ class Shop(models.Model):
 
 
 class KeyType(models.Model):
-    name = models.CharField(max_length=255)
+    name = models.CharField(max_length=255, unique=True)
     is_active = models.BooleanField(default=True)
     percent = models.PositiveSmallIntegerField(default=0)
     is_internal = models.BooleanField(default=False)
     product_type = models.CharField(max_length=2, null=True, blank=True,
                                     choices=PRODUCT_TYPE_CHOICES)
     ordering = models.PositiveSmallIntegerField(default=0)
+
+    def save(
+        self, force_insert=False, force_update=False, using=None, update_fields=None
+    ):
+        super().save(force_insert=force_insert, force_update=force_update, using=using, update_fields=update_fields)
+        Product.objects.filter(group=self).update(type=self.product_type)
 
     def __str__(self):
         return self.name

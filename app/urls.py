@@ -55,12 +55,18 @@ urlpatterns = [
     path('report-shops/', ReportShopsView.as_view(), name='report-shops'),
     path('report-workers/', ReportWorkersView.as_view(), name='report-workers'),
     path('report-products-balance/', ProductsBalanceReport.as_view(), name='products-balance'),
-    path('storage-admin/unprocessed/', StorageAdminView.as_view(new_only=True, to_storage=False),
+    path('storage-admin/unprocessed/', StorageAdminView.as_view(),
          name='new-product-requests'),
-    path('storage-admin/requests-equip/', RequestsEquipView.as_view(),
-         name='product-requests-equip'),
-    path('storage-admin/processed/', StorageAdminView.as_view(new_only=False, to_storage=False),
+    path('storage-admin/requests-equip-suppliers/',
+         RequestsEquipView.as_view(), name='storage-requests-equip'),
+
+    path('storage-admin/requests-equip-storage/',
+         StorageAdminView.as_view(),
+         name='suppliers-requests-equip'),
+
+    path('storage-admin/processed/', StorageAdminView.as_view(),
          name='storage-invoices'),
+
     path('storage-admin/refill-report/',  StorageRefillReportView.as_view(),
          name='storage-refill-report')
 
