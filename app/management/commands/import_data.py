@@ -27,15 +27,15 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         self.start = now()
         self.init_db()
-        # self.shops()
-        # self.users()
-        # self.categories()
+        self.shops()
+        self.users()
+        self.categories()
         self.products()
         self.stock()
-        # self.services()
+        self.services()
         self.requests()
-        # self.org()
-        # self.orders()
+        self.org()
+        self.orders()
 
     def users(self):
         grp = Group.objects.get_or_create(name='Мастера')[0]
@@ -96,9 +96,11 @@ class Command(BaseCommand):
                 id=r.id, defaults={'name': r.name_group, 'is_active': r.active,
                                    'percent': r.procent_rabochego})[0]
             key_types_x[str(t.id)] = t
-        st = KeyType.objects.get_or_create(name='Услуги', defaults={'is_active': True, 'percent': 50})[0]
+        self.new_cursor.execute('''SELECT setval(pg_get_serial_sequence('"app_keytype"','id'), coalesce(max("id"), 1), max("id") IS NOT null) FROM "app_keytype"''')
+        st = KeyType.objects.update_or_create(name='Услуги', defaults={'is_active': True, 'percent': 50})[0]
         self.services_id = st.id
         key_types_x[str(st.id)] = st
+
         print('categories ready', now() - self.start)
 
     def products(self):

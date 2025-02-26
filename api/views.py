@@ -60,8 +60,8 @@ class CategoryProductsListAPIView(ListAPIView):
                 Product.objects
                 .filter(
                     is_active=True,
-                    group__id=cat_id,
-                    shop_stock__shop_id=shop_id)
+                    group__id=cat_id
+                    )
                 .annotate(
                     shop_qty=Sum('shop_stock__in_stock'))
                 .order_by('sku')

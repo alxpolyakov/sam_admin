@@ -8,6 +8,8 @@ from django.db import connections
 
 class Command(BaseCommand):
     def handle(self, *args, **options):
+
+        return
         Product.objects.all().delete()
         old_conn = connections['old']
         old_cur = old_conn.cursor()
