@@ -118,7 +118,8 @@ export default {
   components: {},
   props: {
     newOnly: null,
-    toStorage: null
+    fromStorage: null,
+    fromSuppliers: null
   },
 
   data() {

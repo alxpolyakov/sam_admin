@@ -17,6 +17,7 @@ class Command(BaseCommand):
             print(r[2].value)
             try:
                 t = KeyType.objects.get(name=r[2].value.strip())
+
                 qs = Product.objects.filter(group=t)
             except KeyType.DoesNotExist:
                 continue
