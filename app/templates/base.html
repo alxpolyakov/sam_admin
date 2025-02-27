@@ -1,295 +1,98 @@
 {% load static i18n bootstrap4 compress %}<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta http-equiv="x-ua-compatible" content="ie=edge">
-  <title>{% block title %}sam-masters{% endblock title %}</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="">
-  <link rel="icon" href="{% static 'images/favicons/favicon.ico' %}">
-  {% block css %}
-    <!-- Latest compiled and minified Bootstrap CSS -->
-    {% compress css %}
-      <link rel="stylesheet" href="{% static 'cdn/bootstrap.min.css' %}"> <!-- 4.6.2 -->
-      <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" integrity="sha512-Evv84Mr4kqVGRNSgIGL/F/aIDqQb7xQ2vcrdIwxfjThSH8CSR7PBEakCr51Ck+w+/U6swU2Im1vVX0SVk9ABhg==" crossorigin="anonymous" referrerpolicy="no-referrer" /><!-- 6.4.0 -->
-      <link href="{% static 'css/project.css' %}" rel="stylesheet">
-      <script src="{% static 'cdn/jquery.slim.min.js' %}"></script><!-- 3.5.1 -->
-      <script src="{% static 'cdn/popper.min.js' %}"></script><!-- 1.16.1 -->
-      <script src="{% static 'cdn/bootstrap.min.js' %}"></script><!-- 4.6.2 -->
+    <meta charset="utf-8">
+    <meta http-equiv="x-ua-compatible" content="ie=edge">
+    <title>{% block title %}sam-masters{% endblock title %}</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="">
+    <link rel="icon" href="{% static 'images/favicons/favicon.ico' %}">
+    {% block css %}
+        <!-- Latest compiled and minified Bootstrap CSS -->
+        {% compress css %}
+            <link rel="stylesheet" href="{% static 'cdn/bootstrap.min.css' %}"> <!-- 4.6.2 -->
+            <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css"
+                  integrity="sha512-Evv84Mr4kqVGRNSgIGL/F/aIDqQb7xQ2vcrdIwxfjThSH8CSR7PBEakCr51Ck+w+/U6swU2Im1vVX0SVk9ABhg=="
+                  crossorigin="anonymous" referrerpolicy="no-referrer"/><!-- 6.4.0 -->
+            <link href="{% static 'css/project.css' %}" rel="stylesheet">
+            <script src="{% static 'cdn/jquery.slim.min.js' %}"></script><!-- 3.5.1 -->
+            <script src="{% static 'cdn/popper.min.js' %}"></script><!-- 1.16.1 -->
+            <script src="{% static 'cdn/bootstrap.min.js' %}"></script><!-- 4.6.2 -->
 
-    {% endcompress %}
-    <style>
-        .input-sm {
-      font-size: 0.8rem;
-      line-height: 1.2rem;
-      height: calc(1.5em + 0.35rem + 2px);
-      padding: 0.275rem 0.75rem;
-    }
+        {% endcompress %}
+        <style>
 
-    .table-sm td.form-group {
-      padding-bottom: 0;
-    }
+            .custom-select-shop option {
+                font-size: 14px; /* Размер шрифта */
+            }
 
-    .input-sm {
-      font-size: 0.8rem;
-      line-height: 1.2rem;
-      height: calc(1.5em + 0.35rem + 2px);
-      padding: 0.275rem 0.75rem;
-    }
+            .input-sm {
+                font-size: 0.8rem;
+                line-height: 1.2rem;
+                height: calc(1.5em + 0.35rem + 2px);
+                padding: 0.275rem 0.75rem;
+            }
 
-    .table-sm input {
-      color: #212529;
-    }
+            .table-sm td.form-group {
+                padding-bottom: 0;
+            }
 
-    .table td, .table th,
-    .table-sm th, .table-sm td {
-      padding: 0.15rem;
-      font-size: 0.8rem;
-    }
-    .container {
-      margin-left: 0!important;
-      margin-right: 0!important;
-    }
-    </style>
-  {% endblock %}
-  {% block json_data %}
-    {{ current_shop|json_script:"current-shop" }}
-    {{ shops|json_script:"all-shops" }}
-    {{ key_types|json_script:"key-types" }}
-    {{ cities|json_script:"cities" }}
-    {{ user_data|json_script:"userData" }}
-      
-    {% if request.user.is_superuser  or 1 in request.user.get_gids %}
-      <script id="allUsers">{{ users|safe }}</script>{% endif %}
-  {% endblock %}
+            .input-sm {
+                font-size: 0.8rem;
+                line-height: 1.2rem;
+                height: calc(1.5em + 0.35rem + 2px);
+                padding: 0.275rem 0.75rem;
+            }
+
+            .table-sm input {
+                color: #212529;
+            }
+
+            .table td, .table th,
+            .table-sm th, .table-sm td {
+                padding: 0.15rem;
+                font-size: 0.8rem;
+            }
+
+            .container {
+                margin-left: 0 !important;
+                margin-right: 0 !important;
+            }
+        </style>
+    {% endblock %}
+    {% block json_data %}
+        {{ current_shop|json_script:"current-shop" }}
+        {{ shops|json_script:"all-shops" }}
+        {{ key_types|json_script:"key-types" }}
+        {{ cities|json_script:"cities" }}
+        {{ user_data|json_script:"userData" }}
+
+        {% if request.user.is_superuser  or 1 in request.user.get_gids %}
+            <script id="allUsers">{{ users|safe }}</script>{% endif %}
+    {% endblock %}
 </head>
 
 <body>
-<div class="mb-1">
-  <nav class="navbar navbar-expand-md navbar-light bg-light">
-    <button class="navbar-toggler navbar-toggler-right" type="button" data-toggle="collapse"
-            data-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false"
-            aria-label="Toggle navigation">
-      <span class="navbar-toggler-icon"></span>
-    </button>
-    {% if request.user.is_authenticated %}
-
-      <a class="navbar-brand" href="{% url 'home' %}">
-        <img src="{% static 'images/logo-sam-masters.webp' %}" style="width: 190px">
-
-      </a>
-
-      <div class="collapse navbar-collapse" id="navbarSupportedContent">
-        <ul class="navbar-nav mr-auto">
-          {% if 'Мастера' in request.user.get_group_names %}
-            <li class="nav-item mr-4">
-              <div class="dropdown">
-                <a class="dropdown-toggle"
-                   id="dropdown02"
-                   href="#" role="button" data-toggle="dropdown"
-                   aria-expanded="false"
-                >Мастер</a>
-                <div class="dropdown-menu" aria-labelledby="dropdown02">
-                  <div class="dropdown-item">
-                    <a href="{% url 'job-report' %}">Отчет по работе</a>
-                  </div>
-                  <div class="dropdown-item">
-                    <a href="{% url 'shop-stock' %}">Остатки на мастерской</a>
-                  </div>
-                  <div class="dropdown-item">
-                    <a href="{% url 'products-accept' %}">Приход для мастера</a>
-                  </div>
-
-                  <div class="dropdown-item">
-                    <a href="{% url 'products-request' %}">Заявка на пополнение</a>
-                  </div>
-                  <div class="dropdown-item">
-                    <a href="{% url 'product-request-report' %}">Отчёт по заявкам на пополнение</a>
-                  </div>
-                  <div class="dropdown-item">
-                    <a href="{% url 'work-schedule' %}">График работы</a>
-                  </div>
-                  <div class="dropdown-item">
-                    <a href="{% url 'login-control' %}">Контроль графика</a>
-                  </div>
-
-                </div>
-              </div>
-            </li>
-          {% endif %}
-          {% if 1 in request.user.get_gids %}
-            <li class="nav-item mr-4">
-              <div class="dropdown">
-                <a class="dropdown-toggle"
-                   id="dropdown03"
-                   href="#" role="button" data-toggle="dropdown"
-                   aria-expanded="false"
-                >Администратор</a>
-                <div class="dropdown-menu" aria-labelledby="dropdown03">
-                  <div class="dropdown-item">
-                    <a href="{% url 'work-schedule' %}">График работы</a>
-                  </div>
-                  <div class="dropdown-item">
-                    <a href="{% url 'schedule-config' %}">Настройки графика</a>
-                  </div>
-                  <div class="dropdown-item">
-                    <a href="{% url 'login-control' %}">Контроль графика</a>
-                  </div>
-                  <div class="dropdown-item">
-                    <a href="{% url 'workers-list' %}">Мастера</a>
-                  </div>
-                  <div class="dropdown-item">
-                    <a href="{% url 'shops-list' %}">Мастерские</a>
-                  </div>
-                  <div class="dropdown-item">
-                    <a href="{% url 'report-card' %}">Табель</a>
-                  </div>
-                  <div class="dropdown-item">
-                    <a href="{% url 'products' %}">Редактирование базы данных</a>
-                  </div>
-                  <div class="dropdown-item">
-                    <a href="{% url 'suppliers' %}" >Поставщики</a>
-                  </div>
-                </div>
-            </li>
-            <li class="nav-item mr-4">
-              <div class="dropdown">
-                <a class="dropdown-toggle"
-                   id="dropdown06"
-                   href="#" role="button" data-toggle="dropdown"
-                   aria-expanded="false"
-                >Отчеты</a>
-                <div class="dropdown-menu" aria-labelledby="dropdown06">
-                  <div class="dropdown-item">
-                    <a href="{% url 'report-shops' %}">Отчет по мастерским</a>
-                  </div>
-                  <div class="dropdown-item">
-                    <a href="{% url 'report-workers' %}">Отчет по мастерам</a>
-                  </div>
-                  <div class="dropdown-item">
-                    <a href="{% url 'products-balance' %}">Приход-Расход</a>
-                  </div>
-                    <div class="dropdown-item">
-                    <a href="{% url 'stock-on-date' %}">Остатки по группам</a>
-                  </div>
-                </div>
-              </div>
-            </li>
-            <li class="nav-item mr-4">
-              <div class="dropdown">
-                <a class="dropdown-toggle"
-                   id="dropdown04"
-                   href="#" role="button" data-toggle="dropdown"
-                   aria-expanded="false"
-                >Склад</a>
-                <div class="dropdown-menu" aria-labelledby="dropdown04">
-                  <div class="dropdown-item">
-                    <a href="{% url 'product-requests-equip' %}">Комплектация заявок со склада</a>
-                  </div>
-                  <div class="dropdown-item">
-                    <a href="{% url 'product-requests-equip' %}">Заявки для поставщиков</a>
-                  </div>
-                  <div class="dropdown-item">
-                    <a href="{% url 'storage-invoices' %}">Отгруженные заявки со склада</a>
-                  </div>
-                  <div class="dropdown-item">
-                    <a href="{% url 'new-product-requests' %}">Нераспределенные заявки</a>
-                  </div>
-
-                  <!--div class="dropdown-item">
-                    <a href="{% url 'storage-refill-report' %}">Отчет по заявкам на пополнение склада</a>
-                  </div-->
-                  <div class="dropdown-item">
-                    <a href="{% url 'product-add' %}">Приход на склад</a>
-                  </div>
-                  <div class="dropdown-item">
-                    <a href="{% url 'order-request' %}" >Заявка в мастерскую со склада</a>
-                  </div>
-                  <div class="dropdown-item">
-                    <a href="{% url 'request-from-stock' %}">Создать заявку на пополнение
-                      склада</a>
-                  </div>
-                  <div class="dropdown-item">
-                    <a href="{% url 'order-request-to-supplier' %}" >Отчет по заявкам на пополнение
-                      склада</a>
-                  </div>
-                  <div class="dropdown-item">
-                    <a href="{% url 'request-statistics' %}">Статистика заявок</a>
-                  </div>
-                    <div class="dropdown-item">
-                    <a href="{% url 'stock-current' %}" >Остатки</a>
-                  </div>
-                </div>
-              </div>
-            </li>
-          {% endif %}
-        </ul>
-        {% if request.user.is_authenticated %}
-          <ul class="nav navbar-nav navbar-right nav-list ">
-            <li class="nav-item current-shop">
-              {% if 1 in request.user.get_gids %}
-                <div class="dropdown">
-                  <a class="btn btn-secondary dropdown-toggle"
-                     id="dropdown01"
-                     href="#" role="button" data-toggle="dropdown"
-                     aria-expanded="false">{{ shop.name }}</a>
-                  <div class="dropdown-menu" aria-labelledby="dropdown01">
-                    <div class="dropdown-item">
-                      <form method="post" action="{% url 'set-shop' %}?next={{ request.path }}">
-                        {% csrf_token %}
-                        {% bootstrap_field shop_form.shop addon_after='<button class="btn btn-primary" type="submit">&gt;&gt;</button>' addon_after_class=None %}
-                      </form>
-                    </div>
-                  </div>
-                </div>
-              {% else %}
-                <strong>{{ shop.name }}</strong>
-              {% endif %}
-            <li class="nav-item username">{{ request.user.username }}</li>
-          
-            <li class="nav-item">
-                {% if request.user.last_login %} 
-                    Последний вход: {{ request.user.last_login }}
-                {% else %}
-                    Нет данных.
-                {% endif %}
-            </li>
-
-            <li class="nav-item">
-              <form class="form-inline" method="post" action="{% url 'account_logout' %}?next=/">
-                {% csrf_token %}
-                <button class="btn btn-secondary">
-                  <i class="fa fa-power-off" aria-hidden="true"></i>
-                </button>
-              </form>
-            </li>
-          </ul>
-        {% endif %}
-      </div>
-
-    {% endif %}
-  </nav>
-
-</div>
+{% include 'snippets/nav-burger.html' %}
 
 <div class="container-fluid">
-  {% if messages %}
-    {% bootstrap_messages %}
-  {% endif %}
-  {% if weekday == 6 %}
-    <h5 class="text-danger">Сегодня последний день отправки заявки. Прием заявок заканчивается в 19:15</h5>
-  {% endif %}
-  {% block content %}
-  {% endblock content %}
+    {% if messages %}
+        {% bootstrap_messages %}
+    {% endif %}
+    {% if weekday == 6 %}
+        <h5 class="text-danger">Сегодня последний день отправки заявки. Прием заявок заканчивается в 19:15</h5>
+    {% endif %}
+    {% block content %}
+    {% endblock content %}
 
 </div> <!-- /container -->
 
 {% block modal %}{% endblock modal %}
 {% block javascript %}
-  {% compress js %}
-    <script src="{% static 'js-cookie/js-cookie.min.js' %}"></script>
-    <script src="{% static 'js/project.js' %}"></script>
-  {% endcompress %}
+    {% compress js %}
+        <script src="{% static 'js-cookie/js-cookie.min.js' %}"></script>
+        <script src="{% static 'js/project.js' %}"></script>
+    {% endcompress %}
 {% endblock javascript %}
 {% block extra_js %}
 {% endblock %}
