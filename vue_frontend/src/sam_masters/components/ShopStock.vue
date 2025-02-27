@@ -1,13 +1,18 @@
 <template>
   <div class="container">
-    <div class="row">
-      <div class="col mb-2">
-        <div class="form-check">
-          <input type="checkbox" class="form-check-input" name="show_stock" @change="send($event)">
-          <label class="form-check-label">Показать нулевые остатки</label>
-        </div>
-      </div>
+    <div class="row align-items-center">
+  <div class="col-auto">
+    <div class="form-check">
+      <input type="checkbox" class="form-check-input" name="show_stock" @change="send($event)">
+      <label class="form-check-label">Показать нулевые остатки</label>
     </div>
+  </div>
+  <div class="col text-right">
+    <a class="btn btn-outline-secondary mb-3" target="_blank" href="#to_excel">
+      <i class="fa fa-download"></i>
+    </a>
+  </div>
+</div>
     <div class="row" v-if="user.gids.indexOf('1')!==-1">
       <div class="col-2">
         <button class="btn btn-primary btn-block" @click="save()">Сохранить</button>
