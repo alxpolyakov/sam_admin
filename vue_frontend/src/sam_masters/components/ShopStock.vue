@@ -8,7 +8,7 @@
     </div>
   </div>
   <div class="col text-right">
-    <a class="btn btn-outline-secondary mb-3" target="_blank" href="#to_excel">
+    <a class="btn btn-outline-secondary mb-3" @click="exportToExcel">
       <i class="fa fa-download"></i>
     </a>
   </div>
@@ -131,6 +131,14 @@ export default {
 
   },
   methods: {
+    exportToExcel() {
+      if (!this.report) {
+        alert("Нет данных для экспорта!");
+        return;
+      }
+      axios.get(`/shop-stock/${self.shopID}/download/`)
+    },
+
     getStock() {
       let self = this
       self.message = null
