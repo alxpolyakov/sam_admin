@@ -129,7 +129,46 @@
             <td class="text-goods">{{ report && report.total1 ? report.total1.toFixed(2) : 0 }}</td>
             <td colspan="5">{{ report && report.workerTotal ? report.workerTotal.toFixed(2) : 0 }}</td>
           </tr>
-          <!-- Аналогично для других строк -->
+          <tr>
+            <th colspan="6"></th>
+            <th colspan="" class="text-right text-nowrap">∑ нал</th>
+            <td colspan="2">
+              {{
+                report && report.cacheTotal1 && report.cacheTotal2 ? (report.cacheTotal1 + report.cacheTotal2).toFixed(2) : 0
+              }}
+            </td>
+            <td colspan="6"></td>
+          </tr>
+          <tr>
+            <th colspan="6"></th>
+            <th colspan="" class="text-right text-nowrap">∑ карта</th>
+            <td colspan="2">
+              {{
+                report && report.cardTotal1 && report.cardTotal2 ? (report.cardTotal1 + report.cardTotal2).toFixed(2) : 0
+              }}
+            </td>
+            <td colspan="6"></td>
+          </tr>
+          <tr>
+            <th colspan="6"></th>
+            <th colspan="" class="text-right text-nowrap">∑ безнал</th>
+            <td colspan="2">
+              {{
+                report && report.bankTotal1 && report.bankTotal2 ? (report.bankTotal1 + report.bankTotal2).toFixed(2) : 0
+              }}
+            </td>
+            <td colspan="6"></td>
+          </tr>
+          <tr>
+            <th colspan="6"></th>
+            <th colspan="" class="text-right text-nowrap">Всего</th>
+            <td colspan="2">
+              {{
+                report && report.goodsTotal && report.serviceTotal ? (report.goodsTotal + report.serviceTotal).toFixed(2) : 0
+              }}
+            </td>
+            <td colspan="6"></td>
+          </tr>
           </tbody>
         </table>
       </div>
@@ -196,6 +235,24 @@ export default {
       // Получаем данные из таблицы
       const worksheet = XLSX.utils.table_to_sheet(document.getElementById("data-table"));
       const workbook = XLSX.utils.book_new();
+
+      // Устанавливаем индивидуальную ширину для каждой колонки
+      worksheet['!cols'] = [
+        {wch: 5},   //номер
+        {wch: 35},  //группа
+        {wch: 45},  //наименование
+        {wch: 15},  //вид оплаты
+        {wch: 8},   //кол-во
+        {wch: 8},   //услуги цена
+        {wch: 8},   //услуги сумма
+        {wch: 8},   //продажа цена
+        {wch: 8},   //продажа сумма
+        {wch: 8},   //зп
+        {wch: 35},  //мастер
+        {wch: 40},  //мастерская
+        {wch: 15},  //дата
+        {wch: 15},  //время
+      ];
 
       XLSX.utils.book_append_sheet(workbook, worksheet, "Лист1");
 
