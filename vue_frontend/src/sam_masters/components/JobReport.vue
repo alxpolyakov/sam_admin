@@ -12,7 +12,7 @@
         </div>
       </div>
       <div class="col-6 text-right">
-        <a class="btn btn-outline-secondary" target="_blank" @click="exportToExcel"
+        <a class="btn btn-outline-secondary" @click="exportToExcel"
            href="#to_excel">
           <i class="fa fa-download"></i>
         </a>
@@ -187,15 +187,20 @@ export default {
         alert("Нет данных для экспорта!");
         return;
       }
+
+      // Получаем имя магазина из первого заказа
+      const shopName = this.report.orders.length > 0 ? this.report.orders[0].shop.name : "Отчет";
+
+      const currentDate = moment().format('YYYY-MM-DD');
+
       // Получаем данные из таблицы
       const worksheet = XLSX.utils.table_to_sheet(document.getElementById("data-table"));
       const workbook = XLSX.utils.book_new();
 
-      // Добавляем лист в книгу
       XLSX.utils.book_append_sheet(workbook, worksheet, "Лист1");
 
-      // Сохраняем файл
-      XLSX.writeFile(workbook, "данные.xlsx");
+      // Сохраняем файл с именем, включающим имя магазина и дату создания
+      XLSX.writeFile(workbook, `[${shopName}]-[${currentDate}]-[${this.dateFrom}-${this.dateTo}].xlsx`);
     },
 
 
