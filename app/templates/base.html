@@ -58,6 +58,7 @@
     {{ key_types|json_script:"key-types" }}
     {{ cities|json_script:"cities" }}
     {{ user_data|json_script:"userData" }}
+      
     {% if request.user.is_superuser  or 1 in request.user.get_gids %}
       <script id="allUsers">{{ users|safe }}</script>{% endif %}
   {% endblock %}
@@ -71,7 +72,7 @@
             aria-label="Toggle navigation">
       <span class="navbar-toggler-icon"></span>
     </button>
-    {% if not request.user.is_anonymous %}
+    {% if request.user.is_authenticated %}
 
       <a class="navbar-brand" href="{% url 'home' %}">
         <img src="{% static 'images/logo-sam-masters.webp' %}" style="width: 190px">
@@ -223,7 +224,7 @@
             </li>
           {% endif %}
         </ul>
-        {% if not request.user.is_anonymous %}
+        {% if request.user.is_authenticated %}
           <ul class="nav navbar-nav navbar-right nav-list ">
             <li class="nav-item current-shop">
               {% if 1 in request.user.get_gids %}
@@ -245,6 +246,15 @@
                 <strong>{{ shop.name }}</strong>
               {% endif %}
             <li class="nav-item username">{{ request.user.username }}</li>
+          
+            <li class="nav-item">
+                {% if request.user.last_login %} 
+                    Последний вход: {{ request.user.last_login }}
+                {% else %}
+                    Нет данных.
+                {% endif %}
+            </li>
+
             <li class="nav-item">
               <form class="form-inline" method="post" action="{% url 'account_logout' %}?next=/">
                 {% csrf_token %}

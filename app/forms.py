@@ -20,7 +20,7 @@ class AuthenticationForm(AuthenticationForm):
     username = UsernameField(widget=forms.TextInput(attrs={"autofocus": True}))
     shop = ShopChoiceField(queryset=Shop.objects.filter(id__gt=0).order_by('sort'),
 
-                                  label='Выберите магазин в котором вы будете работать')
+                                  label='Выберите мастерскую в которой вы будете работать')
     password = forms.CharField(
         label=_("Password"),
         strip=False,
@@ -38,7 +38,7 @@ class AuthenticationForm(AuthenticationForm):
 
 class ShopSelectForm(forms.Form):
     shop = ShopChoiceField(queryset=Shop.objects.order_by('sort'),
-                           label='Выберите магазин')
+                           label='Выберите мастерскую')
 
 
 class CustomUserCreationForm(UserCreationForm):
