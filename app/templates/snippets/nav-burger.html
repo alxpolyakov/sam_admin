@@ -1,0 +1,124 @@
+{% load static i18n bootstrap4 %}
+
+<div class="mb-1">
+  <nav class="navbar navbar-expand-md navbar-light bg-light">
+    <button class="navbar-toggler navbar-toggler-right" type="button" data-toggle="collapse"
+            data-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false"
+            aria-label="Toggle navigation">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+
+    {% if request.user.is_authenticated %}
+      <a class="navbar-brand" href="{% url 'home' %}">
+        <img src="{% static 'images/logo-sam-masters.webp' %}" style="width: 190px" alt="САМ-МАСТЕРС">
+      </a>
+
+      <div class="collapse navbar-collapse" id="navbarSupportedContent">
+        <ul class="navbar-nav mr-auto">
+          {% if 'Мастера' in request.user.get_group_names %}
+            <li class="nav-item dropdown mr-4">
+              <a class="nav-link dropdown-toggle" id="dropdown02" href="#" role="button" data-toggle="dropdown" aria-expanded="false">Мастер</a>
+              <div class="dropdown-menu" aria-labelledby="dropdown02">
+                <a class="dropdown-item" href="{% url 'job-report' %}">Отчет по работе</a>
+                <a class="dropdown-item" href="{% url 'shop-stock' %}">Остатки на мастерской</a>
+                <a class="dropdown-item" href="{% url 'products-accept' %}">Приход для мастера</a>
+                <a class="dropdown-item" href="{% url 'products-request' %}">Заявка на пополнение</a>
+                <a class="dropdown-item" href="{% url 'product-request-report' %}">Отчёт по заявкам на пополнение</a>
+                <a class="dropdown-item" href="{% url 'work-schedule' %}">График работы</a>
+                <a class="dropdown-item" href="{% url 'login-control' %}">Контроль графика</a>
+              </div>
+            </li>
+          {% endif %}
+
+          {% if 1 in request.user.get_gids %}
+            <li class="nav-item dropdown mr-4">
+              <a class="nav-link dropdown-toggle" id="dropdown03" href="#" role="button" data-toggle="dropdown" aria-expanded="false">Администратор</a>
+              <div class="dropdown-menu" aria-labelledby="dropdown03">
+                <a class="dropdown-item" href="{% url 'work-schedule' %}">График работы</a>
+                <a class="dropdown-item" href="{% url 'schedule-config' %}">Настройки графика</a>
+                <a class="dropdown-item" href="{% url 'login-control' %}">Контроль графика</a>
+                <a class="dropdown-item" href="{% url 'workers-list' %}">Мастера</a>
+                <a class="dropdown-item" href="{% url 'shops-list' %}">Мастерские</a>
+                <a class="dropdown-item" href="{% url 'report-card' %}">Табель</a>
+                <a class="dropdown-item" href="{% url 'products' %}">Редактирование базы данных</a>
+                <a class="dropdown-item" href="{% url 'suppliers' %}">Поставщики</a>
+              </div>
+            </li>
+
+            <li class="nav-item dropdown mr-4">
+              <a class="nav-link dropdown-toggle" id="dropdown06" href="#" role="button" data-toggle="dropdown" aria-expanded="false">Отчеты</a>
+              <div class="dropdown-menu" aria-labelledby="dropdown06">
+                <a class="dropdown-item" href="{% url 'report-shops' %}">Отчет по мастерским</a>
+                <a class="dropdown-item" href="{% url 'report-workers' %}">Отчет по мастерам</a>
+                <a class="dropdown-item" href="{% url 'products-balance' %}">Приход-Расход</a>
+                <a class="dropdown-item" href="{% url 'stock-on-date' %}">Остатки по группам</a>
+              </div>
+            </li>
+
+            <li class="nav-item dropdown mr-4">
+              <a class="nav-link dropdown-toggle" id="dropdown04" href="#" role="button" data-toggle="dropdown" aria-expanded="false">Склад</a>
+              <div class="dropdown-menu" aria-labelledby="dropdown04">
+                <a class="dropdown-item" href="{% url 'product-requests-equip' %}">Комплектация заявок со склада</a>
+                <a class="dropdown-item" href="{% url 'product-requests-equip' %}">Заявки для поставщиков</a>
+                <a class="dropdown-item" href="{% url 'storage-invoices' %}">Отгруженные заявки со склада</a>
+                <a class="dropdown-item" href="{% url 'new-product-requests' %}">Нераспределенные заявки</a>
+                <a class="dropdown-item" href="{% url 'product-add' %}">Приход на склад</a>
+                <a class="dropdown-item" href="{% url 'order-request' %}">Заявка в мастерскую со склада</a>
+                <a class="dropdown-item" href="{% url 'request-from-stock' %}">Создать заявку на пополнение склада</a>
+                <a class="dropdown-item" href="{% url 'order-request-to-supplier' %}">Отчет по заявкам на пополнение склада</a>
+                <a class="dropdown-item" href="{% url 'request-statistics' %}">Статистика заявок</a>
+                <a class="dropdown-item" href="{% url 'stock-current' %}">Остатки</a>
+              </div>
+            </li>
+          {% endif %}
+        </ul>
+      
+
+<div class="d-flex flex-column align-items-end">
+  <div class="d-flex align-items-center">
+    <div class="nav-item current-shop mr-2">
+      {% if 1 in request.user.get_gids %}
+        <div class="dropdown">
+          <a class="btn btn-secondary dropdown-toggle" style="font-size: 14px;"
+             id="dropdown01"
+             href="#" role="button" data-toggle="dropdown"
+             aria-expanded="false" >{{ shop.name }}</a>
+          <div class="dropdown-menu" aria-labelledby="dropdown01">
+            <div class="dropdown-item" >
+              <form method="post" action="{% url 'set-shop' %}?next={{ request.path }}" style="font-size: 14px;">
+                {% csrf_token %}
+                {% bootstrap_field shop_form.shop addon_after='<button class="btn btn-primary" type="submit">&gt;&gt;</button>' addon_after_class=None field_class="custom-select-shop"%}
+              </form>
+            </div>
+          </div>
+        </div>
+      {% else %}
+        <strong>{{ shop.name }}</strong>
+      {% endif %}
+    </div>
+
+    <form class="form-inline" method="post" action="{% url 'account_logout' %}?next=/">
+      {% csrf_token %}
+      <button class="btn btn-secondary">
+        <i class="fa fa-power-off" aria-hidden="true"></i>
+      </button>
+    </form>
+  </div>
+
+  <div class="nav-item username text-right" style="font-size: 13px;">{{ request.user.username }}</div>
+  
+  <div class="nav-item login-date text-right" style="font-size: 12px;">
+    {% if request.user.last_login %} 
+      Последний вход: {{ request.user.last_login }}
+    {% else %}
+      Нет данных.
+    {% endif %}
+  </div>
+</div>
+      
+      
+
+      </div>
+    {% endif %}
+  </nav>
+</div>

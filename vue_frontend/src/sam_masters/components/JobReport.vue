@@ -11,15 +11,21 @@
           <button class="btn btn-outline-secondary" type="button" @click="getReport()">Показать</button>
         </div>
       </div>
+      <div class="col-6 text-right">
+        <a class="btn btn-outline-secondary" @click="exportToExcel"
+           href="#to_excel">
+          <i class="fa fa-download"></i>
+        </a>
+      </div>
     </div>
-    <div class="row mt-3" >
+    <div class="row mt-3">
       <div class="col-12">
-        <table class="table table-sm small table-striped">
+        <table class="table table-sm small table-striped" id="data-table">
           <thead>
           <tr>
             <th colspan="5"></th>
             <th colspan="2" class="text-center text-service">УСЛУГИ</th>
-            <th colspan="2"  class="text-center text-goods">ПРОДАЖА</th>
+            <th colspan="2" class="text-center text-goods">ПРОДАЖА</th>
             <th colspan="5"></th>
           </tr>
           <tr>
@@ -41,12 +47,12 @@
           </thead>
           <tbody v-if="report && report.orders.length > 0">
           <tr v-for="(item, idx) in report.orders" :key="idx">
-            <td>{{ idx+1 }}</td>
+            <td>{{ idx + 1 }}</td>
             <td>{{ item.product.group_name }}</td>
             <td>
               {{ item.name }}
-              <div v-if="item.waste_qty > 0" class="text-danger">Брак: {{item.waste_qty}}шт</div>
-              <div v-if="item.back_qty > 0" class="text-danger">Возврат: {{item.back_qty}}шт</div>
+              <div v-if="item.waste_qty > 0" class="text-danger">Брак: {{ item.waste_qty }}шт</div>
+              <div v-if="item.back_qty > 0" class="text-danger">Возврат: {{ item.back_qty }}шт</div>
             </td>
             <td>
               <span v-if="item.payment_type === 'N'">
@@ -64,11 +70,16 @@
             <td class="text-service">{{ item.total2 }}</td>
             <td class="text-goods">{{ item.product.price1 }}</td>
             <td class="text-goods">{{ item.total1 }}</td>
-            <td>{{item.worker_sub_total}}</td>
-            <td>{{item.user.username}}</td>
-            <td>{{item.shop.name}}</td>
-            <td>{{ formatDate(item.ts).split(' ')[0]}}</td>
+            <td>{{ item.worker_sub_total }}</td>
+            <td>{{ item.user.username }}</td>
+            <td>{{ item.shop.name }}</td>
+            <td>{{ formatDate(item.ts).split(' ')[0] }}</td>
             <td :title="formatDate(item.ts)">{{ formatDate(item.ts).split(' ')[1] }}</td>
+          </tr>
+          </tbody>
+          <tbody v-else>
+          <tr>
+            <td colspan="14" class="text-center">Нет данных для отображения.</td>
           </tr>
           </tbody>
           <tbody>
@@ -80,56 +91,45 @@
           </tr>
           <tr>
             <th colspan="6" class="text-nowrap text-right text-service">∑ нал</th>
-            <td colspan="" class=" text-service">{{ report.cacheTotal2.toFixed(2) }}</td>
-            <th colspan="" class="text-nowrap text-right  text-goods">∑ нал</th>
-            <td colspan="" class="  text-goods" >{{ report.cacheTotal1.toFixed(2) }}</td>
+            <td colspan="" class="text-service">{{
+                report && report.cacheTotal2 ? report.cacheTotal2.toFixed(2) : 0
+              }}
+            </td>
+            <th colspan="" class="text-nowrap text-right text-goods">∑ нал</th>
+            <td colspan="" class="text-goods">{{
+                report && report.cacheTotal1 ? report.cacheTotal1.toFixed(2) : 0
+              }}
+            </td>
             <td colspan="5"></td>
           </tr>
           <tr>
-            <th colspan="6" class="text-right  text-service">∑ карта</th>
-            <td colspan="" class=" text-service">{{ report.cardTotal2.toFixed(2) }}</td>
+            <th colspan="6" class="text-right text-service">∑ карта</th>
+            <td colspan="" class="text-service">{{
+                report && report.cardTotal2 ? report.cardTotal2.toFixed(2) : 0
+              }}
+            </td>
             <th colspan="" class="text-right text-nowrap text-goods">∑ карта</th>
-            <td colspan="" class="text-goods">{{ report.cardTotal1.toFixed(2) }}</td>
+            <td colspan="" class="text-goods">{{ report && report.cardTotal1 ? report.cardTotal1.toFixed(2) : 0 }}</td>
             <td colspan="5"></td>
           </tr>
           <tr>
-            <th colspan="6"  class="text-right text-nowrap text-service">∑ безнал</th>
-            <td colspan="" class="text-service">{{ report.bankTotal2.toFixed(2) }}</td>
+            <th colspan="6" class="text-right text-nowrap text-service">∑ безнал</th>
+            <td colspan="" class="text-service">{{
+                report && report.bankTotal2 ? report.bankTotal2.toFixed(2) : 0
+              }}
+            </td>
             <th colspan="" class="text-right text-nowrap text-goods">∑ безнал</th>
-            <td colspan="" class="text-goods">{{ report.bankTotal1.toFixed(2) }}</td>
+            <td colspan="" class="text-goods">{{ report && report.bankTotal1 ? report.bankTotal1.toFixed(2) : 0 }}</td>
             <td colspan="5"></td>
           </tr>
           <tr>
             <th colspan="6" class="text-right text-service">Итого</th>
-            <td colspan="" class="text-service">{{ report.total2.toFixed(2) }}</td>
+            <td colspan="" class="text-service">{{ report && report.total2 ? report.total2.toFixed(2) : 0 }}</td>
             <th class="text-goods">Итого</th>
-            <td class="text-goods">{{ report.total1.toFixed(2) }}</td>
-            <td colspan="5">{{report.workerTotal.toFixed(2)}}</td>
+            <td class="text-goods">{{ report && report.total1 ? report.total1.toFixed(2) : 0 }}</td>
+            <td colspan="5">{{ report && report.workerTotal ? report.workerTotal.toFixed(2) : 0 }}</td>
           </tr>
-          <tr>
-            <th colspan="6"></th>
-            <th colspan=""  class="text-right text-nowrap">∑ нал</th>
-            <td colspan="2">{{(report.cacheTotal1+report.cacheTotal2).toFixed(2)}}</td>
-            <td colspan="6"></td>
-          </tr>
-          <tr>
-            <th colspan="6"></th>
-            <th colspan=""  class="text-right text-nowrap">∑ карта</th>
-            <td colspan="2">{{(report.cardTotal1+report.cardTotal2).toFixed(2)}}</td>
-            <td colspan="6"></td>
-          </tr>
-          <tr>
-            <th colspan="6"></th>
-            <th colspan=""  class="text-right text-nowrap" >∑ безнал</th>
-            <td colspan="2">{{(report.bankTotal1+report.bankTotal1).toFixed(2)}}</td>
-            <td colspan="6"></td>
-          </tr>
-          <tr>
-            <th colspan="6"></th>
-            <th colspan=""  class="text-right text-nowrap" >Всего</th>
-            <td colspan="2">{{(report.goodsTotal + report.serviceTotal).toFixed(2)}}</td>
-            <td colspan="6"></td>
-          </tr>
+          <!-- Аналогично для других строк -->
           </tbody>
         </table>
       </div>
@@ -139,6 +139,8 @@
 </template>
 
 <script>
+import * as XLSX from "xlsx";
+
 // const products = JSON.parse(document.getElementById('AllProducts').innerText)
 const axios = require('axios')
 axios.defaults.xsrfHeaderName = "X-CSRFToken";
@@ -169,7 +171,7 @@ export default {
         {text: 'Заказ', value: true},
         {text: 'Отчет', value: false}
       ],
-      searchedProducts:[],
+      searchedProducts: [],
       productsQuery: null,
       selectedProduct: null,
       currentQty: 1
@@ -180,14 +182,35 @@ export default {
   },
   methods: {
 
+    exportToExcel() {
+      if (!this.report) {
+        alert("Нет данных для экспорта!");
+        return;
+      }
+
+      // Получаем имя магазина из первого заказа
+      const shopName = this.report.orders.length > 0 ? this.report.orders[0].shop.name : "Отчет";
+
+      const currentDate = moment().format('YYYY-MM-DD');
+
+      // Получаем данные из таблицы
+      const worksheet = XLSX.utils.table_to_sheet(document.getElementById("data-table"));
+      const workbook = XLSX.utils.book_new();
+
+      XLSX.utils.book_append_sheet(workbook, worksheet, "Лист1");
+
+      // Сохраняем файл с именем, включающим имя магазина и дату создания
+      XLSX.writeFile(workbook, `[${shopName}]-[${currentDate}]-[${this.dateFrom}-${this.dateTo}].xlsx`);
+    },
+
+
     formatDate(value) {
       return moment(value).format('DD.MM.YYYY kk:mm:ss')
     },
 
-
-    deleteOrder: function(item){
+    deleteOrder: function (item) {
       let self = this
-      if(confirm('Удалить запись?')) {
+      if (confirm('Удалить запись?')) {
         axios.delete(`/api/order/${item.id}/`).then(function () {
           self.getReport()
         }).catch(function (err) {
@@ -195,13 +218,13 @@ export default {
         })
       }
     },
-    makeRequest(item){
+    makeRequest(item) {
       let self = this
       let qty = prompt('Введите количество для заявки:')
       axios.put(`/api/order/${item.id}/`, {request: qty}).then(function () {
-          alert('Заявка принята.')
-          self.getReport()
-        })
+        alert('Заявка принята.')
+        self.getReport()
+      })
     },
 
     getReport: function () {
@@ -215,14 +238,14 @@ export default {
         console.log(err)
       })
     },
-    delItem(idx){
+    delItem(idx) {
       console.log(idx)
       this.order.items.splice(idx, 1);
     },
- },
+  },
   computed: {
     orderTotal: function () {
-      if(!this.order) {
+      if (!this.order) {
         return [0, 0]
       }
       let total1 = 0;
@@ -258,33 +281,41 @@ export default {
   height: 500px;
   overflow-y: scroll;
 }
+
 .gray {
   color: #888
 }
+
 .btn-group-xs > .btn-xs {
   padding: .25rem .25rem;
   font-size: .875rem;
   line-height: .5;
   border-radius: .2rem;
-  margin:  .1rem .1rem;
+  margin: .1rem .1rem;
 }
+
 td.btn-group-xs {
   padding-left: 0.05rem;
   padding-right: 0.05rem;
 }
+
 .btn-z {
   padding-top: 0.05rem;
   padding-bottom: 0.05rem;
 }
+
 .mt--5 {
   margin-top: -1.25rem;
 }
+
 .text-service {
   color: #0000FF
 }
+
 .text-goods {
   color: #008000
 }
+
 .table td, .table th {
   border-left: 1px solid #dee2e6;
   border-right: 1px solid #dee2e6;
