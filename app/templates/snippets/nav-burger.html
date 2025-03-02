@@ -76,10 +76,11 @@
 
 <div class="d-flex flex-column align-items-end">
   <div class="d-flex align-items-center">
+  
     <div class="nav-item current-shop mr-2">
       {% if 1 in request.user.get_gids %}
         <div class="dropdown">
-          <a class="btn btn-secondary dropdown-toggle" style="font-size: 14px;"
+          <a class="btn btn-secondary dropdown-toggle btn-z" style="font-size: 16px;"
              id="dropdown01"
              href="#" role="button" data-toggle="dropdown"
              aria-expanded="false" >{{ shop.name }}</a>
@@ -93,14 +94,13 @@
           </div>
         </div>
       {% else %}
-        <strong>{{ shop.name }}</strong>
+        <strong style="font-size: 14px;">{{ shop.name }}</strong>
       {% endif %}
     </div>
-
     <form class="form-inline" method="post" action="{% url 'account_logout' %}?next=/">
       {% csrf_token %}
-      <button class="btn btn-secondary">
-        <i class="fa fa-power-off" aria-hidden="true"></i>
+      <button class="btn btn-secondary btn-z">
+        <i class="fa fa-power-off fa-sm" aria-hidden="true"></i>
       </button>
     </form>
   </div>
