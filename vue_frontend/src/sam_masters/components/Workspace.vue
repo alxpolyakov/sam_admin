@@ -568,4 +568,10 @@ export default {
 .sort {
   cursor: pointer;
 }
+
+.product-search ul li {
+  font-size: 13px;
+}
+
+
 </style>
