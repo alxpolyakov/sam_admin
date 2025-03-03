@@ -127,7 +127,7 @@
     </div>
     <div class="row mt-3" >
       <div class="col-12">
-        <table class="table table-striped table-sm">
+        <table class="table table-striped table-sm" style="table-layout: auto; width: 100%;">
           <thead>
             <tr>
               <th>№</th>
@@ -161,44 +161,52 @@
               </th>
             </tr>
           </thead>
-          <tbody v-if="report && report.orders.length > 0">
+          <tbody v-if="report && report.orders.length > 0" id="control-products">
           <tr v-for="(item, idx) in report.orders" :key="idx">
-            <td>{{ idx+1 }}</td>
-            <td class="btn-group-xs nowrap" style="white-space: nowrap;">
+            <td style="width: auto; white-space: nowrap;">{{ idx+1 }}</td>
+            <td class="" style="width: auto; white-space: nowrap;">
 
-              <button class="btn btn-xs btn-danger" title="Удалить запись" v-if="is_today(item.ts)"
-                      @click="deleteOrder(item)">
-                <i class="fa-solid fa-trash"></i>
+              <button
+                  class="flex-fill"
+                  title="Удалить запись"
+                  v-if="is_today(item.ts)"
+                  @click="deleteOrder(item)"
+                  style="background-color: #dd1144"
+              >
+
+                <b>X</b>
               </button>
               <button
                   v-if="item.waste_qty+item.back_qty < item.quantity"
-                  class="btn btn-secondary btn-xs"
-                      title="Пометить как брак"
-                      @click="makeWaste(item)"
+                  class="flex-fill"
+                  style="background-color: #262626"
+                  title="Пометить как брак"
+                  @click="makeWaste(item)"
               >
-                <i class="fa fa-arrows-rotate"></i>
+                <b>Б</b>
               </button>
               <button
                   v-if="item.waste_qty+item.back_qty < item.quantity"
-                  class="btn btn-dark btn-xs"
-                      title="Пометить как возврат"
-                      @click="moneyBack(item)"
+                  class="flex-fill"
+                  style="background-color: #c69500"
+                  title="Пометить как возврат"
+                  @click="moneyBack(item)"
               >
-                <i class="fa fa-backward"></i>
+                <b>В</b>
               </button>
               <button
                   v-if="item.waste_qty+item.back_qty < item.quantity"
-                  class="btn btn-primary btn-sm btn-z"
-                      title="Заявка" @click="makeRequest(item)"
+                  class="flex-fill"
+                  title="Заявка"
+                  @click="makeRequest(item)"
+                  style="background-color: steelblue"
               >
-                <span>z</span>
+              <b>З</b>
               </button>
             </td>
             <td>{{ item.product.group_name }}</td>
             <td>
               {{ item.name }}
-              <div v-if="item.waste_qty > 0" class="text-danger">Брак: {{item.waste_qty}}шт</div>
-              <div v-if="item.back_qty > 0" class="text-danger">Возврат: {{item.back_qty}}шт</div>
             </td>
             <td>
               <span v-if="item.product.type == 'G'">Продажа</span>
@@ -214,6 +222,9 @@
               <span v-if="item.payment_type === 'K'">
                 Карточка
               </span>
+              <div v-if="item.waste_qty > 0" class="text-danger">Брак: {{item.waste_qty}}шт</div>
+              <div v-if="item.back_qty > 0" class="text-danger">Возврат: {{item.back_qty}}шт</div>
+
             </td>
             <td class="text-center">{{ item.quantity }}</td>
             <td class="price text-center" :class="'price-' +  item.price_type.toLowerCase()">
@@ -571,6 +582,15 @@ export default {
 
 .product-search ul li {
   font-size: 13px;
+}
+
+#control-products button {
+  width: 35px;
+  justify-content: center;
+  align-items: center;
+  color: white;
+  border: 0;
+  border-radius: 5px;
 }
 
 
