@@ -167,7 +167,6 @@
             <td class="" style="width: auto; white-space: nowrap;">
 
               <button
-                  class="flex-fill"
                   title="Удалить запись"
                   v-if="is_today(item.ts)"
                   @click="deleteOrder(item)"
@@ -178,7 +177,6 @@
               </button>
               <button
                   v-if="item.waste_qty+item.back_qty < item.quantity"
-                  class="flex-fill"
                   style="background-color: #262626"
                   title="Пометить как брак"
                   @click="makeWaste(item)"
@@ -187,7 +185,6 @@
               </button>
               <button
                   v-if="item.waste_qty+item.back_qty < item.quantity"
-                  class="flex-fill"
                   style="background-color: #c69500"
                   title="Пометить как возврат"
                   @click="moneyBack(item)"
@@ -196,7 +193,6 @@
               </button>
               <button
                   v-if="item.waste_qty+item.back_qty < item.quantity"
-                  class="flex-fill"
                   title="Заявка"
                   @click="makeRequest(item)"
                   style="background-color: steelblue"
@@ -585,12 +581,15 @@ export default {
 }
 
 #control-products button {
-  width: 35px;
+  display: inline-flex;
+  width: 32px;
+  height: 15px;
   justify-content: center;
   align-items: center;
   color: white;
   border: 0;
   border-radius: 5px;
+  margin-left: 2px;
 }
 
 
