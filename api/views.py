@@ -13,6 +13,8 @@ from django.conf import settings
 from rest_framework.generics import ListAPIView
 from rest_framework.views import APIView
 from rest_framework.response import Response
+from urllib3 import request
+
 from app.serializers import ProductSerializer, ShopSerializer, OrgClientSerializer, OrderSerializer, \
     ProductAcceptSerializer, WasteSerializer, \
     ProductRequestDocumentSerializer, UserSerializer, ProductCreateSerializer, UserCreateSerializer, \
@@ -61,7 +63,7 @@ class CategoryProductsListAPIView(ListAPIView):
                 .filter(
                     is_active=True,
                     group__id=cat_id
-                    )
+                )
                 .annotate(
                     shop_qty=Sum('shop_stock__in_stock'))
                 .order_by('sku')
@@ -133,7 +135,7 @@ class OrderView(APIView):
         )
 
         if product.service_id is None:
-            stock = ShopStock.objects.get(product=product, shop_id=shop_id)
+            stock = ShopStock.objects.get(product_id=product.id, shop_id=shop_id)
             try:
                 stock.in_stock -= int(data['quantity'])
             except ValueError:
@@ -184,9 +186,9 @@ class OrderView(APIView):
                 price2=order.price2,
                 price_type=order.price_type,
                 client=order.client,
-                total1=-order.price1*qty,
-                total2=-order.price2*qty,
-                worker_sub_total=-(order.price1*qty+order.price2*qty) * order.product.group.percent/100,
+                total1=-order.price1 * qty,
+                total2=-order.price2 * qty,
+                worker_sub_total=-(order.price1 * qty + order.price2 * qty) * order.product.group.percent / 100,
                 payment_type=order.payment_type
             )
             # order.quantity -= qty
@@ -196,8 +198,8 @@ class OrderView(APIView):
             # order.save()
             Waste.objects.create(order=new_order, ts=now(),
                                  back_qty=int(request.data.get('back', '0')),
-                                 total1=order.price1*qty,
-                                 total2=order.price2*qty
+                                 total1=order.price1 * qty,
+                                 total2=order.price2 * qty
                                  )
             return Response('Ok')
         qty = int(request.data.get('request', '0'))
@@ -215,7 +217,7 @@ class OrderView(APIView):
             else:
                 doc = doc.first()
 
-            product_req = ProductRequest.objects.filter(document=doc,)
+            product_req = ProductRequest.objects.filter(document=doc, )
             if not product_req:
                 product_req = ProductRequest.objects.create(
                     ts=now(),
@@ -238,7 +240,7 @@ class ReportView(APIView):
 
         qs = Order.objects.filter(
             ts__date__gte=date_from, ts__date__lte=date_to,
-                                      ).select_related(
+        ).select_related(
             'product', 'product__group', 'user').annotate(
             waste_qty=Sum('waste__waste_qty'),
             back_qty=Sum('waste__back_qty')
@@ -267,7 +269,7 @@ class ReportView(APIView):
             'serviceTotal': Decimal(0),
             'goodsTotal': Decimal(0),
             'items': []
-               }
+        }
         # print(qs)
         cnt = 0
         for idx, item in enumerate(qs):
@@ -324,6 +326,7 @@ class ReportView(APIView):
 
 class WorkScheduleView(APIView):
     _message = None
+
     def _date_range(self, request):
         date_from = request.GET.get('dateFrom', now().date().strftime('%Y-%m-%d'))
         date_from = datetime.strptime(date_from, '%Y-%m-%d')
@@ -332,7 +335,7 @@ class WorkScheduleView(APIView):
         date_to = datetime.strptime(date_to, '%Y-%m-%d')
         return date_from, date_to
 
-    def get(self,  request, *args, **kwargs):
+    def get(self, request, *args, **kwargs):
         date_from, date_to = self._date_range(request)
         current = date_from
         all_cities = City.objects.values_list('id', flat=True)
@@ -495,18 +498,19 @@ class ProductSearchView(ListAPIView):
     permission_classes = []
 
     def get_queryset(self):
+        shop_id = self.request.session.get('shop_id')
         q = self.request.GET.get('q', '')
         if len(q) < 3:
             return []
-        qs = Product.objects.filter(
-            sku__icontains=q, is_active=True
-                                    ).select_related(
-            'group'
-        ).order_by('sku')
+        product_ids = ShopStock.objects.filter(shop_id=shop_id).values_list('product_id', flat=True).distinct()
+        qs = (Product.objects.filter(sku__icontains=q, is_active=True, id__in=product_ids)
+              .select_related('group')
+              .order_by('sku')
+              .distinct())
         if self.request.GET.get('type', None) in ['G', 'S']:
             qs = qs.filter(type=self.request.GET.get('type', None))
         if 'stock' in self.request.GET:
-            shop_id = self.request.session.get('shop_id')
+
             qs = qs.annotate(in_stock=RawSQL(
                 'SELECT st.in_stock FROM app_shopstock AS st '
                 'WHERE st.product_id=app_product.id AND st.shop_id=%s',
@@ -526,7 +530,7 @@ class ProductListEditView(ListAPIView):
     permission_classes = [AllowAny]
 
     def get(self, request, *args, **kwargs):
-        res  = super().get(request, *args, **kwargs)
+        res = super().get(request, *args, **kwargs)
         print('here')
         return res
 
@@ -536,6 +540,7 @@ class ProductListEditView(ListAPIView):
         if cat_id is None:
             return qs
         return qs.filter(group_id=cat_id)
+
     serializer_class = ProductSerializer
 
     def post(self, request, *args, **kwargs):
@@ -553,20 +558,20 @@ class ProductListEditView(ListAPIView):
     def put(self, request, *args, **kwargs):
         data = {
             'sku': request.data.get('sku', None),
-            'group': request.data.get('group', None,),
+            'group': request.data.get('group', None, ),
             'price1': 0,
             'price1_d': 0,
             'price1_d2': 0,
             'price2': 0,
             'price2_d': 0,
             'price2_d2': 0,
-            'type':  request.data.get('type', None,),
+            'type': request.data.get('type', None, ),
             'is_active': True
 
         }
         if data['type'] == 'S':
-            data['price2'] = request.data.get('price', None,)
-            data['price2_d'] = request.data.get('price_d', None,)
+            data['price2'] = request.data.get('price', None, )
+            data['price2_d'] = request.data.get('price_d', None, )
             data['price2_d2'] = request.data.get('price_d2', None, )
         elif data['type'] == 'G':
             data['price1'] = request.data.get('price', None, )
@@ -586,7 +591,7 @@ class ProductListEditView(ListAPIView):
 
 
 class ProductsRequestView(APIView):
-    def post(self,  request, *args, **kwargs):
+    def post(self, request, *args, **kwargs):
         data = request.data
         shop_id = self.request.session.get('shop_id', None)
         if len(data.get('items', [])) == 0:
@@ -611,7 +616,7 @@ class ProductsRequestView(APIView):
 
         product_req = ProductRequest.objects.filter(
             ts__lte=sunday,
-            ts__gte=sunday-timedelta(days=7),
+            ts__gte=sunday - timedelta(days=7),
             shop_id=shop_id,
             # user=request.user
         )
@@ -623,7 +628,7 @@ class ProductsRequestView(APIView):
 
         try:
             doc = ProductRequestDocument.objects.get(ts__lte=sunday, shop_id=shop_id,
-                                                     ts__gte=sunday-timedelta(days=7)
+                                                     ts__gte=sunday - timedelta(days=7)
                                                      )
         except ProductRequestDocument.DoesNotExist:
             doc = ProductRequestDocument.objects.create(
@@ -667,8 +672,8 @@ class ProductRequestsListAPIView(APIView):
         date_to = request.GET.get('dateTo', now().date())
         shop_id = self.request.session.get('shop_id', None)
         shop = Shop.objects.get(id=shop_id)
-        qs = ProductRequestDocument.objects.filter(ts__date__gte=date_from, ts__date__lte=date_to)\
-            .prefetch_related('items', 'items__item', 'items__item__shop_stock', 'items__item__group')\
+        qs = ProductRequestDocument.objects.filter(ts__date__gte=date_from, ts__date__lte=date_to) \
+            .prefetch_related('items', 'items__item', 'items__item__shop_stock', 'items__item__group') \
             .order_by('-ts')
         if shop.sort > 0:
             qs = qs.filter(shop_id=shop_id)
@@ -766,7 +771,7 @@ class ProductAcceptListView(APIView):
         shop_id = self.request.session.get('shop_id', None)
         qs = ProductAccept.objects.filter(
             shop_id=shop_id, ts__date__lte=date_to, ts__gte=date_from
-                                           ).exclude(product__isnull=True).order_by('-ts')
+        ).exclude(product__isnull=True).order_by('-ts')
         # ser = ProductAcceptSerializer(qs, many=True)
 
         res = {}
@@ -1017,16 +1022,16 @@ class ReportCardsView(APIView):
             if res[x.user_id]['data'][dt]['processed']:
                 continue
             res[x.user_id]['data'][dt]['logout_ts'] = logout_ts
-            res[x.user_id]['data'][dt]['duration'] = 11*3600
+            res[x.user_id]['data'][dt]['duration'] = 11 * 3600
             res[x.user_id]['total_days'] += 1
-            res[x.user_id]['total_seconds'] += 11*3600
+            res[x.user_id]['total_seconds'] += 11 * 3600
             res[x.user_id]['data'][dt]['processed'] = True
         for k in res:
             res[k]['total_hours'] = res[k]['total_seconds'] // 3600
         return {
-                'users': list(res.values()),
-                'days': [_.split('-')[-1] for _ in days]
-            }
+            'users': list(res.values()),
+            'days': [_.split('-')[-1] for _ in days]
+        }
 
     def download_report(self, date_from, date_to, city_id):
         data = self.get_data(date_from, date_to, city_id)
@@ -1048,46 +1053,46 @@ class ReportCardsView(APIView):
         ws.cell(column=2, row=6).value = 'ФИО'
         ws.cell(column=3, row=6).value = 'Должность'
         for i, d in enumerate(data['days']):
-            ws.cell(column=4+i, row=6).value = d
+            ws.cell(column=4 + i, row=6).value = d
         ws.column_dimensions['A'].width = 3
         ws.column_dimensions['B'].width = 35
         ws.column_dimensions['C'].width = 16.9
         for i, d in enumerate(data['days']):
-            col = get_column_letter(i+4)
+            col = get_column_letter(i + 4)
             ws.column_dimensions[col].width = 3
         n = 1
         i += 1
-        col = get_column_letter(i+4)
+        col = get_column_letter(i + 4)
         ws.column_dimensions[col].width = 10
-        ws.cell(column=i+4, row=6).value = 'Итого часов'
-        ws.cell(column=i+5, row=6).value = 'Итого дней'
+        ws.cell(column=i + 4, row=6).value = 'Итого часов'
+        ws.cell(column=i + 5, row=6).value = 'Итого дней'
 
         total_hours = 0
         total_days = 0
         for u in data['users']:
-            ws.cell(column=1, row=6+n).value = n
-            ws.cell(column=2, row=6+n).value = u['username']
-            ws.cell(column=3, row=6+n).value = u['duty']
+            ws.cell(column=1, row=6 + n).value = n
+            ws.cell(column=2, row=6 + n).value = u['username']
+            ws.cell(column=3, row=6 + n).value = u['duty']
             for j, z in enumerate(u['data']):
-                hours = u['data'][z]['duration']/3600
+                hours = u['data'][z]['duration'] / 3600
                 if hours != 0:
-                    ws.cell(column=4+j, row=6+n).value = u['data'][z]['duration']/3600
+                    ws.cell(column=4 + j, row=6 + n).value = u['data'][z]['duration'] / 3600
                 else:
                     ws.cell(column=4 + j, row=6 + n).value = 'В'
-            ws.cell(column=5+j, row=6+n).value = u['total_hours']
-            ws.cell(column=6+j, row=6+n).value = u['total_days']
+            ws.cell(column=5 + j, row=6 + n).value = u['total_hours']
+            ws.cell(column=6 + j, row=6 + n).value = u['total_days']
             total_hours += u['total_hours']
             total_days += u['total_days']
             n += 1
-        ws.cell(column=6+j-1, row=6+n).value = total_hours
-        ws.cell(column=6+j, row=6+n).value = total_days
+        ws.cell(column=6 + j - 1, row=6 + n).value = total_hours
+        ws.cell(column=6 + j, row=6 + n).value = total_days
         ws.cell(column=2, row=6 + n).value = "Итого:"
 
         for r in range(1, 4):
             ws.merge_cells(
                 start_row=r, start_column=column_index_from_string('V'),
-                end_row=r, end_column=6+j
-                           )
+                end_row=r, end_column=6 + j
+            )
 
         ws.set_printer_settings(ws.PAPERSIZE_A4, ws.ORIENTATION_LANDSCAPE)
         ws.page_setup.fitToWidth = True
@@ -1103,13 +1108,13 @@ class ReportCardsView(APIView):
                                top=Side(style='thin'))
         font_style = Font(size="10")
 
-        for r in range(6, 6+n):
-            for c in range(1, 6+j+1):
+        for r in range(6, 6 + n):
+            for c in range(1, 6 + j + 1):
                 ws.cell(row=r, column=c).border = all_border
                 ws.cell(row=r, column=c).font = font_style
 
-        for c in range(1, 6+j+1):
-            ws.cell(row=6+n, column=c).border = bottom_border
+        for c in range(1, 6 + j + 1):
+            ws.cell(row=6 + n, column=c).border = bottom_border
             ws.cell(row=6 + n, column=c).font = font_style
 
         tmp_file = NamedTemporaryFile()
@@ -1184,10 +1189,10 @@ class ReportWorkersView(APIView):
         ws.row_dimensions[1].height = 32
         bold = Font(name='Calibri', bold=True)
         for i, x in enumerate(col_headers):
-            ws.cell(1, i+1).value = x
-            ws.cell(1, i+1).font = bold
+            ws.cell(1, i + 1).value = x
+            ws.cell(1, i + 1).font = bold
             ws.column_dimensions[get_column_letter(i + 1)].width = col_widths[i]
-            ws.cell(1, i+1).alignment = alignment
+            ws.cell(1, i + 1).alignment = alignment
         n = 2
         totals = {_: 0 for _ in keys}
         for x in data:
@@ -1199,9 +1204,9 @@ class ReportWorkersView(APIView):
             for i, k in enumerate(keys):
                 val = x[k] if x[k] is not None else 0
                 totals[k] += val
-                ws.cell(n, i+3).value = val
-                if i < len(keys)-1:
-                    ws.cell(n, i+3).number_format = '0.00'
+                ws.cell(n, i + 3).value = val
+                if i < len(keys) - 1:
+                    ws.cell(n, i + 3).number_format = '0.00'
             n += 1
         ws.cell(n, 2).font = bold
         ws.cell(n, 2).value = 'Итого:'
@@ -1220,14 +1225,14 @@ class ReportWorkersView(APIView):
         right_border = Border(right=Side(style='thin'))
         for i in range(len(col_headers)):
             if i == 0:
-                ws.cell(1, i+1).border = lc_top_border
-                ws.cell(n, i+1).border = lc_bottom_border
+                ws.cell(1, i + 1).border = lc_top_border
+                ws.cell(n, i + 1).border = lc_bottom_border
             elif i == len(col_headers) - 1:
-                ws.cell(1, i+1).border = rc_top_border
-                ws.cell(n, i+1) .border = rc_bottom_border
+                ws.cell(1, i + 1).border = rc_top_border
+                ws.cell(n, i + 1).border = rc_bottom_border
             else:
-                ws.cell(1, i+1).border = top_border
-                ws.cell(n, i+1).border = bottom_border
+                ws.cell(1, i + 1).border = top_border
+                ws.cell(n, i + 1).border = bottom_border
         for i in range(2, n):
             ws.cell(i, 1).border = left_border
             ws.cell(i, len(col_headers)).border = right_border
@@ -1268,13 +1273,13 @@ class ReportShopsView(APIView):
         qs = Shop.objects.filter(id__in=sid, show_report=True).annotate(
 
         ).annotate(
-            cache=Sum(F('order__total1')+F('order__total2'),
+            cache=Sum(F('order__total1') + F('order__total2'),
                       filter=Q(order__payment_type=CACHE, **date_kwargs)),
-            bank=Sum(F('order__total1')+F('order__total2'),
+            bank=Sum(F('order__total1') + F('order__total2'),
                      filter=Q(order__payment_type=BANK, **date_kwargs)),
-            card=Sum(F('order__total1')+F('order__total2'),
+            card=Sum(F('order__total1') + F('order__total2'),
                      filter=Q(order__payment_type=CARD, **date_kwargs)),
-            total=Sum(F('order__total1')+F('order__total2'), filter=Q(**date_kwargs)),
+            total=Sum(F('order__total1') + F('order__total2'), filter=Q(**date_kwargs)),
             goods=Sum('order__total1', filter=Q(**date_kwargs)),
             services=Sum('order__total2', filter=Q(**date_kwargs)),
         ).order_by('sort').distinct()
@@ -1304,8 +1309,8 @@ class ReportShopsView(APIView):
 
         bold = Font(name='Calibri', bold=True)
         for i, x in enumerate(col_headers):
-            ws.cell(1, i+1).value = x
-            ws['%s1' % (get_column_letter(i+1))].font = bold
+            ws.cell(1, i + 1).value = x
+            ws['%s1' % (get_column_letter(i + 1))].font = bold
         keys = ['total', 'cache', 'bank', 'card', 'services', 'goods']
         result = {_: 0 for _ in keys}
         n = 2
@@ -1317,17 +1322,17 @@ class ReportShopsView(APIView):
             for i, k in enumerate(keys):
                 val = float(x[k]) if x[k] is not None else 0
                 result[k] += val
-                ws.cell(n, i+3).value = val
-                ws.cell(n, i+3).number_format = '0.00'
+                ws.cell(n, i + 3).value = val
+                ws.cell(n, i + 3).number_format = '0.00'
             n += 1
         for i, k in enumerate(keys):
-            ws.cell(n, i+3).value = result[k]
-            ws.cell(n, i+3).number_format = '0.00'
+            ws.cell(n, i + 3).value = result[k]
+            ws.cell(n, i + 3).number_format = '0.00'
         ws.cell(n, 2).value = "Итого:"
         ws.cell(n, 2).font = bold
         col_widths = [5, 62, 11, 11, 11, 11, 11, 11, 11]
         for i, x in enumerate(col_widths):
-            ws.column_dimensions[get_column_letter(i+1)].width = x
+            ws.column_dimensions[get_column_letter(i + 1)].width = x
 
         ws.set_printer_settings(ws.PAPERSIZE_A4, ws.ORIENTATION_PORTRAIT)
         ws.page_setup.fitToWidth = True
@@ -1343,14 +1348,14 @@ class ReportShopsView(APIView):
         right_border = Border(right=Side(style='thin'))
         for i in range(len(col_headers)):
             if i == 0:
-                ws.cell(1, i+1).border = lc_top_border
-                ws.cell(n, i+1).border = lc_bottom_border
+                ws.cell(1, i + 1).border = lc_top_border
+                ws.cell(n, i + 1).border = lc_bottom_border
             elif i == len(col_headers) - 1:
-                ws.cell(1, i+1).border = rc_top_border
-                ws.cell(n, i+1) .border = rc_bottom_border
+                ws.cell(1, i + 1).border = rc_top_border
+                ws.cell(n, i + 1).border = rc_bottom_border
             else:
-                ws.cell(1, i+1).border = top_border
-                ws.cell(n, i+1).border = bottom_border
+                ws.cell(1, i + 1).border = top_border
+                ws.cell(n, i + 1).border = bottom_border
         for i in range(2, n):
             ws.cell(i, 1).border = left_border
             ws.cell(i, len(col_headers)).border = right_border
@@ -1363,7 +1368,8 @@ class ReportShopsView(APIView):
         tmp_file.close()
 
         wb.save(tmp_file.name)
-        report_name = 'Отчет по мастерским за %s-%s.xlsx' % (date_from.strftime('%Y.%m.%d'), date_to.strftime('%Y.%m.%d'))
+        report_name = 'Отчет по мастерским за %s-%s.xlsx' % (
+            date_from.strftime('%Y.%m.%d'), date_to.strftime('%Y.%m.%d'))
         # print(len(report_name))
         fp = open(tmp_file.name, 'rb')
         resp = FileResponse(fp, as_attachment=True, filename=report_name)
@@ -1385,10 +1391,10 @@ class ReportShopView(APIView):
         ).values('date', 'master', 'uid').distinct().annotate(
             goods=Sum('total1'),
             services=Sum('total2'),
-            total=Sum(F('total1')+F('total2')),
-            cache=Sum(F('total1')+F('total2'), filter=Q(payment_type=CACHE)),
-            bank=Sum(F('total1')+F('total2'), filter=Q(payment_type=BANK)),
-            card=Sum(F('total1')+F('total2'), filter=Q(payment_type=CARD)),
+            total=Sum(F('total1') + F('total2')),
+            cache=Sum(F('total1') + F('total2'), filter=Q(payment_type=CACHE)),
+            bank=Sum(F('total1') + F('total2'), filter=Q(payment_type=BANK)),
+            card=Sum(F('total1') + F('total2'), filter=Q(payment_type=CARD)),
             salary=Sum('worker_sub_total')
         ).values('date', 'master', 'uid', 'goods', 'services', 'total', 'cache',
                  'bank', 'card', 'salary')
@@ -1474,9 +1480,9 @@ class ProductsBalanceReport(APIView):
             ts__date__gte=date_from, ts__date__lte=date_to, shop_id__in=shops
         ).values('product__group__name').annotate(total=Sum('qty'), name=F('product__group__name')).filter(total__gt=0)
         print(qs2)
-        qs1 = Order.objects.filter(ts__date__gte=date_from, ts__date__lte=date_to, shop_id__in=shops)\
+        qs1 = Order.objects.filter(ts__date__gte=date_from, ts__date__lte=date_to, shop_id__in=shops) \
             .values('product__group__name').annotate(
-            total=Sum('quantity')+Sum('waste__waste_qty')+Sum('waste__back_qty'),
+            total=Sum('quantity') + Sum('waste__waste_qty') + Sum('waste__back_qty'),
             name=F('product__group__name')
         ).values('name', 'total').filter(total__gt=0)
 
@@ -1496,7 +1502,7 @@ class ProductsBalanceReport(APIView):
 
         n += 2
         ws.cell(n, 1).value = 'Приход по мастерским: %s' % (text,)
-        ws.row_dimensions[n].height = 11.5*num_lines
+        ws.row_dimensions[n].height = 11.5 * num_lines
 
         for x in qs2:
             n += 1
@@ -1561,7 +1567,7 @@ class PositionView(ListAPIView):
             return Response({'success': True})
         return Response(ser.errors, status=400)
 
-    def post(self, request, pk,  *args, **kwargs):
+    def post(self, request, pk, *args, **kwargs):
         item = Position.objects.get(id=pk)
         ser = PositionSerializer(date=request.data, instance=item)
         if ser.is_valid():
@@ -1603,7 +1609,7 @@ def generate_report(data, title, return_file=False):
             ws['%s%s' % (get_column_letter(j + 1), n)].border = border
         n += 1
         for i, item in enumerate(r['items']):
-            ws['A%s' % (n,)] = i+1
+            ws['A%s' % (n,)] = i + 1
             ws['B%s' % (n,)] = item['item']['group_name']
             ws['C%s' % (n,)] = item['item']['sku']
             ws['D%s' % (n,)] = item['qty']
@@ -1662,14 +1668,14 @@ class StorageAdminView(APIView):
 
                 if not self.to_storage:
                     qs = ProductRequestDocument.objects.filter(
-                        ts__gte=sunday-timedelta(days=7), ts__lte=sunday
+                        ts__gte=sunday - timedelta(days=7), ts__lte=sunday
                     ).prefetch_related('product_requests', 'product_requests__items').distinct().order_by('-id')
                 else:
                     raise NotImplemented("Приемка на склад")
         else:
             qs = ProductRequestDocument.objects.filter(
                 ts__gte=self.date_from, ts__date__lte=self.date_to, product_requests__items__isnull=False
-                ).exclude(shop__order=0).distinct()
+            ).exclude(shop__order=0).distinct()
         qs = qs.order_by('-ts')
         # print(qs.query)
         store = Shop.objects.get(sort=0)
@@ -1777,7 +1783,7 @@ class SendDoxToSuppliers(APIView):
             col_widths = [5, 28, 36, 7, 24]
             for i, x in enumerate(col_widths):
                 ws.column_dimensions[get_column_letter(i + 1)].width = x
-                ws.cell(2, i+1).value = col_headers[i]
+                ws.cell(2, i + 1).value = col_headers[i]
             page_margins = PageMargins(left=0.2, right=0.2, top=0.6, bottom=0.6,
                                        header=0.2, footer=0.3)
             ws.page_margins = page_margins
@@ -1785,18 +1791,18 @@ class SendDoxToSuppliers(APIView):
             border = Border(top=thin, left=thin, right=thin, bottom=thin)
             n = 1
             for item in ordered_items.values():
-                ws.cell(n+2, 1).value = n
-                ws.cell(n+2, 2).value = item['product'].group.name
-                ws.cell(n+2, 3).value = item['product'].sku
-                ws.cell(n+2, 4).value = item['quantity']
-                ws.cell(n+2, 5).value = item['comment']
+                ws.cell(n + 2, 1).value = n
+                ws.cell(n + 2, 2).value = item['product'].group.name
+                ws.cell(n + 2, 3).value = item['product'].sku
+                ws.cell(n + 2, 4).value = item['quantity']
+                ws.cell(n + 2, 5).value = item['comment']
                 for _ in range(1, 6):
-                    ws.cell(row=n+2, column=_).border = border
+                    ws.cell(row=n + 2, column=_).border = border
                 n += 1
             tmp_file = NamedTemporaryFile()
             tmp_file.close()
             wb.save(tmp_file.name)
-            report_name = '%s.xlsx' % (title, )
+            report_name = '%s.xlsx' % (title,)
             fp = open(tmp_file.name, 'rb')
             # resp = FileResponse(fp, as_attachment=True, filename=report_name)
             content = fp.read()
@@ -1819,11 +1825,7 @@ class SendDoxToSuppliers(APIView):
                 context={'title': _title, 'supplier_order': supplier_order},
                 recipient=supplier.email,
                 attachments=[
-                    ('%s.xlsx' % (title,), content,  "application/vnd.ms-excel")
+                    ('%s.xlsx' % (title,), content, "application/vnd.ms-excel")
                 ]
             )
         return Response({'success': True})
-
-
-
-
