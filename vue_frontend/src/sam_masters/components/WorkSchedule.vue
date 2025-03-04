@@ -60,9 +60,11 @@
         <table class="table table-striped table-condensed table-sm" v-if="Object.keys(schedule).length">
           <thead>
           <tr>
-            <th colspan="2"></th>
+           <th class="align-content-center text-center">№</th>
+            <th class="align-content-center text-center">Сотрудник/Мастерская</th>
             <th v-for="(x, idx) in schedule.dates"
                 :key="idx"
+                class="text-center"
 
             >
               <div v-text="x.text" :class="(x.dow === 0 || x.dow === 6)?'rest':''"></div>
