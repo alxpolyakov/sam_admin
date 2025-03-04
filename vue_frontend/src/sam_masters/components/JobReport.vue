@@ -51,8 +51,6 @@
             <td>{{ item.product.group_name }}</td>
             <td>
               {{ item.name }}
-              <div v-if="item.waste_qty > 0" class="text-danger">Брак: {{ item.waste_qty }}шт</div>
-              <div v-if="item.back_qty > 0" class="text-danger">Возврат: {{ item.back_qty }}шт</div>
             </td>
             <td>
               <span v-if="item.payment_type === 'N'">
@@ -64,6 +62,8 @@
               <span v-if="item.payment_type === 'K'">
                 Карточка
               </span>
+              <div v-if="item.waste_qty > 0" class="text-danger">Брак: {{ item.waste_qty }}шт</div>
+              <div v-if="item.back_qty > 0" class="text-danger">Возврат: {{ item.back_qty }}шт</div>
             </td>
             <td>{{ item.quantity }}</td>
             <td class="text-service">{{ item.product.price2 }}</td>

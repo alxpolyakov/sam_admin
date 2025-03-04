@@ -597,15 +597,19 @@ export default {
 
 #control-products button {
   display: inline-flex;
-  width: 32px;
-  height: 15px;
+  width: 1.3rem;
+  height: 1rem;
   justify-content: center;
   align-items: center;
-  color: white;
+  color: #e5e5e5;
   border: 0;
   border-radius: 5px;
   margin-left: 2px;
 }
 
+#control-products button:hover {
+  color: white;
+  transform: scale(1.16);
+}
 
 </style>
