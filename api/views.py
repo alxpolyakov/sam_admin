@@ -429,8 +429,9 @@ class WorkScheduleView(APIView):
         values = []
         for x in rows:
             values += list(x.values())
+        print(values)
         sql = 'INSERT INTO app_shopuserassign (shop_id, date, user_id) VALUES {} ' \
-              'ON CONFLICT (user_id, date) DO UPDATE SET shop_id=EXCLUDED.shop_id'
+              'ON CONFLICT (shop_id, date, user_id) DO UPDATE SET shop_id=EXCLUDED.shop_id'
         fmt = ', '.join(['(%s, %s, %s)'] * len(rows))
         sql = sql.format(fmt)
         cur = connection.cursor()
