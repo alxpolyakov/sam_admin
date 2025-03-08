@@ -53,6 +53,10 @@ export default {
     init() {
       let self = this
       axios.get('/api/workers/?task=schedule-config').then(function (resp) {
+        // Очищаем массивы перед заполнением
+        self.active = []
+        self.inactive = []
+
         self.users = resp.data
         self.users.forEach(function (u) {
           if (u.sort_schedule === null) {
@@ -70,7 +74,7 @@ export default {
       let data = [...self.active, ...self.inactive]
       axios.post('/api/workers/sort/', data).then(function (resp) {
         console.log(resp.data)
-        self.init()
+        self.init() // Перезагружаем данные после сохранения
         alert('Данные сохранены')
       }).catch(function (err) {
         console.log(err)
