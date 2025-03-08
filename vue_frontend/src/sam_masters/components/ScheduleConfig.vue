@@ -43,11 +43,18 @@ export default {
       users: [],
       drag: false,
       active: [],
-      inactive: []
+      inactive: [],
+      hasUnsavedChanges: false // Флаг для отслеживания несохраненных изменений
     }
   },
   mounted() {
     this.init()
+    // Добавляем обработчик события beforeunload
+    window.addEventListener('beforeunload', this.handleBeforeUnload)
+  },
+  beforeDestroy() {
+    // Удаляем обработчик события beforeunload при уничтожении компонента
+    window.removeEventListener('beforeunload', this.handleBeforeUnload)
   },
   methods: {
     init() {
@@ -65,6 +72,8 @@ export default {
             self.active.push(u)
           }
         })
+        // Сбрасываем флаг несохраненных изменений после инициализации
+        self.hasUnsavedChanges = false
       }).catch(function (err) {
         console.log(err)
       })
@@ -76,6 +85,8 @@ export default {
         console.log(resp.data)
         self.init() // Перезагружаем данные после сохранения
         alert('Данные сохранены')
+        // Сбрасываем флаг несохраненных изменений после сохранения
+        self.hasUnsavedChanges = false
       }).catch(function (err) {
         console.log(err)
       })
@@ -91,6 +102,8 @@ export default {
       if (el.removed !== undefined) {
         this.active.splice(el.removed.oldIndex, 0)
       }
+      // Устанавливаем флаг несохраненных изменений
+      this.hasUnsavedChanges = true
     },
     logInactive(el) {
       console.log('logInactive', el)
@@ -102,6 +115,8 @@ export default {
           u.sort_schedule = null
         })
       }
+      // Устанавливаем флаг несохраненных изменений
+      this.hasUnsavedChanges = true
     },
     updateSortSchedule() {
       let c = 1
@@ -109,6 +124,13 @@ export default {
         u.sort_schedule = c
         c++
       })
+    },
+    handleBeforeUnload(event) {
+      // Если есть несохраненные изменения, показываем предупреждение
+      if (this.hasUnsavedChanges) {
+        event.preventDefault()
+        event.returnValue = 'Вы не нажали кнопку "Сохранить". Изменения будут утеряны.'
+      }
     }
   }
 }
