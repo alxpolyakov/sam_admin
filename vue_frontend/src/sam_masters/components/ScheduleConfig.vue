@@ -8,8 +8,9 @@
         <button class="btn btn-primary" @click="save()"><i class="fa-solid fa-floppy-disk"></i>&nbsp;Сохранить</button>
       </div>
     </div>
-    <div class="row">
-      <div class="col-4 px-3">
+    <div class="columns-container">
+      <!-- Левая колонка -->
+      <div class="scrollable-column">
         <draggable v-model="active" group="people" @start="drag=true" @end="drag=false" @change="logActive">
           <button class="btn btn-outline-secondary btn-sm btn-block text-left"
                   v-for="(u, idx) in active" :key="idx"
@@ -17,7 +18,8 @@
           </button>
         </draggable>
       </div>
-      <div class="col-4 px-3">
+      <!-- Правая колонка -->
+      <div class="scrollable-column">
         <draggable v-model="inactive" group="people" @start="drag=true" @end="drag=false" @change="logInactive">
           <button class="btn btn-outline-secondary btn-sm btn-block text-left"
                   v-for="(u, idx) in inactive" :key="idx"
@@ -137,29 +139,33 @@ export default {
 </script>
 
 <style scoped>
-.tbl-scroll {
-  max-width: 100%;
-  overflow-x: scroll;
+/* Контейнер для колонок */
+.columns-container {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding-bottom: 10px;
 }
 
-.rest {
-  color: #721c24;
+/* Стили для контейнера с прокруткой */
+.scrollable-column {
+  height: 550px;
+  overflow-y: auto;
+  width: 300px;
+  border: 1px solid #ccc;
+  padding: 0;
+  flex-shrink: 0;
 }
 
-.currentUser {
-  background-color: yellow;
+/* Убираем зазоры между кнопками */
+.btn {
+  border-radius: 0;
+  margin: 0;
+  border-top: none;
 }
 
-.table-sm th, .table-sm td {
-  padding: 0.15rem;
-  font-size: 1rem;
-}
-
-option.busy {
-  background-color: #721c24;
-}
-
-.btn-outline-secondary {
-  color: #212529;
+/* Убираем зазоры между кнопками в первой колонке */
+.btn:first-child {
+  border-top: 1px solid #ccc;
 }
 </style>
