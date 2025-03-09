@@ -425,7 +425,7 @@ export default {
     },
     addCity() {
       let self = this
-      axios.put('/api/city/', self.newPosition).then(function () {
+      axios.put('/api/city/', self.newCity).then(function () {
         alert('Город добавлен')
         document.querySelector(".modal-backdrop").style.display = "none"
         document.getElementById("add-city-modal").style.display = "none"
@@ -435,7 +435,7 @@ export default {
     },
     saveCity(c) {
       let self = this
-      axios.post(`/api/city/${c.id}`, c).then(function () {
+      axios.post(`/api/city/${c.id}/`, c).then(function () {
         alert('Город сохранен')
         self.getCities()
       }).catch(function (err) {
