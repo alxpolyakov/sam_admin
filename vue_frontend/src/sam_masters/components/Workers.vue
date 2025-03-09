@@ -14,7 +14,7 @@
           </li>
         </ul>
         <div class="tab-content mt-5">
-          <div id="workers" role="tabpanel"  class="tab-pane active">
+          <div id="workers" role="tabpanel" class="tab-pane active">
             <div class="row mb-2">
               <div class="col-3">
                 <div class="btn-group btn-group-toggle" data-toggle="buttons">
@@ -77,7 +77,7 @@
             </div>
             <div class="row">
               <div class="col-12">
-                <table class="table table-responsive table-striped table-sm">
+                <table class="table table-responsive table-sm" id="main_table">
                   <thead class="">
                   <tr>
                     <th>№</th>
@@ -93,28 +93,31 @@
                   </thead>
                   <tbody class="">
                   <tr v-for="(u, idx) in workers" :key="u.id">
-                    <td>{{idx+1}}</td>
-                    <td>
-                      <input class="form-control input-small input-wide" v-model="u.username">
+                    <td>{{ idx + 1 }}</td>
+                    <td style="width: 250px; min-width: 180px">
+                      <input class="form-control input-small input-wide input-sm" v-model="u.username"
+                             style="width: 100%">
                     </td>
-                    <td class="form-group">
-                      <select class="form-control input-small" v-model="u.position">
+                    <td class="form-group" style="width: 150px; min-width: 150px">
+                      <select class="form-control input-small input-sm" v-model="u.position" style="width: 100%">
                         <option :value="null"></option>
                         <option v-for="p in positions" :key="p.id" :value="p.id" v-text="p.name"></option>
                       </select>
                     </td>
-                    <td class="form-group">
-                      <select class="form-control input-small" v-model="u.city">
+                    <td class="form-group" style="width: 140px; min-width: 140px">
+                      <select class="form-control input-small input-sm" v-model="u.city" style="width: 100%">
                         <option></option>
                         <option v-for="c in cities" :key="c.id" :value="c.id" v-text="c.name"></option>
                       </select>
                     </td>
 
-                    <td class="form-group">
-                      <input class="form-control input-small input-phone" v-model="u.phone">
+                    <td class="form-group" style="min-width: 110px; width: 110px">
+                      <input class="form-control input-small input-phone input-sm" v-model="u.phone"
+                             style="width: 100%">
                     </td>
-                    <td>
-                      <button class="btn btn-outline-secondary btn-sm"
+                    <td style="min-width: 120px;">
+                      <button class="btn btn-outline-secondary btn-sm text-left text-nowrap"
+                              style="width: 100%; font-size: 0.8rem;"
                               data-toggle="modal" :data-target='"#modal-" + u.id'
                       >Мастерские ({{ u.shops.length }})
                       </button>
@@ -131,11 +134,17 @@
                             <div class="modal-body">
                               <div class="row">
                                 <div class="col-12">
-                                  <button class="btn btn-sm btn-outline-secondary" @click="checkShops(u, 0)">Отметить все</button>
+                                  <button class="btn btn-sm btn-outline-secondary" @click="checkShops(u, 0)">Отметить
+                                    все
+                                  </button>
                                   &nbsp;
-                                  <button class="btn btn-sm btn-outline-secondary" @click="checkShops(u, 1)">Отметить все в городе</button>
+                                  <button class="btn btn-sm btn-outline-secondary" @click="checkShops(u, 1)">Отметить
+                                    все в городе
+                                  </button>
                                   &nbsp;
-                                  <button class="btn btn-sm btn-outline-secondary" @click="checkShops(u, -1)">Снять отметку</button>
+                                  <button class="btn btn-sm btn-outline-secondary" @click="checkShops(u, -1)">Снять
+                                    отметку
+                                  </button>
 
                                 </div>
                               </div>
@@ -406,7 +415,7 @@ export default {
 
       self.getPositions();
     },
-    getCities(){
+    getCities() {
       let self = this
       axios.get('/api/city/').then(function (resp) {
         self.cities = resp.data
@@ -414,9 +423,9 @@ export default {
         console.log(err)
       })
     },
-    addCity(){
+    addCity() {
       let self = this
-      axios.put('/api/city/', self.newPosition).then(function (){
+      axios.put('/api/city/', self.newPosition).then(function () {
         alert('Город добавлен')
         document.querySelector(".modal-backdrop").style.display = "none"
         document.getElementById("add-city-modal").style.display = "none"
@@ -424,16 +433,16 @@ export default {
         self.getCities()
       })
     },
-    saveCity(c){
+    saveCity(c) {
       let self = this
-      axios.post(`/api/city/${c.id}`, c).then(function (){
+      axios.post(`/api/city/${c.id}`, c).then(function () {
         alert('Город сохранен')
         self.getCities()
       }).catch(function (err) {
         console.log(err);
       })
     },
-    deleteCity(c){
+    deleteCity(c) {
       let self = this
       axios.delete(`/api/city/${c.id}`).then(function () {
         self.getCities()
@@ -442,7 +451,7 @@ export default {
         console.log(err);
       })
     },
-    getPositions(){
+    getPositions() {
       let self = this
       axios.get('/api/position/').then(function (resp) {
         self.positions = resp.data
@@ -477,14 +486,14 @@ export default {
         self.init()
       })
     },
-    deletePosition(p){
+    deletePosition(p) {
       let self = this
       axios.delete(`/api/position/${p.id}/`).then(function () {
         self.getPositions();
         alert('Должность удалена')
       })
     },
-    addPosition(){
+    addPosition() {
       let self = this
       axios.put('/api/position/', self.newPosition).then(function () {
         self.getPositions()
@@ -497,16 +506,16 @@ export default {
         console.log(err);
       })
     },
-    savePosition(p){
-      axios.post(`/api/position/${p.id}/`, p).then(function (){
+    savePosition(p) {
+      axios.post(`/api/position/${p.id}/`, p).then(function () {
         self.getPositions();
         alert('Должность сохранена')
       }).catch(function (err) {
         console.log(err)
       })
     },
-    checkShops(user, type){
-      if(type===-1){
+    checkShops(user, type) {
+      if (type === -1) {
         user.shops = []
       } else if (type === 0) {
         user.shops = []
@@ -516,7 +525,7 @@ export default {
       } else if (type === 1) {
         // user.shops = []
         this.appShops.forEach(function (s) {
-          if(s.city_id === user.city) {
+          if (s.city_id === user.city) {
             user.shops.push(s.id)
           }
         })
@@ -590,5 +599,15 @@ export default {
 
 .input-phone {
   width: 9rem;
+}
+
+#main_table input, #main_table select {
+  max-height: 22px;
+  border-radius: 0;
+  border: None;
+}
+
+.form-check-input {
+  margin-top: .2rem;
 }
 </style>

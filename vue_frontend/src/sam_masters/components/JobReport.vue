@@ -20,7 +20,7 @@
     </div>
     <div class="row mt-3">
       <div class="col-12">
-        <table class="table table-sm small table-striped" id="data-table">
+        <table class="table table-sm small table-striped table-responsive" id="data-table">
           <thead>
           <tr>
             <th colspan="5"></th>
@@ -376,5 +376,6 @@ td.btn-group-xs {
 .table td, .table th {
   border-left: 1px solid #dee2e6;
   border-right: 1px solid #dee2e6;
+  padding-right: 10px;
 }
 </style>

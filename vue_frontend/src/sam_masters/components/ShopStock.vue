@@ -54,7 +54,7 @@
     </div>
     <div class="row" v-if="user.gids.indexOf('1')===-1">
       <div class="col-12">
-        <table class="table table-striped table-sm">
+        <table class="table table-striped table-sm table-responsive">
           <thead>
           <tr>
             <th>№</th>
@@ -181,5 +181,7 @@ export default {
 </script>
 
 <style scoped>
-
+.table td, .table th {
+  padding-right: 10px;
+}
 </style>
