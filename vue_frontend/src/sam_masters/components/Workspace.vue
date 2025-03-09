@@ -136,7 +136,7 @@
     </div>
     <div class="row mt-3">
       <div class="col-12">
-        <table class="table table-striped table-sm" style="table-layout: auto; width: 100%;">
+        <table class="table table-striped table-sm table-responsive" style="table-layout: auto; width: 100%;">
           <thead>
           <tr>
             <th>№</th>
@@ -610,6 +610,10 @@ export default {
 #control-products button:hover {
   color: white;
   transform: scale(1.16);
+}
+
+.table td, .table th {
+  padding-right: 10px;
 }
 
 </style>

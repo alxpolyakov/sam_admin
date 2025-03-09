@@ -2,10 +2,10 @@
   <div class="container-fluid">
     <div class="row">
       <div class="col-2 form-group">
-        <input type="date" class="form-control" v-model="dateFrom" >
+        <input type="date" class="form-control" v-model="dateFrom">
       </div>
       <div class="col-2 form-group">
-        <input type="date" class="form-control" v-model="dateTo" >
+        <input type="date" class="form-control" v-model="dateTo">
       </div>
 
       <div class="col-2">
@@ -29,7 +29,7 @@
 
       </div>
       <div class="col-3 text-right" v-if="user.gids.indexOf(1)!==-1">
-        <button  class=" btn btn-primary" @click="save()"><i class="fa-solid fa-floppy-disk"></i>&nbsp;Сохранить</button>
+        <button class=" btn btn-primary" @click="save()"><i class="fa-solid fa-floppy-disk"></i>&nbsp;Сохранить</button>
       </div>
     </div>
     <div class="row" style="display: none" v-if="showCities">
@@ -57,10 +57,11 @@
     </div>
     <div class="row">
       <div class="col-12 tbl-scroll">
-        <table class="table table-striped table-condensed table-sm" v-if="Object.keys(schedule).length">
+        <table class="table table-striped table-condensed table-sm table-responsive"
+               v-if="Object.keys(schedule).length">
           <thead>
           <tr>
-           <th class="align-content-center text-center">№</th>
+            <th class="align-content-center text-center">№</th>
             <th class="align-content-center text-center">Сотрудник/Мастерская</th>
             <th v-for="(x, idx) in schedule.dates"
                 :key="idx"
@@ -70,32 +71,36 @@
               <div v-text="x.text" :class="(x.dow === 0 || x.dow === 6)?'rest':''"></div>
               <button class="btn btn-sm btn-block btn-primary"
                       v-if="assignedShops[x.string].doubles.length > 0"
-               data-toggle="modal" :data-target="'#status-modal-'+idx" >Дубли</button>
+                      data-toggle="modal" :data-target="'#status-modal-'+idx">Дубли
+              </button>
               <button
                   class="btn btn-sm btn-danger btn-block" data-toggle="modal" :data-target="'#unassigned-modal-'+idx"
                   v-if="assignedShops[x.string].unassigned.length > 0"
               >
-                Не назначено({{assignedShops[x.string].unassigned.length}})
+                Не назначено({{ assignedShops[x.string].unassigned.length }})
               </button>
               <div class="modal fade" :id="'unassigned-modal-'+idx" tabindex="-1" role="dialog"
                    :aria-labelledby="'unassigned-modal-lbl-'+idx" aria-hidden="true">
                 <div class="modal-dialog" role="document">
                   <div class="modal-content">
                     <div class="modal-header">
-                      <h5 class="modal-title" :id="'#unassigned-modal-lbl-'+idx">Не назначено на {{x.text}}</h5>
+                      <h5 class="modal-title" :id="'#unassigned-modal-lbl-'+idx">Не назначено на {{ x.text }}</h5>
                       <button type="button" class="close" data-dismiss="modal" aria-label="Close">
                         <span aria-hidden="true">&times;</span>
                       </button>
                     </div>
                     <div class="modal-body text-left">
                       <ul>
-                        <li v-for="shop in assignedShops[x.string].unassigned" :key="shop.id"  >
+                        <li v-for="shop in assignedShops[x.string].unassigned" :key="shop.id">
                           <a data-toggle="collapse" :href="'#collapse-' + idx + '-' + shop.id"
-                             role="button" aria-expanded="false" :aria-controls="'#collapse-' + idx + '-' + shop.id">{{formatSort(shop.sort)}} - {{shop.name}}
+                             role="button" aria-expanded="false"
+                             :aria-controls="'#collapse-' + idx + '-' + shop.id">{{ formatSort(shop.sort) }} -
+                            {{ shop.name }}
                           </a>
                           <div class="collapse" :id="'collapse-' + idx + '-' + shop.id">
-                          <div v-for="(user, ids) in availableUsers(shop)" :key="ids">{{user.username}}<span v-if="ids<availableUsers(shop).length">, </span></div>
-                            </div>
+                            <div v-for="(user, ids) in availableUsers(shop)" :key="ids">{{ user.username }}<span
+                                v-if="ids<availableUsers(shop).length">, </span></div>
+                          </div>
                         </li>
                       </ul>
 
@@ -109,7 +114,7 @@
                 <div class="modal-dialog" role="document">
                   <div class="modal-content">
                     <div class="modal-header">
-                      <h5 class="modal-title" :id="'#status-modal-lbl-'+idx">Статус на {{x.text}}</h5>
+                      <h5 class="modal-title" :id="'#status-modal-lbl-'+idx">Статус на {{ x.text }}</h5>
                       <button type="button" class="close" data-dismiss="modal" aria-label="Close">
                         <span aria-hidden="true">&times;</span>
                       </button>
@@ -119,11 +124,11 @@
                         <h5 class="text-danger">Дублирующиеся мастерские</h5>
                         <ul>
                           <li v-for="(d, dj) in assignedShops[x.string].doubles" :key="dj">
-                              <h6 v-text="d.shop.name"></h6>
-                              <div v-for="(du, duj) in d.users" :key="duj">
-                                {{du.username}}
+                            <h6 v-text="d.shop.name"></h6>
+                            <div v-for="(du, duj) in d.users" :key="duj">
+                              {{ du.username }}
 
-                              </div>
+                            </div>
                           </li>
                         </ul>
                       </div>
@@ -140,9 +145,9 @@
           </thead>
           <tbody v-if="showRows">
           <tr v-for="(x, num) in schedule.users" :key="x.id" :class="(user.id === x.id)?'currentUser':''">
-            <td  v-text="num+1"></td>
-            <td  v-text="x.username"></td>
-            <td   v-for="(r, _i) in x.assign" :key="_i">
+            <td v-text="num+1"></td>
+            <td v-text="x.username"></td>
+            <td v-for="(r, _i) in x.assign" :key="_i">
               <div class="form-group mb-0">
                 <select v-model="r.shop_id" class="form-control form-control-sm"
                         v-if="user.gids.indexOf(1) !== -1">
@@ -184,9 +189,10 @@ axios.defaults.xsrfHeaderName = "X-CSRFToken";
 axios.defaults.xsrfCookieName = 'csrftoken';
 const moment = require('moment');
 import * as _ from 'lodash'
+
 let cities = JSON.parse(document.getElementById('cities').innerText)
 cities.forEach(function (c) {
-  if(c.id!==1){
+  if (c.id !== 1) {
     c.active = false;
   }
 })
@@ -228,7 +234,7 @@ export default {
         console.log(err);
       });
     },
-    formatSort(n){
+    formatSort(n) {
       return n
     },
     shop_options(ids) {
@@ -238,15 +244,17 @@ export default {
           options.push(this.schedule.shop_x[ids[c]])
         }
       }
-      function cmp(a, b){
-        if(a.sort < b.sort) {
+
+      function cmp(a, b) {
+        if (a.sort < b.sort) {
           return -1
         }
-        if(a.sort>b.sort) {
+        if (a.sort > b.sort) {
           return 1
         }
         return 0
       }
+
       return options.sort(cmp)
     },
     save() {
@@ -284,16 +292,16 @@ export default {
       self.minskOrRegion = val;
       console.log(self.minskOrRegion)
       self.activeCities = []
-      for (let c=0;c<self.cities.length;c++){
-        if(self.minskOrRegion > 0) {
-          if(self.cities[c].id === 1) {
+      for (let c = 0; c < self.cities.length; c++) {
+        if (self.minskOrRegion > 0) {
+          if (self.cities[c].id === 1) {
             self.activeCities.push(self.cities[c].id)
             self.cities[c].active = true
           } else {
             self.cities[c].active = false
           }
         } else {
-          if(self.cities[c].id === 1) {
+          if (self.cities[c].id === 1) {
             self.cities[c].active = false
           } else {
             self.cities[c].active = true
@@ -305,10 +313,10 @@ export default {
       }
 
     },
-    availableUsers(shop){
+    availableUsers(shop) {
       let res = []
       this.schedule.users.forEach(function (u) {
-        if(u.shops.indexOf(parseInt(shop.id)) !== -1){
+        if (u.shops.indexOf(parseInt(shop.id)) !== -1) {
           res.push(u)
         }
       })
@@ -332,42 +340,42 @@ export default {
         }
       })
       self.schedule.users.forEach(function (u) {
-        if(!u.assign){
+        if (!u.assign) {
           return
         }
         u.assign.forEach(function (a) {
-          if(!res[a.date]){
+          if (!res[a.date]) {
             return
           }
-          if(res[a.date].shopByUser[u.id] === undefined && a.shop_id !== null && a.shop_id > 0){
+          if (res[a.date].shopByUser[u.id] === undefined && a.shop_id !== null && a.shop_id > 0) {
             res[a.date].shopByUser[u.id] = []
           }
-          if(a.shop_id !== null && a.shop_id > 0){
+          if (a.shop_id !== null && a.shop_id > 0) {
             res[a.date].shopByUser[u.id].push(a.shop_id)
           }
-          if(res[a.date].userByShop[a.shop_id] === undefined && a.shop_id !== null && a.shop_id > 0){
+          if (res[a.date].userByShop[a.shop_id] === undefined && a.shop_id !== null && a.shop_id > 0) {
             res[a.date].userByShop[a.shop_id] = []
           }
-          if(a.shop_id !== null && a.shop_id > 0){
+          if (a.shop_id !== null && a.shop_id > 0) {
             res[a.date].userByShop[a.shop_id].push(u.id)
           }
         })
       })
       Object.keys(res).forEach(function (k) {
         Object.keys(res[k].userByShop).forEach(function (sk) {
-          if(self.schedule.shop_x[sk] === undefined){
+          if (self.schedule.shop_x[sk] === undefined) {
             return
           }
-          if(res[k].userByShop[sk].length>1){
-            if(self.schedule.shop_x[sk] === undefined){
+          if (res[k].userByShop[sk].length > 1) {
+            if (self.schedule.shop_x[sk] === undefined) {
               return
             }
             let _r = {
               shop: self.schedule.shop_x[sk],
               users: []
             }
-            res[k].userByShop[sk].forEach(function(uid){
-              if(self.schedule.users_x[uid] === undefined) {
+            res[k].userByShop[sk].forEach(function (uid) {
+              if (self.schedule.users_x[uid] === undefined) {
                 return
               }
               _r.users.push(self.schedule.users_x[uid])
@@ -377,7 +385,7 @@ export default {
         })
         let shops = Object.keys(res[k].userByShop)
         let allShops = Object.keys(self.schedule.shop_x)
-        let unassignedSIDs= _.difference(allShops, shops)
+        let unassignedSIDs = _.difference(allShops, shops)
         unassignedSIDs.forEach(function (s) {
           res[k].unassigned.push(self.schedule.shop_x[s])
         })
@@ -398,13 +406,21 @@ export default {
   max-width: 100%;
   overflow-x: visible;
 }
+
 .rest {
   color: #721c24;
 }
+
 .currentUser td {
-  background-color: yellow ;
+  background-color: yellow;
 }
+
 option.busy {
   background-color: #721c24;
 }
+
+.table td, .table th {
+  padding-right: 10px;
+}
+
 </style>

@@ -12,137 +12,140 @@
       </div>
     </div>
     <div class="row">
-       <div class="accordion col-12" id="accordionExample">
+      <div class="accordion col-12" id="accordionExample">
         <div class="card" v-for="(doc, idx) in documents" :key="doc.id"
-             >
-            <div class="card-header" data-toggle="collapse"
-                 :data-target="'#collapse-'+doc.id"
-                 :aria-expanded="(idx==0)?true:false"
-                 :class="doc.accepted_at === null ?'':'bg-light-green'"
-            >
-                <h6 class="title">
-                  <span>Заявка №{{doc.id}} от {{ formatDate(doc.ts) }}</span>
-                  <span v-if="doc.accepted_at !== null ">
-                    (получено {{formatDate(doc.accepted_at)}}, {{doc.accepted_by.username}})</span>
-                  <span class="accicon">
+        >
+          <div class="card-header" data-toggle="collapse"
+               :data-target="'#collapse-'+doc.id"
+               :aria-expanded="(idx==0)?true:false"
+               :class="doc.accepted_at === null ?'':'bg-light-green'"
+          >
+            <h6 class="title">
+              <span>Заявка №{{ doc.id }} от {{ formatDate(doc.ts) }}</span>
+              <span v-if="doc.accepted_at !== null ">
+                    (получено {{ formatDate(doc.accepted_at) }}, {{ doc.accepted_by.username }})</span>
+              <span class="accicon">
                   <i class="fas fa-angle-down rotate-icon"></i>
                 </span>
-                </h6>
-            </div>
-            <div :id="'collapse-'+doc.id" class="collapse"
-                 :class="(idx==0)?'show':''"
-                 data-parent="#accordionExample">
-                <div class="card-body">
-                  <div class="text-right mb-3" >
-                    <button
-                        class="btn btn-sm btn-info"
-                    @click="acceptDocument(doc)">Приходовать</button>
-                    <button class="btn btn-sm btn-warning" data-toggle="modal" :data-target="'#add-item-modal-'+doc.id">
-                      <i class="fa-solid fa-plus"></i>
-                    </button>
-                    <div class="modal fade" :id="'add-item-modal-'+doc.id" tabindex="-1" role="dialog"
-                         :aria-labelledby="'add-item-modal-lbl-'+doc.id" aria-hidden="true">
-                      <div class="modal-dialog modal-lg" role="document">
-                        <div class="modal-content">
-                          <div class="modal-header">
-                            <h5 class="modal-title" :id="'#add-item-modal-lbl-'+doc.id"
-                                v-text="'Добавить продукт в запрос №'+doc.id"></h5>
-                            <button type="button" class="close" data-dismiss="modal" aria-label="Close" @click="resetData()">
-                              <span aria-hidden="true">&times;</span>
-                            </button>
+            </h6>
+          </div>
+          <div :id="'collapse-'+doc.id" class="collapse"
+               :class="(idx==0)?'show':''"
+               data-parent="#accordionExample">
+            <div class="card-body">
+              <div class="text-right mb-3">
+                <button
+                    class="btn btn-sm btn-info"
+                    @click="acceptDocument(doc)">Приходовать
+                </button>
+                <button class="btn btn-sm btn-warning" data-toggle="modal" :data-target="'#add-item-modal-'+doc.id">
+                  <i class="fa-solid fa-plus"></i>
+                </button>
+                <div class="modal fade" :id="'add-item-modal-'+doc.id" tabindex="-1" role="dialog"
+                     :aria-labelledby="'add-item-modal-lbl-'+doc.id" aria-hidden="true">
+                  <div class="modal-dialog modal-lg" role="document">
+                    <div class="modal-content">
+                      <div class="modal-header">
+                        <h5 class="modal-title" :id="'#add-item-modal-lbl-'+doc.id"
+                            v-text="'Добавить продукт в запрос №'+doc.id"></h5>
+                        <button type="button" class="close" data-dismiss="modal" aria-label="Close"
+                                @click="resetData()">
+                          <span aria-hidden="true">&times;</span>
+                        </button>
+                      </div>
+                      <div class="modal-body text-left">
+                        <div class="row">
+                          <div class="col-10">
+                            <label>Артикул</label>
+                            <vue-bootstrap-autocomplete
+                                :ref="'productSearch'+doc.id"
+                                class=""
+                                v-model="productsQuery"
+                                :ieCloseFix="false"
+                                :data="searchedProducts"
+                                :serializer="(item) => item.sku"
+                                :maxMatches="999"
+                                @hit="onProductSelect($event)"
+                                placeholder="Введите артикул заготовки"
+                                @input="searchProduct">
+                              <template slot="suggestion" slot-scope="{ data, htmlText }">
+                                <div>
+                                  <span class="ml-4" v-html="htmlText"></span>
+                                  <small class="ml-4 gray" v-text="data.group_name"></small>
+                                </div>
+                              </template>
+                            </vue-bootstrap-autocomplete>
                           </div>
-                          <div class="modal-body text-left">
-                            <div class="row">
-                              <div class="col-10">
-                                <label>Артикул</label>
-                                <vue-bootstrap-autocomplete
-                                  :ref="'productSearch'+doc.id"
-                                  class=""
-                                  v-model="productsQuery"
-                                  :ieCloseFix="false"
-                                  :data="searchedProducts"
-                                  :serializer="(item) => item.sku"
-                                  :maxMatches="999"
-                                  @hit="onProductSelect($event)"
-                                  placeholder="Введите артикул заготовки"
-                                  @input="searchProduct">
-                                <template slot="suggestion" slot-scope="{ data, htmlText }">
-                                  <div>
-                                    <span class="ml-4" v-html="htmlText"></span>
-                                    <small class="ml-4 gray" v-text="data.group_name"></small>
-                                  </div>
-                                </template>
-                              </vue-bootstrap-autocomplete>
-                              </div>
-                              <div class="col-2 form-group">
-                                <label>Кол-во</label>
-                                <input type="number" step="1" min="1" class="form-control" v-model="qty">
-                              </div>
-                            </div>
-                            <div class="row">
-                              <div class="col-12 form-group">
-                                <label>Комментарий</label>
-                                <input type="text" class="form-control" v-model="comment">
-                              </div>
-                            </div>
-                            <div class="row">
-                              <div class="col-12 text-right">
-                                <button class="btn btn-primary" @click="addItem(doc.id, idx)">Добавить</button>
-                              </div>
-                            </div>
-
+                          <div class="col-2 form-group">
+                            <label>Кол-во</label>
+                            <input type="number" step="1" min="1" class="form-control" v-model="qty">
                           </div>
                         </div>
+                        <div class="row">
+                          <div class="col-12 form-group">
+                            <label>Комментарий</label>
+                            <input type="text" class="form-control" v-model="comment">
+                          </div>
+                        </div>
+                        <div class="row">
+                          <div class="col-12 text-right">
+                            <button class="btn btn-primary" @click="addItem(doc.id, idx)">Добавить</button>
+                          </div>
+                        </div>
+
                       </div>
                     </div>
-                    &nbsp;
-                    <button title="Сохранить количество"
-                            @click="updateQty(doc)"
-                        class="btn btn-sm btn-info">Сохранить</button>
                   </div>
-
-                    <table class="table table-sm table-condensed">
-                      <thead>
-                        <tr>
-                          <th>№</th>
-                          <th>Группа</th>
-                          <th>Артикул</th>
-                          <th>Заказ</th>
-                          <th>Мастер</th>
-                          <th>Примечание</th>
-                          <th></th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        <tr v-for="(x, idx) in doc.product_requests[0].items" :key="x.id">
-                          <td>{{idx+1}}</td>
-                          <td>{{x.item.group_name}}</td>
-                          <td>{{x.item.sku}}</td>
-                          <td>
-                            <div
-                                 class="form-group form-group-sm mb-0 w-5em">
-                              <input  type="number" class="form-control form-control-sm"
-                                   step="1" v-model="x.qty">
-                            </div>
-                          </td>
-                          <td>{{x.user_name}}</td>
-                          <td>
-                            <div class="form-group form-group-sm mb-0" >
-                              <input type="text" v-model="x.comment" class="form-control form-control-xs">
-                            </div>
-                          </td>
-                          <td>
-                            <button class="btn btn-danger btn-sm">
-                              <i class="fa-solid fa-trash" @click="delItem(x.id)"></i>
-                            </button>
-                          </td>
-                        </tr>
-                      </tbody>
-                    </table>
                 </div>
+                &nbsp;
+                <button title="Сохранить количество"
+                        @click="updateQty(doc)"
+                        class="btn btn-sm btn-info">Сохранить
+                </button>
+              </div>
+
+              <table class="table table-sm table-condensed table-responsive">
+                <thead>
+                <tr>
+                  <th>№</th>
+                  <th>Группа</th>
+                  <th>Артикул</th>
+                  <th>Заказ</th>
+                  <th>Мастер</th>
+                  <th>Примечание</th>
+                  <th></th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr v-for="(x, idx) in doc.product_requests[0].items" :key="x.id">
+                  <td>{{ idx + 1 }}</td>
+                  <td>{{ x.item.group_name }}</td>
+                  <td>{{ x.item.sku }}</td>
+                  <td>
+                    <div
+                        class="form-group form-group-sm mb-0 w-5em">
+                      <input type="number" class="form-control form-control-sm"
+                             step="1" v-model="x.qty">
+                    </div>
+                  </td>
+                  <td>{{ x.user_name }}</td>
+                  <td>
+                    <div class="form-group form-group-sm mb-0">
+                      <input type="text" v-model="x.comment" class="form-control form-control-sm">
+                    </div>
+                  </td>
+                  <td>
+                    <button class="btn btn-danger btn-sm">
+                      <i class="fa-solid fa-trash" @click="delItem(x.id)"></i>
+                    </button>
+                  </td>
+                </tr>
+                </tbody>
+              </table>
             </div>
+          </div>
         </div>
-       </div>
+      </div>
     </div>
   </div>
 </template>
@@ -173,7 +176,7 @@ export default {
       categories: categories,
       documents: [],
       dateFrom: moment().subtract(1, 'M').format('YYYY-MM-DD'),
-      dateTo:  moment().format('YYYY-MM-DD'),
+      dateTo: moment().format('YYYY-MM-DD'),
       sourceURL: null,
       productsQuery: null,
       selectedProduct: null,
@@ -193,17 +196,17 @@ export default {
 
   },
   methods: {
-    initData(){
+    initData() {
       let self = this;
 
       // self.dateFrom = new Date().getDate()
-      let  dateFrom = moment(self.dateFrom).format('YYYY-MM-DD')
-      let dateTo =  moment(self.dateTo).format('YYYY-MM-DD')
+      let dateFrom = moment(self.dateFrom).format('YYYY-MM-DD')
+      let dateTo = moment(self.dateTo).format('YYYY-MM-DD')
       axios.get(`/api/product-requests-list/?dateFrom=${dateFrom}&dateTo=${dateTo}`).then(function (resp) {
         resp.data.forEach(function (doc) {
           doc.product_requests.forEach(function (r) {
             r.items.forEach(function (item) {
-              if (doc.can_edit_accepted_qty && item.accepted_qty === null){
+              if (doc.can_edit_accepted_qty && item.accepted_qty === null) {
 
                 item.accepted_qty = 0
                 // console.log(item)
@@ -216,18 +219,18 @@ export default {
         console.log(err)
       })
     },
-    updateQty(doc){
+    updateQty(doc) {
       let self = this
       console.log(doc)
       let data = {request: doc.id, items: []}
-        doc.product_requests.forEach(function (req) {
-          req.items.forEach(function (item) {
-            data.items.push({id: item.id, qty: item.qty, comment: item.comment, item_id: item.item.id})
+      doc.product_requests.forEach(function (req) {
+        req.items.forEach(function (item) {
+          data.items.push({id: item.id, qty: item.qty, comment: item.comment, item_id: item.item.id})
         })
       })
       axios.put('/api/product-requests-list/', data).then(function (resp) {
         console.log(resp.data)
-        if(resp.data.result){
+        if (resp.data.result) {
           self.initData()
         }
       }).catch(function (err) {
@@ -235,19 +238,19 @@ export default {
         alert('Заполните все значения')
       })
     },
-    searchProduct: debounce(function(){
+    searchProduct: debounce(function () {
       let self = this
-      if(!self.productsQuery){
+      if (!self.productsQuery) {
         self.searchedProducts = []
       }
       const url = `/api/product-search/?q=${encodeURI(self.productsQuery)}&area=workspace`
       axios.get(url).then(function (resp) {
         self.searchedProducts = resp.data
-      }).catch(function (err){
+      }).catch(function (err) {
         console.log(err);
       })
     }, 0),
-    onProductSelect(evt){
+    onProductSelect(evt) {
       this.selectedProduct = evt
     },
     acceptDocument(document) {
@@ -260,7 +263,7 @@ export default {
       })
       axios.post('/api/product-requests-list/', data).then(function (resp) {
         console.log(resp.data)
-        if(resp.data.result){
+        if (resp.data.result) {
           self.initData()
         }
       }).catch(function (err) {
@@ -272,26 +275,26 @@ export default {
     formatDate(value) {
       return moment(value).format('DD.MM.YYYY kk:mm:ss')
     },
-    delItem(id){
+    delItem(id) {
       let self = this
-      axios.delete(`/api/product-requests-list/${id}/`, ).then(function (resp) {
+      axios.delete(`/api/product-requests-list/${id}/`,).then(function (resp) {
         console.log(resp.data)
         self.initData()
       }).catch(function (err) {
         console.log(err)
       })
     },
-    addItem(docID){
+    addItem(docID) {
       let self = this
-      if (this.qty === 0){
+      if (this.qty === 0) {
         alert('Введите положительное число')
         return
       }
-      if (this.selectedProduct === null){
+      if (this.selectedProduct === null) {
         alert('Укажите продукт')
         return
       }
-      let isErr ;
+      let isErr;
       let data = {
         productID: self.selectedProduct.id,
         qty: self.qty
@@ -309,12 +312,12 @@ export default {
         isErr = true
         alert('Ошибка')
       })
-      if(isErr){
+      if (isErr) {
         return;
       }
       this.resetData()
     },
-    resetData(){
+    resetData() {
       this.qty = null
       this.searchedProducts = []
       this.selectedProduct = null
@@ -324,11 +327,17 @@ export default {
       document.querySelector('.modal.fade.show').classList.remove("show")
     }
   },
-  computed: {
-  },
+  computed: {},
 
 }
 </script>
 
 <style scoped>
+.table td, .table th {
+  padding-right: 10px;
+}
+
+.table input {
+  height: 22px;
+}
 </style>

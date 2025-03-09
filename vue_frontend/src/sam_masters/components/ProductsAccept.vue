@@ -51,7 +51,7 @@
     </div>
     <div class="row" v-if="items.length">
       <div class="col-12">
-        <table class="table table-condensed table-sm">
+        <table class="table table-condensed table-sm table-responsive">
           <thead>
           <tr>
             <th>№</th>
@@ -62,27 +62,27 @@
           </tr>
           </thead>
           <tbody>
-            <tr v-for="(x, idx) in items" :key="idx">
-              <td>{{idx+1}}</td>
-              <td>{{x.product.group_name}}</td>
-              <td>{{x.product.sku}}</td>
-              <td>
-                <div class="form-group form-group-sm mb-0 w-5em">
-                  <input  type="number" class="form-control form-control-sm"
-                          min="1"
-                          step="1" v-model="x.qty">
-                </div>
-              </td>
-              <td>
-                <button class="btn btn-sm btn-danger" @click="delItem(idx)">
+          <tr v-for="(x, idx) in items" :key="idx">
+            <td>{{ idx + 1 }}</td>
+            <td>{{ x.product.group_name }}</td>
+            <td>{{ x.product.sku }}</td>
+            <td>
+              <div class="form-group form-group-sm mb-0 w-5em">
+                <input type="number" class="form-control form-control-sm"
+                       min="1"
+                       step="1" v-model="x.qty">
+              </div>
+            </td>
+            <td>
+              <button class="btn btn-sm btn-danger" @click="delItem(idx)">
                 <i class="fa fa-trash"></i>
               </button>
-              </td>
-            </tr>
+            </td>
+          </tr>
           </tbody>
         </table>
+      </div>
     </div>
-  </div>
   </div>
 </template>
 
@@ -101,7 +101,7 @@ axios.defaults.xsrfCookieName = 'csrftoken';
 
 let _categories = []
 categories.forEach(function (c) {
-  if(!c.is_internal){
+  if (!c.is_internal) {
     _categories.push(c)
   }
 })
@@ -123,7 +123,6 @@ export default {
       items: []
 
 
-
     }
   },
   mounted() {
@@ -140,7 +139,7 @@ export default {
         console.log(err)
       })
     },
-    onProductSelect(item){
+    onProductSelect(item) {
       this.items.push({
         product: item,
         qty: 1
@@ -148,36 +147,36 @@ export default {
       this.productsQuery = null
 
     },
-    searchProduct: debounce(function(){
+    searchProduct: debounce(function () {
       let self = this
-      if(!self.productsQuery){
+      if (!self.productsQuery) {
         self.searchedProducts = []
       }
       const url = `/api/product-search/?q=${encodeURI(self.productsQuery)}&area=workspace`
       axios.get(url).then(function (resp) {
         self.searchedProducts = resp.data
-      }).catch(function (err){
+      }).catch(function (err) {
         console.log(err);
       })
 
     }, 0),
-    delItem(idx){
+    delItem(idx) {
       this.items.splice(idx, 1)
     },
-    addItem(item){
+    addItem(item) {
       this.items.push({
         product: item,
         qty: 1
       })
     },
-    saveAccept(){
+    saveAccept() {
       let data = []
       let self = this
       self.items.forEach(function (el) {
         data.push({id: el.product.id, qty: el.qty})
       })
       axios.post('/api/products-accept/', data).then(function (resp) {
-        if(resp.data){
+        if (resp.data) {
           self.items = []
           alert('Продукция добавлена в мастерскую')
         }
@@ -191,3 +190,8 @@ export default {
 
 }
 </script>
+<style>
+.table td, .table th {
+  padding-right: 10px;
+}
+</style>
