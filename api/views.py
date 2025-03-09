@@ -1590,7 +1590,7 @@ class PositionView(ListAPIView):
 
     def post(self, request, pk, *args, **kwargs):
         item = Position.objects.get(id=pk)
-        ser = PositionSerializer(date=request.data, instance=item)
+        ser = PositionSerializer(data=request.data, instance=item)
         if ser.is_valid():
             ser.save()
             return Response({'success': True})
