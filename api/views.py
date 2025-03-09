@@ -1553,6 +1553,26 @@ class CityView(ListAPIView):
     def get_queryset(self):
         return City.objects.order_by('ordering')
 
+    def put(self, request, *args, **kwargs):
+        ser = self.serializer_class(data=request.data)
+        if ser.is_valid():
+            ser.save()
+            return Response({'success': True})
+        return Response(ser.errors, status=400)
+
+    def delete(self, request, pk, *args, **kwargs):
+        item = City.objects.get(id=pk)
+        item.delete()
+        return Response({'success': True})
+
+    def post(self, request, pk, *args, **kwargs):
+        item = City.objects.get(id=pk)
+        ser = self.serializer_class(data=request.data, instance=item)
+        if ser.is_valid():
+            ser.save()
+            return Response({'success': True})
+        return Response(ser.errors, status=400)
+
 
 class PositionView(ListAPIView):
     serializer_class = PositionSerializer
