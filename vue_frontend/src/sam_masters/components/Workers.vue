@@ -2,223 +2,227 @@
   <div class="container-fluid">
     <div class="row">
       <div class="col-12">
-        <ul class="nav nav-tabs">
-          <li class="nav-item">
-            <a class="nav-link active" data-toggle="tab" href="#workers">Сотрудники</a>
-          </li>
-          <li class="nav-item">
-            <a class="nav-link" data-toggle="tab" href="#positions">Должности</a>
-          </li>
-          <li class="nav-item">
-            <a class="nav-link" data-toggle="tab" href="#qwe">Города</a>
-          </li>
-        </ul>
-        <div class="tab-content mt-5">
+        <div class="nav-container">
+          <ul class="nav nav-tabs">
+            <li class="nav-item badge">
+              <a class="nav-link active" data-toggle="tab" href="#workers">Сотрудники</a>
+            </li>
+            <li class="nav-item badge">
+              <a class="nav-link" data-toggle="tab" href="#positions">Должности</a>
+            </li>
+            <li class="nav-item badge">
+              <a class="nav-link" data-toggle="tab" href="#qwe">Города</a>
+            </li>
+          </ul>
+          <h3 class="header-title badge bg-warning">Мастера</h3>
+        </div>
+        <div class="tab-content mt-1">
           <div id="workers" role="tabpanel" class="tab-pane active">
-            <div class="row mb-2">
-              <div class="col-3">
+
+
+            <ul class="list-group list-group-horizontal-sm">
+
+              <li class="list-group-item p-1 ml-3">
+                <button class="btn btn-info btn-z" data-toggle="modal" data-target="#add-worker-modal">
+                  +&nbsp;Добавить
+                  сотрудника
+                </button>
+              </li>
+
+
+              <li class="list-group-item p-1 ml-3">
                 <div class="btn-group btn-group-toggle" data-toggle="buttons">
-                  <label class="btn btn-warning" @click="changeCities(1)" for="minskOrRegion1">
+                  <label class="btn btn-outline-info btn-z" @click="changeCities(1)" for="minskOrRegion1">
                     Минск
                     <input type="radio" v-model="minskOrRegion" :value="1"
                            :name="'minskOrRegion'" id="minskOrRegion1"
                            @input="changeCities(1)"></label>
-                  <label class="btn btn-warning" @click="changeCities(-1)" for="minskOrRegion2">
+                  <label class="btn btn-outline-info btn-z" @click="changeCities(-1)" for="minskOrRegion2">
                     <input type="radio" v-model="minskOrRegion" :value="0" id="minskOrRegion2"
                            :name="'minskOrRegion'"
                            @input="changeCities(-1)"> Регионы
                   </label>
                 </div>
+              </li>
 
-              </div>
-              <div class="col-9 text-right">
-                <button class="btn btn-info" data-toggle="modal" data-target="#add-worker-modal">+&nbsp;Добавить
-                </button>
-                <div class="modal fade" id="add-worker-modal" tabindex="-1" role="dialog"
-                     aria-labelledby="add-worker-modal-lbl"
-                     aria-hidden="true">
-                  <div class="modal-dialog" role="document">
-                    <div class="modal-content">
-                      <div class="modal-header">
-                        <h5 class="modal-title" id="add-worker-modal-lbl">Добавить сотрудника</h5>
-                        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                          <span aria-hidden="true">&times;</span>
-                        </button>
-                      </div>
-                      <div class="modal-body text-left">
-                        <div class="form-group">
-                          <label>ФИО</label>
-                          <input type="text" class="form-control" v-model="newUser.username">
-                        </div>
-                        <div class="form-group">
-                          <label>Телефон</label>
-                          <input type="text" class="form-control" v-model="newUser.phone">
-                        </div>
-                      </div>
-                      <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary" data-dismiss="modal">Закрыть</button>
-                        <button type="button" class="btn btn-primary" @click="addUser()">Добавить</button>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-              </div>
-            </div>
-            <div class="row mb-2">
-              <div class="col-3 form-group">
-                <label>Фильтр по состоянию</label>
-                <select v-model="filterState" class="form-control" @change="init()">
+              <li class="list-group-item p-1 ml-3">
+                <select v-model="filterState" class="btn-info btn btn-z" style="height: 25px;"
+                        @change="init()">
                   <option value="0">Активные и неактивные</option>
                   <option value="1">Активные</option>
                   <option value="2">Неактивные</option>
                 </select>
-              </div>
-            </div>
-            <div class="row">
-              <div class="col-12">
-                <table class="table table-responsive table-sm" id="main_table">
-                  <thead class="">
-                  <tr>
-                    <th>№</th>
-                    <th>Сотрудник</th>
-                    <th>Должность</th>
-                    <th>Город</th>
-                    <th>Телефон</th>
-                    <th>Доступные мастерские</th>
-                    <th>Активен</th>
-                    <th>Табель</th>
-                    <th></th>
-                  </tr>
-                  </thead>
-                  <tbody class="">
-                  <tr v-for="(u, idx) in workers" :key="u.id">
-                    <td>{{ idx + 1 }}</td>
-                    <td style="width: 250px; min-width: 180px">
-                      <input class="form-control input-small input-wide input-sm" v-model="u.username"
-                             style="width: 100%">
-                    </td>
-                    <td class="form-group" style="width: 150px; min-width: 150px">
-                      <select class="form-control input-small input-sm" v-model="u.position" style="width: 100%">
-                        <option :value="null"></option>
-                        <option v-for="p in positions" :key="p.id" :value="p.id" v-text="p.name"></option>
-                      </select>
-                    </td>
-                    <td class="form-group" style="width: 140px; min-width: 140px">
-                      <select class="form-control input-small input-sm" v-model="u.city" style="width: 100%">
-                        <option></option>
-                        <option v-for="c in cities" :key="c.id" :value="c.id" v-text="c.name"></option>
-                      </select>
-                    </td>
+              </li>
 
-                    <td class="form-group" style="min-width: 110px; width: 110px">
-                      <input class="form-control input-small input-phone input-sm" v-model="u.phone"
-                             style="width: 100%">
-                    </td>
-                    <td style="min-width: 120px;">
-                      <button class="btn btn-outline-secondary btn-sm text-left text-nowrap"
-                              style="width: 100%; font-size: 0.8rem;"
-                              data-toggle="modal" :data-target='"#modal-" + u.id'
-                      >Мастерские ({{ u.shops.length }})
-                      </button>
-                      <div class="modal fade" :id="'modal-' + u.id" tabindex="-1"
-                           role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
-                        <div class="modal-dialog modal-xl" role="document">
-                          <div class="modal-content">
-                            <div class="modal-header">
-                              <h5 class="modal-title" id="exampleModalLabel">Мастерские для {{ u.username }}</h5>
-                              <button type="button" class="close" data-dismiss="modal" aria-label="Закрыть">
-                                <span aria-hidden="true">&times;</span>
-                              </button>
-                            </div>
-                            <div class="modal-body">
-                              <div class="row">
-                                <div class="col-12">
-                                  <button class="btn btn-sm btn-outline-secondary" @click="checkShops(u, 0)">Отметить все</button>
-                                  &nbsp;
-                                  <button class="btn btn-sm btn-outline-secondary" @click="checkShops(u, 1)">Отметить все в активных городах</button>
-                                  &nbsp;
-                                  <button class="btn btn-sm btn-outline-secondary" @click="checkShops(u, -1)">Снять отметку</button>
-                                </div>
-                              </div>
-                              <div class="row">
-                                <div class="col-12">
-                                  <div class="form-check" v-for="s in filteredShops(u)" :key="s.id">
-                                    <input class="form-check-input" :value="s.id"
-                                           type="checkbox" :id="`cb-${s.id}-${u.id}`" v-model="u.shops">
-                                    <label class="form-check-label" :for="`cb-${s.id}-${u.id}`"
-                                           v-text="s.sort + '-' + s.name"></label>
-                                  </div>
-                                </div>
-                              </div>
-                            </div>
-                            <div class="modal-footer">
-                              <button type="button" class="btn btn-secondary" data-dismiss="modal">Закрыть</button>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    </td>
-                    <td class="">
-                      <div class="form-check">
-                        <input class="form-check-input" v-model="u.is_active" type="checkbox">
-                      </div>
-                    </td>
-                    <td class="">
-                      <div class="form-check">
-                        <input class="form-check-input" v-model="u.show_report" type="checkbox">
-                      </div>
-                    </td>
-                    <td>
-                      <button class="btn btn-sm btn-info" @click="saveWorker(u)" title="Сохранить">
-                        <i class="fa-solid fa-floppy-disk"></i>
-                      </button>
-                    </td>
-                  </tr>
-                  </tbody>
-                </table>
 
-              </div>
-            </div>
-          </div>
-          <div id="positions" role="tabpanel" class="tab-pane">
-            <div class="row">
-              <div class="col-9">
-                <h4>Должности</h4>
-              </div>
-              <div class="col-3 text-right">
-                <button data-toggle="modal" data-target="#add-position-modal" class="btn btn-info">+&nbsp;Добавить
-                </button>
-                <div class="modal fade" id="add-position-modal" tabindex="-1" role="dialog"
-                     aria-labelledby="add-worker-modal-lbl"
-                     aria-hidden="true">
-                  <div class="modal-dialog" role="document">
-                    <div class="modal-content">
-                      <div class="modal-header">
-                        <h5 class="modal-title" id="add-position-modal-lbl">Добавить должность</h5>
-                        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                          <span aria-hidden="true">&times;</span>
-                        </button>
+              <div class="modal fade" id="add-worker-modal" tabindex="-1" role="dialog"
+                   aria-labelledby="add-worker-modal-lbl"
+                   aria-hidden="true">
+                <div class="modal-dialog" role="document">
+                  <div class="modal-content">
+                    <div class="modal-header">
+                      <h5 class="modal-title" id="add-worker-modal-lbl">Добавить сотрудника</h5>
+                      <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                      </button>
+                    </div>
+                    <div class="modal-body text-left">
+                      <div class="form-group">
+                        <label>ФИО</label>
+                        <input type="text" class="form-control" v-model="newUser.username">
                       </div>
-                      <div class="modal-body text-left">
-                        <div class="form-group">
-                          <label>Название</label>
-                          <input type="text" class="form-control" v-model="newPosition.name">
-                        </div>
+                      <div class="form-group">
+                        <label>Телефон</label>
+                        <input type="text" class="form-control" v-model="newUser.phone">
                       </div>
-                      <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary" data-dismiss="modal">Закрыть</button>
-                        <button type="button" class="btn btn-primary" @click="addPosition()">Добавить</button>
+                      <div class="form-group">
+                        <label>Город</label>
+                        <select class="form-control" v-model="newUser.city" style="width: 100%">
+                          <option></option>
+                          <option v-for="c in cities" :key="c.id" :value="c.id" v-text="c.name"></option>
+                        </select>
                       </div>
+                    </div>
+                    <div class="modal-footer">
+                      <button type="button" class="btn btn-secondary" data-dismiss="modal">Закрыть</button>
+                      <button type="button" class="btn btn-primary" @click="addUser()">Добавить</button>
                     </div>
                   </div>
                 </div>
               </div>
+            </ul>
+
+            <div class="row">
             </div>
+            <div class="col-12">
+              <table class="table table-responsive table-sm" id="main_table">
+                <thead class="">
+                <tr>
+                  <th>№</th>
+                  <th>Сотрудник</th>
+                  <th>Должность</th>
+                  <th>Город</th>
+                  <th>Телефон</th>
+                  <th>Доступные мастерские</th>
+                  <th>Активен</th>
+                  <th>Табель</th>
+                  <th></th>
+                </tr>
+                </thead>
+                <tbody class="">
+                <tr v-for="(u, idx) in workers" :key="u.id">
+                  <td>{{ idx + 1 }}</td>
+                  <td style="width: 250px; min-width: 180px">
+                    <input class="form-control input-small input-wide input-sm" v-model="u.username"
+                           style="width: 100%">
+                  </td>
+                  <td class="form-group" style="width: 150px; min-width: 150px">
+                    <select class="form-control input-small input-sm" v-model="u.position" style="width: 100%">
+                      <option :value="null"></option>
+                      <option v-for="p in positions" :key="p.id" :value="p.id" v-text="p.name"></option>
+                    </select>
+                  </td>
+                  <td class="form-group" style="width: 140px; min-width: 140px">
+                    <select class="form-control input-small input-sm" v-model="u.city" style="width: 100%">
+                      <option></option>
+                      <option v-for="c in cities" :key="c.id" :value="c.id" v-text="c.name"></option>
+                    </select>
+                  </td>
+
+                  <td class="form-group" style="min-width: 110px; width: 110px">
+                    <input class="form-control input-small input-phone input-sm" v-model="u.phone"
+                           style="width: 100%">
+                  </td>
+                  <td style="min-width: 120px;">
+                    <button class="btn btn-outline-secondary btn-sm text-left text-nowrap"
+                            style="width: 100%; font-size: 0.8rem;"
+                            data-toggle="modal" :data-target='"#modal-" + u.id'
+                    >Мастерские ({{ u.shops.length }})
+                    </button>
+                    <div class="modal fade" :id="'modal-' + u.id" tabindex="-1"
+                         role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
+                      <div class="modal-dialog modal-xl" role="document">
+                        <div class="modal-content">
+                          <div class="modal-header">
+                            <h5 class="modal-title" id="exampleModalLabel">Мастерские для {{ u.username }}</h5>
+                            <button type="button" class="close" data-dismiss="modal" aria-label="Закрыть">
+                              <span aria-hidden="true">&times;</span>
+                            </button>
+                          </div>
+                          <div class="modal-body">
+                            <div class="row">
+                              <div class="col-12">
+                                <button class="btn btn-sm btn-outline-secondary" @click="checkShops(u, 0)">Отметить
+                                  все
+                                </button>
+                                &nbsp;
+                                <button class="btn btn-sm btn-outline-secondary" @click="checkShops(u, 1)">Отметить
+                                  все в активных городах
+                                </button>
+                                &nbsp;
+                                <button class="btn btn-sm btn-outline-secondary" @click="checkShops(u, -1)">Снять
+                                  отметку
+                                </button>
+                              </div>
+                            </div>
+                            <div class="row">
+                              <div class="col-12">
+                                <div class="form-check" v-for="s in filteredShops(u)" :key="s.id">
+                                  <input class="form-check-input" :value="s.id"
+                                         type="checkbox" :id="`cb-${s.id}-${u.id}`" v-model="u.shops">
+                                  <label class="form-check-label" :for="`cb-${s.id}-${u.id}`"
+                                         v-text="s.sort + '-' + s.name"></label>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                          <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-dismiss="modal">Закрыть</button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </td>
+                  <td class="">
+                    <div class="form-check">
+                      <input class="form-check-input" v-model="u.is_active" type="checkbox">
+                    </div>
+                  </td>
+                  <td class="">
+                    <div class="form-check">
+                      <input class="form-check-input" v-model="u.show_report" type="checkbox">
+                    </div>
+                  </td>
+                  <td>
+                    <button class="btn btn-sm btn-info" @click="saveWorker(u)" title="Сохранить">
+                      <i class="fa-solid fa-floppy-disk"></i>
+                    </button>
+                  </td>
+                </tr>
+                </tbody>
+              </table>
+
+            </div>
+          </div>
+
+          <div id="positions" role="tabpanel" class="tab-pane">
+            <div class="row">
+
+
+            </div>
+            <div class="list-group list-group-horizontal-sm">
+              <div class="list-group-item p-1 ml-3">
+                <button data-toggle="modal" data-target="#add-position-modal" class="btn btn-info btn-z"
+                        @click="addPosition">
+                  +&nbsp;Добавить должность
+                </button>
+              </div>
+            </div>
+
 
             <div class="row">
               <div class="col-12">
-                <table class="table table-responsive">
+                <table class="table table-sm table-responsive">
                   <thead>
                   <tr>
                     <th>#</th>
@@ -248,45 +252,16 @@
             </div>
           </div>
           <div id="qwe" class="tab-pane">
-            <div class="row">
-              <div class="col-9">
-                <h4>Города</h4>
-              </div>
-              <div class="col-3 text-right">
-                <button data-toggle="modal" data-target="#add-city-modal" class="btn btn-info">+&nbsp;Добавить</button>
-                <div class="modal fade" id="add-city-modal" tabindex="-1" role="dialog"
-                     aria-labelledby="add-worker-modal-lbl"
-                     aria-hidden="true">
-                  <div class="modal-dialog" role="document">
-                    <div class="modal-content">
-                      <div class="modal-header">
-                        <h5 class="modal-title" id="add-city-modal-lbl">Добавить город</h5>
-                        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                          <span aria-hidden="true">&times;</span>
-                        </button>
-                      </div>
-                      <div class="modal-body text-left">
-                        <div class="form-group">
-                          <label>Название</label>
-                          <input type="text" class="form-control" v-model="newCity.name">
-                        </div>
-                        <div class="form-group">
-                          <label>Порядок</label>
-                          <input type="number" class="form-control" v-model="newCity.ordering">
-                        </div>
-                      </div>
-                      <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary" data-dismiss="modal">Закрыть</button>
-                        <button type="button" class="btn btn-primary" @click="addCity()">Добавить</button>
-                      </div>
-                    </div>
-                  </div>
-                </div>
+            <div class="list-group list-group-horizontal-sm">
+              <div class="list-group-item p-1 ml-3">
+                <button data-toggle="modal" data-target="#add-city-modal" class="btn btn-info btn-z" @click="addCity">
+                  +&nbsp;Добавить город
+                </button>
               </div>
             </div>
             <div class="row">
               <div class="col-12">
-                <table class="table table-responsive">
+                <table class="table table-sm table-responsive">
                   <thead>
                   <tr>
                     <th>#</th>
@@ -301,7 +276,7 @@
                     <td class="form-group">
                       <input type="text" v-model="c.name" class="form-control input-small">
                     </td>
-                    <td class="form-group">
+                    <td class="form-group" style="width: 50px">
                       <input type="number" v-model="c.ordering" class="form-control input-small">
                     </td>
                     <td class="btn-group-xs nowrap">
@@ -364,6 +339,7 @@ export default {
       newUser: {
         username: null,
         phone: null,
+        city: null,
       },
       filterState: 0,
       minskOrRegion: '1',
@@ -385,9 +361,9 @@ export default {
   methods: {
     init() {
       let self = this
-    if (self.activeCities.length === 0) {
-      self.activeCities = [1];
-    }
+      if (self.activeCities.length === 0) {
+        self.activeCities = [1];
+      }
       let url = '/api/workers/?task=edit&cities=' + self.activeCities.join(',')
       let filter = parseInt(self.filterState)
       if (filter === 1) {
@@ -412,14 +388,47 @@ export default {
       })
     },
     addCity() {
-      let self = this
-      axios.put('/api/city/', self.newCity).then(function () {
-        alert('Город добавлен')
-        document.querySelector(".modal-backdrop").style.display = "none"
-        document.getElementById("add-city-modal").style.display = "none"
-        document.getElementById("add-city-modal").classList.remove("show")
-        self.getCities()
-      })
+      let self = this;
+
+      // Запрос названия города
+      const cityName = prompt("Введите название города:");
+      if (!cityName) {
+        return;
+      }
+
+      let cityOrdering;
+      // eslint-disable-next-line no-constant-condition
+      while (true) {
+        cityOrdering = prompt("Введите значение сортировки (целое положительное или отрицательное число):");
+
+        if (cityOrdering === null || cityOrdering.trim() === "") {
+          cityOrdering = "0";
+          break;
+        }
+        if (/^-?\d+$/.test(cityOrdering)) {
+          break; // Выход из цикла, если значение прошло валидацию
+        } else {
+          alert("Некорректное значение сортировки. Введите целое число (например, 5 или -3).");
+        }
+      }
+
+      // Формируем объект для отправки на сервер
+      self.newCity = {
+        name: cityName,
+        ordering: parseInt(cityOrdering), // Преобразуем строку в число
+      };
+
+      // Отправляем запрос на сервер
+      axios.put('/api/city/', self.newCity)
+          .then(function () {
+            alert('Город создан');
+            self.getCities(); // Обновляем список городов
+            self.newCity = {name: null, ordering: 0}; // Сбрасываем поля
+          })
+          .catch(function (err) {
+            console.log(err);
+            alert('Ошибка при создании города');
+          });
     },
     saveCity(c) {
       let self = this
@@ -431,13 +440,18 @@ export default {
       })
     },
     deleteCity(c) {
-      let self = this
-      axios.delete(`/api/city/${c.id}`).then(function () {
-        self.getCities()
-        alert('Город удален')
-      }).catch(function (err) {
-        console.log(err);
-      })
+      let self = this;
+      const isConfirmed = confirm(`Вы уверены, что хотите удалить город "${c.name}"?`);
+      if (isConfirmed) {
+        axios.delete(`/api/city/${c.id}`)
+            .then(function () {
+              self.getCities();
+            })
+            .catch(function (err) {
+              console.log(err);
+              alert('Ошибка при удалении города');
+            });
+      }
     },
     getPositions() {
       let self = this
@@ -458,114 +472,122 @@ export default {
       })
     },
     addUser() {
-      let self = this
-      axios.put('/api/workers/add/', self.newUser).then(function (resp) {
-        console.log(resp.data)
-        self.newUser = {
-          username: null,
-          phone: null,
-        }
-        document.querySelector(".modal-backdrop").style.display = "none"
-        document.getElementById("add-worker-modal").style.display = "none"
-        document.getElementById("add-worker-modal").classList.remove("show")
-        self.init()
+      let self = this;
 
-      }).catch(function () {
-        self.init()
-      })
+      // Валидация имени
+      if (!self.newUser.username || self.newUser.username.trim() === "") {
+        alert("Имя не может быть пустым.");
+        return; // Прерываем выполнение, если имя пустое
+      }
+
+      // Валидация номера телефона
+      const phoneRegex = /^\d+$/; // Регулярное выражение для проверки, что строка содержит только цифры
+      if (!self.newUser.phone || !phoneRegex.test(self.newUser.phone)) {
+        alert("Номер телефона должен содержать только цифры.");
+        return; // Прерываем выполнение, если номер телефона содержит недопустимые символы
+      }
+
+      // Если валидация прошла успешно, отправляем данные на сервер
+      axios.put('/api/workers/add/', self.newUser)
+          .then(function (resp) {
+            console.log(resp.data);
+            self.newUser = {
+              username: null,
+              phone: null,
+              city: null,
+            };
+            document.querySelector(".modal-backdrop").style.display = "none";
+            document.getElementById("add-worker-modal").style.display = "none";
+            document.getElementById("add-worker-modal").classList.remove("show");
+            self.init();
+          })
+          .catch(function (error) {
+            if (error.response) {
+              // Обработка ошибок валидации с сервера
+              alert('Ошибка: ' + JSON.stringify(error.response.data));
+            } else {
+              alert('Ошибка сети или сервера');
+            }
+            self.init();
+          });
     },
     deletePosition(p) {
       let self = this
-      axios.delete(`/api/position/${p.id}/`).then(function () {
-        self.getPositions();
-        alert('Должность удалена')
-      })
+      const isConfirmed = confirm(`Вы уверены, что хотите удалить должность "${p.name}"?`);
+      if (isConfirmed) {
+        axios.delete(`/api/position/${p.id}/`).then(function () {
+          self.getPositions();
+        })
+      }
     },
     addPosition() {
-      let self = this
-      axios.put('/api/position/', self.newPosition).then(function () {
-        self.getPositions()
-        document.querySelector(".modal-backdrop").style.display = "none"
-        document.getElementById("add-position-modal").style.display = "none"
-        document.getElementById("add-position-modal").classList.remove("show")
-        self.newPosition = {name: null}
-        alert('Должность создана')
-      }).catch(function (err) {
-        console.log(err);
-      })
+      let self = this;
+
+
+      const positionName = prompt("Введите название новой должности:");
+
+      if (positionName) {
+        self.newPosition.name = positionName;
+
+        axios.put('/api/position/', self.newPosition)
+            .then(function () {
+              self.getPositions();
+              self.newPosition = {name: null};
+            })
+            .catch(function (err) {
+              console.log(err);
+              alert('Ошибка при создании должности');
+            });
+      }
     },
     savePosition(p) {
       axios.post(`/api/position/${p.id}/`, p).then(function () {
-        self.getPositions();
+        self.getPositions;
         alert('Должность сохранена')
       }).catch(function (err) {
         console.log(err)
       })
     },
     filteredShops() {
-    if (this.activeCities.length === 0) {
-      return []; // Если нет активных городов, возвращаем пустой список
-    }
-    return this.appShops.filter(shop => this.activeCities.includes(shop.city_id));
-  },
+      if (this.activeCities.length === 0) {
+        return []; // Если нет активных городов, возвращаем пустой список
+      }
+      return this.appShops.filter(shop => this.activeCities.includes(shop.city_id));
+    },
 
-  checkShops(user, type) {
-    if (type === -1) {
-      user.shops = []; // Снять отметку со всех магазинов
-    } else if (type === 0) {
-      // Отметить все магазины в активных городах
-      user.shops = this.filteredShops(user).map(shop => shop.id);
-    } else if (type === 1) {
-      // Отметить только магазины, соответствующие активным городам
-      user.shops = this.filteredShops(user).map(shop => shop.id);
-    }
-  },
+    checkShops(user, type) {
+      if (type === -1) {
+        user.shops = []; // Снять отметку со всех магазинов
+      } else if (type === 0) {
+        // Отметить все магазины в активных городах
+        user.shops = this.filteredShops(user).map(shop => shop.id);
+      } else if (type === 1) {
+        // Отметить только магазины, соответствующие активным городам
+        user.shops = this.filteredShops(user).map(shop => shop.id);
+      }
+    },
 
 
     changeCities(val) {
-    let self = this;
-    self.minskOrRegion = val;
-    self.activeCities = [];
+      let self = this;
+      self.minskOrRegion = val;
+      self.activeCities = [];
 
-    if (self.minskOrRegion > 0) {
-      // Только Минск
-      self.activeCities.push(1); // Добавляем city_id = 1 (Минск)
-    } else {
-      // Все города, кроме Минска
-      self.cities.forEach(city => {
-        if (city.id !== 1) {
-          self.activeCities.push(city.id);
-        }
-      });
-    }
+      if (self.minskOrRegion > 0) {
+        // Только Минск
+        self.activeCities.push(1); // Добавляем city_id = 1 (Минск)
+      } else {
+        // Все города, кроме Минска
+        self.cities.forEach(city => {
+          if (city.id !== 1) {
+            self.activeCities.push(city.id);
+          }
+        });
+      }
 
-    self.init(); // Перезагружаем данные
-  },
-  },
-  computed: {
-    assignedShops() {
-      let res = {}
-      return res
+      self.init(); // Перезагружаем данные
     },
-    minskShops() {
-      let res = []
-      this.appShops.forEach(function (s) {
-        if (s.city_id === 1) {
-          res.push(s)
-        }
-      })
-      return res
-    },
-    regionShop() {
-      let res = []
-      this.appShops.forEach(function (s) {
-        if (s.city_id !== 1) {
-          res.push(s)
-        }
-      })
-      return res
-    }
-  }
+  },
 }
 </script>
 
@@ -585,13 +607,45 @@ export default {
   width: 9rem;
 }
 
-#main_table input, #main_table select {
+.table input, .table select {
   max-height: 22px;
   border-radius: 0;
   border: None;
+  font-size: 0.8rem;
 }
 
 .form-check-input {
   margin-top: .2rem;
+}
+
+h4 {
+  font-size: 1.5rem;
+}
+
+.list-group-item {
+  border: 0;
+  font-size: 0.4rem;
+}
+
+.nav-container {
+  display: flex; /* Выравниваем элементы в ряд */
+  justify-content: stretch; /* Размещаем элементы по бокам */
+  align-items: center; /* Центрируем по вертикали */
+}
+
+.nav-tabs {
+  margin: 0; /* Убираем отступы списка */
+  padding: 0; /* Убираем внутренние отступы */
+  list-style: none; /* Убираем маркеры списка */
+}
+
+.header-title {
+  margin: 0; /* Убираем отступы у заголовка */
+  text-align: right; /* Выравниваем текст по правому краю */
+}
+
+.badge {
+  font-size: 90%;
+  font-weight: 600;
 }
 </style>
