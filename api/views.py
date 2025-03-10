@@ -916,7 +916,7 @@ class UserListAPIView(APIView):
             qs = User.objects.exclude(is_superuser=True).order_by('sort_schedule', 'username')
         if request.GET.get('cities', None) is not None and request.GET.get('cities', None) != '':
             cities = request.GET.get('cities', None).split(',')
-            qs = qs.filter(shops__city_id__in=cities).distinct()
+            qs = qs.filter(Q(city_id__in=cities) | Q(city_id__isnull=True)).distinct()
         filter_state = request.GET.get('state', None)
         if filter_state == '1':
             qs = qs.filter(is_active=True)

@@ -134,31 +134,16 @@
                             <div class="modal-body">
                               <div class="row">
                                 <div class="col-12">
-                                  <button class="btn btn-sm btn-outline-secondary" @click="checkShops(u, 0)">Отметить
-                                    все
-                                  </button>
+                                  <button class="btn btn-sm btn-outline-secondary" @click="checkShops(u, 0)">Отметить все</button>
                                   &nbsp;
-                                  <button class="btn btn-sm btn-outline-secondary" @click="checkShops(u, 1)">Отметить
-                                    все в городе
-                                  </button>
+                                  <button class="btn btn-sm btn-outline-secondary" @click="checkShops(u, 1)">Отметить все в активных городах</button>
                                   &nbsp;
-                                  <button class="btn btn-sm btn-outline-secondary" @click="checkShops(u, -1)">Снять
-                                    отметку
-                                  </button>
-
+                                  <button class="btn btn-sm btn-outline-secondary" @click="checkShops(u, -1)">Снять отметку</button>
                                 </div>
                               </div>
                               <div class="row">
-                                <div class="col-6">
-                                  <div class="form-check" v-for="s in minskShops" :key="s.id">
-                                    <input class="form-check-input" :value="s.id"
-                                           type="checkbox" :id="`cb-${s.id}-${u.id}`" v-model="u.shops">
-                                    <label class="form-check-label" :for="`cb-${s.id}-${u.id}`"
-                                           v-text="s.sort + '-' + s.name"></label>
-                                  </div>
-                                </div>
-                                <div class="col-6">
-                                  <div class="form-check" v-for="s in regionShop" :key="s.id">
+                                <div class="col-12">
+                                  <div class="form-check" v-for="s in filteredShops(u)" :key="s.id">
                                     <input class="form-check-input" :value="s.id"
                                            type="checkbox" :id="`cb-${s.id}-${u.id}`" v-model="u.shops">
                                     <label class="form-check-label" :for="`cb-${s.id}-${u.id}`"
@@ -400,6 +385,9 @@ export default {
   methods: {
     init() {
       let self = this
+    if (self.activeCities.length === 0) {
+      self.activeCities = [1];
+    }
       let url = '/api/workers/?task=edit&cities=' + self.activeCities.join(',')
       let filter = parseInt(self.filterState)
       if (filter === 1) {
@@ -514,49 +502,45 @@ export default {
         console.log(err)
       })
     },
-    checkShops(user, type) {
-      if (type === -1) {
-        user.shops = []
-      } else if (type === 0) {
-        user.shops = []
-        this.appShops.forEach(function (s) {
-          user.shops.push(s.id)
-        })
-      } else if (type === 1) {
-        // user.shops = []
-        this.appShops.forEach(function (s) {
-          if (s.city_id === user.city) {
-            user.shops.push(s.id)
-          }
-        })
-      }
-    },
+    filteredShops() {
+    if (this.activeCities.length === 0) {
+      return []; // Если нет активных городов, возвращаем пустой список
+    }
+    return this.appShops.filter(shop => this.activeCities.includes(shop.city_id));
+  },
+
+  checkShops(user, type) {
+    if (type === -1) {
+      user.shops = []; // Снять отметку со всех магазинов
+    } else if (type === 0) {
+      // Отметить все магазины в активных городах
+      user.shops = this.filteredShops(user).map(shop => shop.id);
+    } else if (type === 1) {
+      // Отметить только магазины, соответствующие активным городам
+      user.shops = this.filteredShops(user).map(shop => shop.id);
+    }
+  },
+
+
     changeCities(val) {
+    let self = this;
+    self.minskOrRegion = val;
+    self.activeCities = [];
 
-      let self = this;
-      self.minskOrRegion = val;
-      self.activeCities = []
-      for (let c = 0; c < self.cities.length; c++) {
-        if (self.minskOrRegion > 0) {
-          if (self.cities[c].id === 1) {
-            self.activeCities.push(self.cities[c].id)
-            self.cities[c].active = true
-          } else {
-            self.cities[c].active = false
-          }
-        } else {
-          if (self.cities[c].id === 1) {
-            self.cities[c].active = false
-          } else {
-            self.cities[c].active = true
-            self.activeCities.push(self.cities[c].id)
-          }
-
-
+    if (self.minskOrRegion > 0) {
+      // Только Минск
+      self.activeCities.push(1); // Добавляем city_id = 1 (Минск)
+    } else {
+      // Все города, кроме Минска
+      self.cities.forEach(city => {
+        if (city.id !== 1) {
+          self.activeCities.push(city.id);
         }
-      }
-      self.init()
-    },
+      });
+    }
+
+    self.init(); // Перезагружаем данные
+  },
   },
   computed: {
     assignedShops() {
