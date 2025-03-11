@@ -20,6 +20,7 @@
     "lodash": "^4.17.21",
     "moment": "^2.29.4",
     "momentjs": "^2.0.0",
+    "nprogress": "^0.2.0",
     "sass": "^1.62.1",
     "vue": "^2.6.11",
     "vue-masked-input": "^0.5.2",
