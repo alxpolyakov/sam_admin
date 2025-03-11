@@ -29,7 +29,7 @@ class UserCreateSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
         fields = [
-            'id', 'username', 'phone',
+            'id', 'username', 'phone', 'city'
         ]
 
 
@@ -70,6 +70,7 @@ class ProductSerializer(serializers.ModelSerializer):
 class KeyTypeSerializer(serializers.ModelSerializer):
     shop = None
     request = None
+
     # products = serializers.SerializerMethodField('get_products')
 
     def get_products(self, item):
@@ -141,7 +142,7 @@ class OrderSerializer(serializers.ModelSerializer):
             obj.total2 = 0
         if obj.quantity == 0:
             return obj.price1 + obj.price2
-        return (Decimal(obj.total1) + Decimal(obj.total2))/obj.quantity
+        return (Decimal(obj.total1) + Decimal(obj.total2)) / obj.quantity
 
     def get_waste_qty(self, obj):
         if hasattr(obj, 'waste_qty'):
@@ -152,6 +153,7 @@ class OrderSerializer(serializers.ModelSerializer):
         if hasattr(obj, 'back_qty'):
             return obj.back_qty
         return
+
     def get_user(self, obj):
         return {'id': obj.user.id, 'username': obj.user.username}
 
@@ -160,7 +162,6 @@ class OrderSerializer(serializers.ModelSerializer):
 
     def get_type(self, obj):
         return obj.product.type
-
 
     class Meta:
         model = Order
@@ -237,6 +238,7 @@ class UserUpdateSerializer(serializers.ModelSerializer):
         qs = Shop.objects.filter(id__in=self.initial_data['shops'])
         instance.shops.set(qs)
         return res
+
     class Meta:
         model = User
         fields = ['id', 'username', 'phone', 'is_active', 'shops', 'show_report', 'city', 'position']

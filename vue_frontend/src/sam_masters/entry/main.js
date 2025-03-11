@@ -1,6 +1,7 @@
 import Vue from "vue/dist/vue.esm";
-
+import VueAWN from "vue-awesome-notifications"
 import { BootstrapVue } from 'bootstrap-vue';
+import NProgress from 'nprogress';
 
 const Workspace = () => import( /* webpackChunkName: "chunk-workspace" */ "../components/Workspace.vue");
 const JobReport = () => import( /* webpackChunkName: "chunk-job-report" */ "../components/JobReport.vue");
@@ -27,6 +28,7 @@ const StorageRefillReport = () => import(/*  webpackChunkName: "chunk-storage-re
 // import 'bootstrap/dist/css/bootstrap.css';
 import 'bootstrap-vue/dist/bootstrap-vue.css';
 import './all.css';
+import 'vue-awesome-notifications/dist/styles/style.css';
 
 Vue.config.productionTip = false;
 Vue.config.devtool = true;
@@ -42,3 +44,29 @@ new Vue({
   StorageRefillReport}
 });
 Vue.use(BootstrapVue);
+
+const awn_options = {
+    position: 'top-right',
+    animationDuration: 50,
+    durations: {
+        global: 2000,
+    },
+    maxNotifications: 2,
+    labels: {
+        success: '',
+        info: '',
+        warning: '',
+        error: ''
+    },
+};
+Vue.use(VueAWN, awn_options)
+
+NProgress.configure({
+  showSpinner: false, // Включаем вращающийся кружок
+  minimum: 0.5,      // Минимальный прогресс
+  easing: 'ease',    // Анимация
+  speed: 1000,        // Скорость анимации
+  trickle: true,     // Постепенное увеличение прогресса
+  trickleSpeed: 900, // Скорость увеличения прогресса
+});
+
