@@ -24,8 +24,7 @@
 
               <li class="list-group-item p-1 ml-3">
                 <button class="btn btn-info btn-z" @click="showAddWorkerModal">
-                  +&nbsp;Добавить
-                  сотрудника
+                  +&nbsp;Добавить сотрудника
                 </button>
               </li>
 
@@ -34,11 +33,11 @@
                 <div class="btn-group btn-group-toggle" data-toggle="buttons">
                   <label class="btn btn-outline-info btn-z" @click="changeCities(1)" for="minskOrRegion1">
                     Минск
-                    <input type="radio" v-model="minskOrRegion" :value="1"
+                    <input type="radio" v-model.lazy="minskOrRegion" :value="1"
                            :name="'minskOrRegion'" id="minskOrRegion1"
                            @input="changeCities(1)"></label>
                   <label class="btn btn-outline-info btn-z" @click="changeCities(-1)" for="minskOrRegion2">
-                    <input type="radio" v-model="minskOrRegion" :value="0" id="minskOrRegion2"
+                    <input type="radio" v-model.lazy="minskOrRegion" :value="0" id="minskOrRegion2"
                            :name="'minskOrRegion'"
                            @input="changeCities(-1)"> Регионы
                   </label>
@@ -46,7 +45,7 @@
               </li>
 
               <li class="list-group-item p-1 ml-3">
-                <select v-model="filterState" class="btn-info btn btn-z" style="height: 25px;"
+                <select v-model.lazy="filterState" class="btn-info btn btn-z" style="height: 25px;"
                         @change="init()">
                   <option value="0">Активные и неактивные</option>
                   <option value="1">Активные</option>
@@ -56,165 +55,165 @@
 
 
               <!-- Модальное окно для добавления сотрудника -->
-            <div class="modal fade"
-                 :class="{show: isAddWorkerModalVisible}"
-                 :style="isAddWorkerModalVisible ? 'display: block;' : 'display: none;'"
-                 tabindex="-1"
-                 role="dialog"
-                 @click.self="closeModal">
+              <div class="modal fade"
+                   :class="{show: isAddWorkerModalVisible}"
+                   :style="isAddWorkerModalVisible ? 'display: block;' : 'display: none;'"
+                   tabindex="-1"
+                   role="dialog"
+                   @click.self="closeModal">
 
-              <div class="modal-dialog" role="document">
-                <div class="modal-content">
-                  <div class="modal-header">
-                    <h5 class="modal-title">Добавить сотрудника</h5>
-                    <button type="button" class="close" @click="closeModal">
-                      <span aria-hidden="true">×</span>
-                    </button>
-                  </div>
-                  <div class="modal-body">
-                    <div class="form-group">
-                      <label>ФИО</label>
-                      <input type="text" class="form-control" v-model="newUser.username" placeholder="Введите ФИО" />
+                <div class="modal-dialog" role="document">
+                  <div class="modal-content">
+                    <div class="modal-header">
+                      <h5 class="modal-title">Добавить сотрудника</h5>
+                      <button type="button" class="close" @click="closeModal">
+                        <span aria-hidden="true">×</span>
+                      </button>
                     </div>
-                    <div class="form-group">
-                      <label>Телефон</label>
-                      <input type="text" class="form-control" v-model="newUser.phone" placeholder="Введите телефон" />
+                    <div class="modal-body">
+                      <div class="form-group">
+                        <label>ФИО</label>
+                        <input type="text" class="form-control" v-model.lazy="newUser.username"
+                               placeholder="Введите ФИО"/>
+                      </div>
+                      <div class="form-group">
+                        <label>Телефон</label>
+                        <input type="text" class="form-control" v-model.lazy="newUser.phone"
+                               placeholder="Введите телефон"/>
+                      </div>
+                      <div class="form-group">
+                        <label>Город</label>
+                        <select class="form-control" v-model.lazy="newUser.city">
+                          <option v-for="city in cities" :key="city.id" :value="city.id">{{ city.name }}</option>
+                        </select>
+                      </div>
                     </div>
-                    <div class="form-group">
-                      <label>Город</label>
-                      <select class="form-control" v-model="newUser.city">
-                        <option v-for="city in cities" :key="city.id" :value="city.id">{{ city.name }}</option>
-                      </select>
+                    <div class="modal-footer">
+                      <button type="button" class="btn btn-secondary" @click="closeModal">Закрыть</button>
+                      <button type="button" class="btn btn-primary" @click="addUser">Добавить</button>
                     </div>
-                  </div>
-                  <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" @click="closeModal">Закрыть</button>
-                    <button type="button" class="btn btn-primary" @click="addUser">Добавить</button>
                   </div>
                 </div>
               </div>
-            </div>
               <div class="modal-backdrop fade" :class="{show: isAddWorkerModalVisible}"
-     v-if="isAddWorkerModalVisible"></div>
+                   v-if="isAddWorkerModalVisible"></div>
 
             </ul>
 
             <div class="row">
             </div>
-            <div class="col-12">
-              <table class="table table-responsive table-sm" id="main_table">
-                <thead class="">
-                <tr>
-                  <th>№</th>
-                  <th>Сотрудник</th>
-                  <th>Должность</th>
-                  <th>Город</th>
-                  <th>Телефон</th>
-                  <th>Доступные мастерские</th>
-                  <th>Активен</th>
-                  <th>Табель</th>
-                  <th></th>
-                </tr>
-                </thead>
-                <tbody class="">
-                <tr v-for="(u, idx) in workers" :key="u.id">
-                  <td>{{ idx + 1 }}</td>
-                  <td style="width: 250px; min-width: 180px">
-                    <input class="form-control input-small input-wide input-sm" v-model="u.username"
-                           style="width: 100%">
-                  </td>
-                  <td class="form-group" style="width: 150px; min-width: 150px">
-                    <select class="form-control input-small input-sm" v-model="u.position" style="width: 100%">
-                      <option :value="null"></option>
-                      <option v-for="p in positions" :key="p.id" :value="p.id" v-text="p.name"></option>
-                    </select>
-                  </td>
-                  <td class="form-group" style="width: 140px; min-width: 140px">
-                    <select class="form-control input-small input-sm" v-model="u.city" style="width: 100%">
-                      <option></option>
-                      <option v-for="c in cities" :key="c.id" :value="c.id" v-text="c.name"></option>
-                    </select>
-                  </td>
 
-                  <td class="form-group" style="min-width: 110px; width: 110px">
-                    <input class="form-control input-small input-phone input-sm" v-model="u.phone"
-                           style="width: 100%">
-                  </td>
-                  <td style="min-width: 120px;">
-                    <button class="btn btn-outline-secondary btn-sm text-left text-nowrap"
-                            style="width: 100%; font-size: 0.8rem;"
-                            data-toggle="modal" :data-target='"#modal-" + u.id'
-                    >Мастерские ({{ u && u.shops && Array.isArray(u.shops) ? u.shops.length : 0 }})
-                    </button>
+            <table class="table table-responsive table-sm" id="main_table">
+              <thead class="">
+              <tr>
+                <th>№</th>
+                <th>Сотрудник</th>
+                <th>Должность</th>
+                <th>Город</th>
+                <th>Телефон</th>
+                <th>Доступные мастерские</th>
+                <th>Активен</th>
+                <th>Табель</th>
+                <th></th>
+              </tr>
+              </thead>
+              <tbody class="">
+              <tr v-for="(u, idx) in workers" :key="u.id">
+                <td>{{ idx + 1 }}</td>
+                <td style="width: 250px; min-width: 180px">
+                  <input class="form-control input-small input-wide input-sm" v-model.lazy="u.username"
+                         style="width: 100%">
+                </td>
+                <td class="form-group" style="width: 150px; min-width: 150px">
+                  <select class="form-control input-small input-sm" v-model.lazy="u.position" style="width: 100%">
+                    <option :value="null"></option>
+                    <option v-for="p in positions" :key="p.id" :value="p.id" v-text="p.name"></option>
+                  </select>
+                </td>
+                <td class="form-group" style="width: 140px; min-width: 140px">
+                  <select class="form-control input-small input-sm" v-model.lazy.trim="u.city" style="width: 100%">
+                    <option></option>
+                    <option v-for="c in cities" :key="c.id" :value="c.id" v-text="c.name"></option>
+                  </select>
+                </td>
 
-                    <!--   модальное окно мастерских                 -->
-                    <div class="modal fade" :id="'modal-' + u.id" tabindex="-1"
-                         role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
-                      <div class="modal-dialog modal-xl" role="document">
-                        <div class="modal-content">
-                          <div class="modal-header">
-                            <h5 class="modal-title" id="exampleModalLabel">Мастерские для {{ u.username }}</h5>
-                            <button type="button" class="close" data-dismiss="modal" aria-label="Закрыть">
-                              <span aria-hidden="true">&times;</span>
-                            </button>
-                          </div>
-                          <div class="modal-body">
-                            <div class="row">
-                              <div class="col-12">
-                                <button class="btn btn-sm btn-outline-secondary" @click="checkShops(u, 0)">
-                                  Отметить все
-                                </button>
-                                &nbsp;
-                                <button class="btn btn-sm btn-outline-secondary" @click="checkShops(u, 1)">
-                                  Отметить все в активных городах
-                                </button>
-                                &nbsp;
-                                <button class="btn btn-sm btn-outline-secondary" @click="checkShops(u, -1)">
-                                  Снять отметку
-                                </button> &nbsp;
-                                <button class="btn btn-sm btn-primary" @click="saveWorker(u)" data-dismiss="modal">
-                                  Сохранить
-                                </button>
-                              </div>
-                            </div>
-                            <div class="row">
-                              <div class="col-12">
-                                <div class="form-check" v-for="s in filteredShops(u)" :key="s.id">
-                                  <input class="form-check-input" :value="s.id"
-                                         type="checkbox" :id="`cb-${s.id}-${u.id}`" v-model="u.shops">
-                                  <label class="form-check-label" :for="`cb-${s.id}-${u.id}`"
-                                         v-text="s.sort + '-' + s.name"></label>
-                                </div>
-                              </div>
+                <td class="form-group" style="min-width: 110px; width: 110px">
+                  <input class="form-control input-small input-phone input-sm" v-model.lazy="u.phone"
+                         style="width: 100%">
+                </td>
+                <td style="min-width: 120px;">
+                  <button class="btn btn-outline-secondary btn-sm text-left text-nowrap"
+                          style="width: 100%; font-size: 0.8rem;"
+                          data-toggle="modal" :data-target='"#modal-" + u.id'
+                  >Мастерские ({{ u && u.shops && Array.isArray(u.shops) ? u.shops.length : 0 }})
+                  </button>
+
+                  <!--   модальное окно мастерских                 -->
+                  <div class="modal fade" :id="'modal-' + u.id" tabindex="-1"
+                       role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
+                    <div class="modal-dialog modal-xl" role="document">
+                      <div class="modal-content">
+                        <div class="modal-header">
+                          <h5 class="modal-title" id="exampleModalLabel">Мастерские для {{ u.username }}</h5>
+                          <button type="button" class="close" data-dismiss="modal" aria-label="Закрыть">
+                            <span aria-hidden="true">&times;</span>
+                          </button>
+                        </div>
+                        <div class="modal-body">
+                          <div class="row">
+                            <div class="col-12">
+                              <button class="btn btn-sm btn-outline-secondary" @click="checkShops(u, 0)">
+                                Отметить все
+                              </button>
+                              &nbsp;
+                              <button class="btn btn-sm btn-outline-secondary" @click="checkShops(u, 1)">
+                                Отметить все в активных городах
+                              </button>
+                              &nbsp;
+                              <button class="btn btn-sm btn-outline-secondary" @click="checkShops(u, -1)">
+                                Снять отметку
+                              </button> &nbsp;
+                              <button class="btn btn-sm btn-primary" @click="saveWorker(u)" data-dismiss="modal">
+                                Сохранить
+                              </button>
                             </div>
                           </div>
-                          <div class="modal-footer">
-                            <button type="button" class="btn btn-secondary" data-dismiss="modal">Закрыть</button>
+                          <div class="row">
+                            <div class="col-12">
+                              <div class="form-check" v-for="s in filteredShops(u)" :key="s.id">
+                                <input class="form-check-input" :value="s.id"
+                                       type="checkbox" :id="`cb-${s.id}-${u.id}`" v-model.lazy="u.shops">
+                                <label class="form-check-label" :for="`cb-${s.id}-${u.id}`"
+                                       v-text="s.sort + '-' + s.name"></label>
+                              </div>
+                            </div>
                           </div>
+                        </div>
+                        <div class="modal-footer">
+                          <button type="button" class="btn btn-secondary" data-dismiss="modal">Закрыть</button>
                         </div>
                       </div>
                     </div>
-                  </td>
-                  <td class="">
-                    <div class="form-check">
-                      <input class="form-check-input" v-model="u.is_active" type="checkbox">
-                    </div>
-                  </td>
-                  <td class="">
-                    <div class="form-check">
-                      <input class="form-check-input" v-model="u.show_report" type="checkbox">
-                    </div>
-                  </td>
-                  <td>
-                    <button class="btn btn-sm btn-info" @click="saveWorker(u)" title="Сохранить">
-                      <i class="fa-solid fa-floppy-disk"></i>
-                    </button>
-                  </td>
-                </tr>
-                </tbody>
-              </table>
-
-            </div>
+                  </div>
+                </td>
+                <td class="">
+                  <div class="form-check">
+                    <input class="form-check-input" v-model.lazy="u.is_active" type="checkbox">
+                  </div>
+                </td>
+                <td class="">
+                  <div class="form-check">
+                    <input class="form-check-input" v-model.lazy="u.show_report" type="checkbox">
+                  </div>
+                </td>
+                <td>
+                  <button class="btn btn-sm btn-info" @click="saveWorker(u)" title="Сохранить">
+                    <i class="fa-solid fa-floppy-disk"></i>
+                  </button>
+                </td>
+              </tr>
+              </tbody>
+            </table>
           </div>
 
           <div id="positions" role="tabpanel" class="tab-pane">
@@ -237,7 +236,7 @@
                 <table class="table table-sm table-responsive">
                   <thead>
                   <tr>
-                    <th>#</th>
+                    <th>№</th>
                     <th>Наименование</th>
                     <th></th>
                   </tr>
@@ -246,7 +245,7 @@
                   <tr v-for="(p, i) in positions" :key="p.id">
                     <td v-text="i+1"></td>
                     <td class="form-group">
-                      <input type="text" v-model="p.name" class="form-control input-small">
+                      <input type="text" v-model.lazy="p.name" class="form-control input-small">
                     </td>
                     <td class="btn-group-xs nowrap">
                       <button class="btn btn-xs btn-primary" @click="savePosition(p)">
@@ -276,7 +275,7 @@
                 <table class="table table-sm table-responsive">
                   <thead>
                   <tr>
-                    <th>#</th>
+                    <th>№</th>
                     <th>Наименование</th>
                     <th>Порядок</th>
                     <th></th>
@@ -286,10 +285,10 @@
                   <tr v-for="(c, i) in cities" :key="c.id">
                     <td v-text="i+1"></td>
                     <td class="form-group">
-                      <input type="text" v-model="c.name" class="form-control input-small">
+                      <input type="text" v-model.lazy="c.name" class="form-control input-small">
                     </td>
                     <td class="form-group" style="width: 50px">
-                      <input type="number" v-model="c.ordering" class="form-control input-small">
+                      <input type="number" v-model.lazy="c.ordering" class="form-control input-small">
                     </td>
                     <td class="btn-group-xs nowrap">
                       <button class="btn btn-xs btn-primary" @click="saveCity(c)">
@@ -348,7 +347,7 @@ export default {
       isAddWorkerModalVisible: false,
       user: JSON.parse(document.getElementById('userData').innerText),
       workers: [],
-      activeCities: [],
+      is_capital: true,
       shopsX: shopsX,
       appShops: appShops,
       cities: cities,
@@ -377,37 +376,34 @@ export default {
 
   methods: {
 
-        async init() {
-  if (isLoading) return; // Предотвращаем повторный вызов
-  isLoading = true; // Устанавливаем флаг
+    async init() {
+      if (isLoading) return; // Предотвращаем повторный вызов
+      isLoading = true; // Устанавливаем флаг
 
-  let self = this;
-  NProgress.start(); // Запуск прогресс-бара
+      let self = this;
+      NProgress.start(); // Запуск прогресс-бара
 
-  try {
-    if (self.activeCities.length === 0) {
-      self.activeCities = [1];
-    }
+      try {
+        let url = '/api/workers/?task=edit&is_capital=' + self.is_capital;
+        let filter = parseInt(self.filterState);
+        if (filter === 1) {
+          url += '&state=1';
+        } else if (filter === 2) {
+          url += '&state=2';
+        }
 
-    let url = '/api/workers/?task=edit&cities=' + self.activeCities.join(',');
-    let filter = parseInt(self.filterState);
-    if (filter === 1) {
-      url += '&state=1';
-    } else if (filter === 2) {
-      url += '&state=2';
-    }
+        const workersResponse = await axios.get(url);
+        self.workers = workersResponse.data;
 
-    const workersResponse = await axios.get(url);
-    self.workers = workersResponse.data;
+        await self.getPositions(); // Дожидаемся завершения загрузки должностей
+      } catch (err) {
+        console.log(err);
+      } finally {
+        NProgress.done(); // Завершение прогресс-бара после завершения всех запросов
+        isLoading = false; // Сбрасываем флаг
+      }
+    },
 
-    await self.getPositions(); // Дожидаемся завершения загрузки должностей
-  } catch (err) {
-    console.log(err);
-  } finally {
-    NProgress.done(); // Завершение прогресс-бара после завершения всех запросов
-    isLoading = false; // Сбрасываем флаг
-  }
-},
     getCities() {
       let self = this
       axios.get('/api/city/').then(function (resp) {
@@ -416,6 +412,7 @@ export default {
         console.log(err)
       })
     },
+
     addCity() {
       let self = this;
 
@@ -448,39 +445,48 @@ export default {
 
       axios.put('/api/city/', self.newCity)
           .then(function () {
-            alert('Город создан');
+            self.$awn.success(`Город ${cityName} создан`);
             self.getCities();
             self.newCity = {name: null, ordering: 0};
           })
           .catch(function (err) {
             console.log(err);
-            alert('Ошибка при создании города');
+            self.$awn.alert(`Ошибка при создании города ${cityName}`);
           });
     },
+
     saveCity(c) {
       let self = this
       axios.post(`/api/city/${c.id}/`, c).then(function () {
-         self.$awn.success(`Город ${c.name} успешно сохранен`);
+        self.$awn.success(`Город ${c.name} успешно сохранен`);
 
       }).catch(function (err) {
-         self.$awn.alert(`Должность ${c.name} успешно сохранена`);
+        self.$awn.alert(`Должность ${c.name} успешно сохранена`);
         console.log(err);
       })
     },
+
     deleteCity(c) {
       let self = this;
-      const isConfirmed = confirm(`Вы уверены, что хотите удалить город "${c.name}"?`);
-      if (isConfirmed) {
-        axios.delete(`/api/city/${c.id}`)
-            .then(function () {
-              self.getCities();
-            })
-            .catch(function (err) {
-              console.log(err);
-              alert('Ошибка при удалении города');
-            });
+
+
+      const isConfirmed1 = confirm(`Вы собираетесь удалить город "${c.name}". Это действие нельзя будет отменить.`);
+      if (isConfirmed1) {
+        const isConfirmed2 = confirm(`Вы уверены, что хотите удалить город "${c.name}"?`);
+        if (isConfirmed2) {
+          axios.delete(`/api/city/${c.id}`)
+              .then(function () {
+                self.getCities();
+                self.$awn.success(`Город ${c.name} удален`);
+              })
+              .catch(function (err) {
+                console.log(err);
+                self.$awn.alert(`Ошибка при удалении города`);
+              });
+        }
       }
     },
+
     async getPositions() {
       let self = this;
       try {
@@ -490,86 +496,91 @@ export default {
         console.log(err);
       }
     },
+
     saveWorker(worker) {
-      let self = this
-      axios.post(`/api/workers/${worker.id}/update/`, worker).then(function (resp) {
-        console.log(resp.data)
-        self.$awn.success(`Мастер ${worker.username} сохранен`)
-      }).catch(function (err) {
-        console.log(err)
-      })
+      let self = this;
+      axios.post(`/api/workers/${worker.id}/update/`, worker)
+          .then(function (resp) {
+            console.log(resp.data);
+            self.$awn.success(`Мастер ${worker.username} сохранен`);
+          })
+          .catch(function (err) {
+            console.log(err);
+            if (err.response && err.response.data) {
+              const errors = err.response.data;
+              const errorMessages = Object.values(errors).flat().join(', ');
+              self.$awn.alert(errorMessages);
+            } else {
+              self.$awn.alert('Произошла ошибка при сохранении мастера.');
+            }
+          });
     },
+
     showAddWorkerModal() {
-       this.isAddWorkerModalVisible = true;
-  document.body.classList.add('modal-open');
-},
+      this.isAddWorkerModalVisible = true;
+      document.body.classList.add('modal-open');
+    },
+
     closeModal() {
       this.isAddWorkerModalVisible = false;
-  document.body.classList.remove('modal-open');
+      document.body.classList.remove('modal-open');
 
-},
-   addUser() {
-  // Ссылка на текущий компонент
-  let self = this;
-  // Валидация
-  if (!self.newUser.username?.trim()) {
-    return alert("Имя не может быть пустым.");
-  }
+    },
 
-  if (!self.newUser.phone?.trim()) {
-    return alert("Телефон не может быть пустым.");
-  }
+    addUser() {
+      // Ссылка на текущий компонент
+      let self = this;
+      // Валидация
+      if (!self.newUser.username?.trim()) {
+        return self.$awn.warning("Имя не может быть пустым.");
+      }
+      if (!self.newUser.phone?.trim()) {
+        return self.$awn.warning("Телефон не может быть пустым.");
+      }
+      if (!/^\d+$/.test(self.newUser.phone)) {
+        return self.$awn.warning("Номер телефона должен содержать только цифры.");
+      }
+      if (!self.newUser.city) {
+        return self.$awn.warning("Выберите город");
+      }
 
-  if (!/^\d+$/.test(self.newUser.phone)) {
-    return alert("Номер телефона должен содержать только цифры.");
-  }
-
-  if (!self.newUser.city) {
-    return alert("Выберите город.");
-  }
-
-  // Отправка данных на сервер
-  axios.put('/api/workers/add/', self.newUser)
-    .then(resp => {
-      // Добавление нового сотрудника в массив workers
-      self.workers.push(resp.data); // Предполагается, что ответ содержит созданного работника
-
-      // Закрытие модального окна
-      self.closeModal();
-      console.log('Добавленный сотрудник:', resp.data);
-
-      // Сбрасываем форму
-     this.newUser = { username: '', phone: '', city: null };
-      self.init(); // Обновление списка работников, если нужно
-    })
-    .catch(error => {
-      // Обработка ошибок
-      self.closeModal()
-
-      const message = error.response
-        ? `Ошибка: ${JSON.stringify(error.response.data)}`
-        : 'Ошибка сети';
-      alert(message);
-
-      self.init(); // Можно перезагрузить список работников
-    });
-},
+      axios.put('/api/workers/add/', self.newUser)
+          .then(resp => {
+            self.workers.push(resp.data);
+            self.closeModal();
+            console.log('Добавленный сотрудник:', resp.data);
+            self.$awn.success('Сотрудник добавлен');
+            this.newUser = {username: '', phone: '', city: null};
+            self.init();
+          })
+          .catch(error => {
+            self.closeModal()
+            const message = error.response
+                ? `Ошибка: ${JSON.stringify(error.response.data)}`
+                : 'Ошибка сети';
+            self.$awn.alert(message);
+          });
+    },
 
     deletePosition(p) {
-      let self = this
-      const isConfirmed = confirm(`Вы уверены, что хотите удалить должность "${p.name}"?`);
-      if (isConfirmed) {
-        axios.delete(`/api/position/${p.id}/`).then(function () {
-          self.getPositions();
-        })
+      let self = this;
+      const isConfirmed1 = confirm(`Вы собираетесь удалить должность "${p.name}". Это действие нельзя будет отменить.`);
+      if (isConfirmed1) {
+        const isConfirmed2 = confirm(`Вы уверены, что хотите удалить должность "${p.name}"?`);
+        if (isConfirmed2) {
+          axios.delete(`/api/position/${p.id}/`).then(function () {
+            self.getPositions();
+          }).catch(function (err) {
+            console.log(err);
+            self.$awn.alert(`Ошибка при удалении должности`);
+          });
+        }
       }
     },
+
     addPosition() {
       let self = this;
-
-
       const positionName = prompt("Введите название новой должности:");
-
       if (positionName) {
         self.newPosition.name = positionName;
 
@@ -577,65 +588,52 @@ export default {
             .then(function () {
               self.getPositions();
               self.newPosition = {name: null};
+              self.$awn.success(`Должность ${positionName} успешно добавлена`);
             })
             .catch(function (err) {
               console.log(err);
-              alert('Ошибка при создании должности');
+              self.$awn.alert('Ошибка при создании должности');
             });
       }
     },
+
     savePosition(p) {
-  const self = this; // Сохраняем контекст
+      const self = this; // Сохраняем контекст
+      axios.post(`/api/position/${p.id}/`, p)
+          .then(() => {
+            self.$awn.success(`Должность ${p.name} успешно сохранена`);
+          })
+          .catch((err) => {
+            console.error(err);
+            self.$awn.alert('Ошибка при сохранении должности');
+          });
+    },
 
-  axios.post(`/api/position/${p.id}/`, p)
-    .then(() => {
-      self.$awn.success(`Должность ${p.name} успешно сохранена`);
-    })
-    .catch((err) => {
-      console.error(err);
-
-      // Показываем уведомление об ошибке
-      self.$awn.alert('Ошибка при сохранении должности');
-    });
-},
     filteredShops() {
-      if (this.activeCities.length === 0) {
-        return []; // Если нет активных городов, возвращаем пустой список
+      if (this.is_capital === true) {
+
+        return this.appShops.filter(shop => shop.is_capital === true);
+      } else {
+        return this.appShops.filter(shop => shop.is_capital === false);
       }
-      return this.appShops.filter(shop => this.activeCities.includes(shop.city_id));
     },
 
     checkShops(user, type) {
       if (type === -1) {
-        user.shops = []; // Снять отметку со всех магазинов
+        user.shops = [];
       } else if (type === 0) {
-        // Отметить все магазины в активных городах
         user.shops = this.filteredShops(user).map(shop => shop.id);
       } else if (type === 1) {
-        // Отметить только магазины, соответствующие активным городам
         user.shops = this.filteredShops(user).map(shop => shop.id);
       }
     },
 
-
     changeCities(val) {
       let self = this;
       self.minskOrRegion = val;
-      self.activeCities = [];
-
-      if (self.minskOrRegion > 0) {
-        // Только Минск
-        self.activeCities.push(1); // Добавляем city_id = 1 (Минск)
-      } else {
-        // Все города, кроме Минска
-        self.cities.forEach(city => {
-          if (city.id !== 1) {
-            self.activeCities.push(city.id);
-          }
-        });
-      }
-
-      self.init(); // Перезагружаем данные
+      self.is_capital = true;
+      self.is_capital = self.minskOrRegion > 0;
+      self.init();
     },
   },
 }
@@ -698,7 +696,8 @@ h4 {
   font-size: 90%;
   font-weight: 600;
 }
-.td, .modal-content  {
-  width: 50%;
+
+.modal-content {
+  width: 55%;
 }
 </style>

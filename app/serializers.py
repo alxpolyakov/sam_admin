@@ -95,6 +95,7 @@ class KeyTypeEditSerializer(serializers.ModelSerializer):
 
 class ShopSerializer(serializers.ModelSerializer):
     city_name = serializers.SerializerMethodField()
+    is_capital = serializers.SerializerMethodField()
 
     def get_city_name(self, obj):
         try:
@@ -102,10 +103,16 @@ class ShopSerializer(serializers.ModelSerializer):
         except AttributeError:
             return
 
+    def get_is_capital(self, obj):
+        try:
+            return obj.city.is_capital
+        except AttributeError:
+            return
+
     class Meta:
         model = Shop
         fields = ['id', 'name', 'phone', 'time_on', 'time_off', 'city_id', 'sort', 'city_name',
-                  'show_report']
+                  'show_report', 'is_capital']
 
 
 class WasteSerializer(serializers.ModelSerializer):
