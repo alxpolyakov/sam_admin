@@ -23,7 +23,7 @@
             <ul class="list-group list-group-horizontal-sm">
 
               <li class="list-group-item p-1 ml-3">
-                <button class="btn btn-info btn-z" data-toggle="modal" data-target="#add-worker-modal">
+                <button class="btn btn-info btn-z" @click="showAddWorkerModal">
                   +&nbsp;Добавить
                   сотрудника
                 </button>
@@ -55,41 +55,48 @@
               </li>
 
 
-              <div class="modal fade" id="add-worker-modal" tabindex="-1" role="dialog"
-                   aria-labelledby="add-worker-modal-lbl"
-                   aria-hidden="true">
-                <div class="modal-dialog" role="document">
-                  <div class="modal-content">
-                    <div class="modal-header">
-                      <h5 class="modal-title" id="add-worker-modal-lbl">Добавить сотрудника</h5>
-                      <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                        <span aria-hidden="true">&times;</span>
-                      </button>
+              <!-- Модальное окно для добавления сотрудника -->
+            <div class="modal fade"
+                 :class="{show: isAddWorkerModalVisible}"
+                 :style="isAddWorkerModalVisible ? 'display: block;' : 'display: none;'"
+                 tabindex="-1"
+                 role="dialog"
+                 @click.self="closeModal">
+
+              <div class="modal-dialog" role="document">
+                <div class="modal-content">
+                  <div class="modal-header">
+                    <h5 class="modal-title">Добавить сотрудника</h5>
+                    <button type="button" class="close" @click="closeModal">
+                      <span aria-hidden="true">×</span>
+                    </button>
+                  </div>
+                  <div class="modal-body">
+                    <div class="form-group">
+                      <label>ФИО</label>
+                      <input type="text" class="form-control" v-model="newUser.username" placeholder="Введите ФИО" />
                     </div>
-                    <div class="modal-body text-left">
-                      <div class="form-group">
-                        <label>ФИО</label>
-                        <input type="text" class="form-control" v-model="newUser.username">
-                      </div>
-                      <div class="form-group">
-                        <label>Телефон</label>
-                        <input type="text" class="form-control" v-model="newUser.phone">
-                      </div>
-                      <div class="form-group">
-                        <label>Город</label>
-                        <select class="form-control" v-model="newUser.city" style="width: 100%">
-                          <option></option>
-                          <option v-for="c in cities" :key="c.id" :value="c.id" v-text="c.name"></option>
-                        </select>
-                      </div>
+                    <div class="form-group">
+                      <label>Телефон</label>
+                      <input type="text" class="form-control" v-model="newUser.phone" placeholder="Введите телефон" />
                     </div>
-                    <div class="modal-footer">
-                      <button type="button" class="btn btn-secondary" data-dismiss="modal">Закрыть</button>
-                      <button type="button" class="btn btn-primary" @click="addUser()">Добавить</button>
+                    <div class="form-group">
+                      <label>Город</label>
+                      <select class="form-control" v-model="newUser.city">
+                        <option v-for="city in cities" :key="city.id" :value="city.id">{{ city.name }}</option>
+                      </select>
                     </div>
+                  </div>
+                  <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" @click="closeModal">Закрыть</button>
+                    <button type="button" class="btn btn-primary" @click="addUser">Добавить</button>
                   </div>
                 </div>
               </div>
+            </div>
+              <div class="modal-backdrop fade" :class="{show: isAddWorkerModalVisible}"
+     v-if="isAddWorkerModalVisible"></div>
+
             </ul>
 
             <div class="row">
@@ -137,8 +144,10 @@
                     <button class="btn btn-outline-secondary btn-sm text-left text-nowrap"
                             style="width: 100%; font-size: 0.8rem;"
                             data-toggle="modal" :data-target='"#modal-" + u.id'
-                    >Мастерские ({{ u.shops.length }})
+                    >Мастерские ({{ u && u.shops && Array.isArray(u.shops) ? u.shops.length : 0 }})
                     </button>
+
+                    <!--   модальное окно мастерских                 -->
                     <div class="modal fade" :id="'modal-' + u.id" tabindex="-1"
                          role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
                       <div class="modal-dialog modal-xl" role="document">
@@ -152,16 +161,19 @@
                           <div class="modal-body">
                             <div class="row">
                               <div class="col-12">
-                                <button class="btn btn-sm btn-outline-secondary" @click="checkShops(u, 0)">Отметить
-                                  все
+                                <button class="btn btn-sm btn-outline-secondary" @click="checkShops(u, 0)">
+                                  Отметить все
                                 </button>
                                 &nbsp;
-                                <button class="btn btn-sm btn-outline-secondary" @click="checkShops(u, 1)">Отметить
-                                  все в активных городах
+                                <button class="btn btn-sm btn-outline-secondary" @click="checkShops(u, 1)">
+                                  Отметить все в активных городах
                                 </button>
                                 &nbsp;
-                                <button class="btn btn-sm btn-outline-secondary" @click="checkShops(u, -1)">Снять
-                                  отметку
+                                <button class="btn btn-sm btn-outline-secondary" @click="checkShops(u, -1)">
+                                  Снять отметку
+                                </button> &nbsp;
+                                <button class="btn btn-sm btn-primary" @click="saveWorker(u)" data-dismiss="modal">
+                                  Сохранить
                                 </button>
                               </div>
                             </div>
@@ -302,6 +314,8 @@
 </template>
 
 <script>
+import NProgress from 'nprogress';
+import 'nprogress/nprogress.css';
 
 // const products = JSON.parse(document.getElementById('AllProducts').innerText)
 // const productX = {}
@@ -312,6 +326,7 @@ axios.defaults.xsrfCookieName = 'csrftoken';
 const allShops = JSON.parse(document.getElementById('all-shops').innerText)
 let shopsX = {}
 let appShops = []
+let isLoading = false; // Флаг загрузки
 allShops.forEach(function (s) {
   if (s.id > 0) {
     shopsX[s.id] = s
@@ -330,6 +345,7 @@ export default {
   name: 'Workers',
   data() {
     return {
+      isAddWorkerModalVisible: false,
       user: JSON.parse(document.getElementById('userData').innerText),
       workers: [],
       activeCities: [],
@@ -337,8 +353,8 @@ export default {
       appShops: appShops,
       cities: cities,
       newUser: {
-        username: null,
-        phone: null,
+        username: '',
+        phone: '',
         city: null,
       },
       filterState: 0,
@@ -358,27 +374,40 @@ export default {
   mounted() {
     this.init()
   },
-  methods: {
-    init() {
-      let self = this
-      if (self.activeCities.length === 0) {
-        self.activeCities = [1];
-      }
-      let url = '/api/workers/?task=edit&cities=' + self.activeCities.join(',')
-      let filter = parseInt(self.filterState)
-      if (filter === 1) {
-        url += '&state=1'
-      } else if (filter === 2) {
-        url += '&state=2'
-      }
-      axios.get(url).then(function (resp) {
-        self.workers = resp.data
-      }).catch(function (err) {
-        console.log(err)
-      })
 
-      self.getPositions();
-    },
+  methods: {
+
+        async init() {
+  if (isLoading) return; // Предотвращаем повторный вызов
+  isLoading = true; // Устанавливаем флаг
+
+  let self = this;
+  NProgress.start(); // Запуск прогресс-бара
+
+  try {
+    if (self.activeCities.length === 0) {
+      self.activeCities = [1];
+    }
+
+    let url = '/api/workers/?task=edit&cities=' + self.activeCities.join(',');
+    let filter = parseInt(self.filterState);
+    if (filter === 1) {
+      url += '&state=1';
+    } else if (filter === 2) {
+      url += '&state=2';
+    }
+
+    const workersResponse = await axios.get(url);
+    self.workers = workersResponse.data;
+
+    await self.getPositions(); // Дожидаемся завершения загрузки должностей
+  } catch (err) {
+    console.log(err);
+  } finally {
+    NProgress.done(); // Завершение прогресс-бара после завершения всех запросов
+    isLoading = false; // Сбрасываем флаг
+  }
+},
     getCities() {
       let self = this
       axios.get('/api/city/').then(function (resp) {
@@ -412,18 +441,16 @@ export default {
         }
       }
 
-      // Формируем объект для отправки на сервер
       self.newCity = {
         name: cityName,
         ordering: parseInt(cityOrdering), // Преобразуем строку в число
       };
 
-      // Отправляем запрос на сервер
       axios.put('/api/city/', self.newCity)
           .then(function () {
             alert('Город создан');
-            self.getCities(); // Обновляем список городов
-            self.newCity = {name: null, ordering: 0}; // Сбрасываем поля
+            self.getCities();
+            self.newCity = {name: null, ordering: 0};
           })
           .catch(function (err) {
             console.log(err);
@@ -433,9 +460,10 @@ export default {
     saveCity(c) {
       let self = this
       axios.post(`/api/city/${c.id}/`, c).then(function () {
-        alert('Город сохранен')
-        self.getCities()
+         self.$awn.success(`Город ${c.name} успешно сохранен`);
+
       }).catch(function (err) {
+         self.$awn.alert(`Должность ${c.name} успешно сохранена`);
         console.log(err);
       })
     },
@@ -453,64 +481,80 @@ export default {
             });
       }
     },
-    getPositions() {
-      let self = this
-      axios.get('/api/position/').then(function (resp) {
-        self.positions = resp.data
-      }).catch(function (err) {
-        console.log(err)
-      })
+    async getPositions() {
+      let self = this;
+      try {
+        const positionsResponse = await axios.get('/api/position/');
+        self.positions = positionsResponse.data;
+      } catch (err) {
+        console.log(err);
+      }
     },
     saveWorker(worker) {
       let self = this
       axios.post(`/api/workers/${worker.id}/update/`, worker).then(function (resp) {
         console.log(resp.data)
-        self.init()
-        alert(`Мастер ${worker.username} сохранен`)
+        self.$awn.success(`Мастер ${worker.username} сохранен`)
       }).catch(function (err) {
         console.log(err)
       })
     },
-    addUser() {
-      let self = this;
+    showAddWorkerModal() {
+       this.isAddWorkerModalVisible = true;
+  document.body.classList.add('modal-open');
+},
+    closeModal() {
+      this.isAddWorkerModalVisible = false;
+  document.body.classList.remove('modal-open');
 
-      // Валидация имени
-      if (!self.newUser.username || self.newUser.username.trim() === "") {
-        alert("Имя не может быть пустым.");
-        return; // Прерываем выполнение, если имя пустое
-      }
+},
+   addUser() {
+  // Ссылка на текущий компонент
+  let self = this;
+  // Валидация
+  if (!self.newUser.username?.trim()) {
+    return alert("Имя не может быть пустым.");
+  }
 
-      // Валидация номера телефона
-      const phoneRegex = /^\d+$/; // Регулярное выражение для проверки, что строка содержит только цифры
-      if (!self.newUser.phone || !phoneRegex.test(self.newUser.phone)) {
-        alert("Номер телефона должен содержать только цифры.");
-        return; // Прерываем выполнение, если номер телефона содержит недопустимые символы
-      }
+  if (!self.newUser.phone?.trim()) {
+    return alert("Телефон не может быть пустым.");
+  }
 
-      // Если валидация прошла успешно, отправляем данные на сервер
-      axios.put('/api/workers/add/', self.newUser)
-          .then(function (resp) {
-            console.log(resp.data);
-            self.newUser = {
-              username: null,
-              phone: null,
-              city: null,
-            };
-            document.querySelector(".modal-backdrop").style.display = "none";
-            document.getElementById("add-worker-modal").style.display = "none";
-            document.getElementById("add-worker-modal").classList.remove("show");
-            self.init();
-          })
-          .catch(function (error) {
-            if (error.response) {
-              // Обработка ошибок валидации с сервера
-              alert('Ошибка: ' + JSON.stringify(error.response.data));
-            } else {
-              alert('Ошибка сети или сервера');
-            }
-            self.init();
-          });
-    },
+  if (!/^\d+$/.test(self.newUser.phone)) {
+    return alert("Номер телефона должен содержать только цифры.");
+  }
+
+  if (!self.newUser.city) {
+    return alert("Выберите город.");
+  }
+
+  // Отправка данных на сервер
+  axios.put('/api/workers/add/', self.newUser)
+    .then(resp => {
+      // Добавление нового сотрудника в массив workers
+      self.workers.push(resp.data); // Предполагается, что ответ содержит созданного работника
+
+      // Закрытие модального окна
+      self.closeModal();
+      console.log('Добавленный сотрудник:', resp.data);
+
+      // Сбрасываем форму
+     this.newUser = { username: '', phone: '', city: null };
+      self.init(); // Обновление списка работников, если нужно
+    })
+    .catch(error => {
+      // Обработка ошибок
+      self.closeModal()
+
+      const message = error.response
+        ? `Ошибка: ${JSON.stringify(error.response.data)}`
+        : 'Ошибка сети';
+      alert(message);
+
+      self.init(); // Можно перезагрузить список работников
+    });
+},
+
     deletePosition(p) {
       let self = this
       const isConfirmed = confirm(`Вы уверены, что хотите удалить должность "${p.name}"?`);
@@ -541,13 +585,19 @@ export default {
       }
     },
     savePosition(p) {
-      axios.post(`/api/position/${p.id}/`, p).then(function () {
-        self.getPositions;
-        alert('Должность сохранена')
-      }).catch(function (err) {
-        console.log(err)
-      })
-    },
+  const self = this; // Сохраняем контекст
+
+  axios.post(`/api/position/${p.id}/`, p)
+    .then(() => {
+      self.$awn.success(`Должность ${p.name} успешно сохранена`);
+    })
+    .catch((err) => {
+      console.error(err);
+
+      // Показываем уведомление об ошибке
+      self.$awn.alert('Ошибка при сохранении должности');
+    });
+},
     filteredShops() {
       if (this.activeCities.length === 0) {
         return []; // Если нет активных городов, возвращаем пустой список
@@ -629,7 +679,7 @@ h4 {
 
 .nav-container {
   display: flex; /* Выравниваем элементы в ряд */
-  justify-content: stretch; /* Размещаем элементы по бокам */
+  justify-content: space-between; /* Размещаем элементы по бокам */
   align-items: center; /* Центрируем по вертикали */
 }
 
@@ -647,5 +697,8 @@ h4 {
 .badge {
   font-size: 90%;
   font-weight: 600;
+}
+.td, .modal-content  {
+  width: 50%;
 }
 </style>
