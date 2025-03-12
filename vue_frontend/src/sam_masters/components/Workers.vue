@@ -58,56 +58,63 @@
                   <i data-v-4d4f4093="" class="fa-solid fa-floppy-disk"></i>&nbsp;Сохранить все измения
                 </button>
               </li>
+            </ul>
 
+            <!-- Модальное окно мастерских -->
+            <div class="modal fade" :class="{ show: isShopsModalVisible }"
+                 :style="isShopsModalVisible ? 'display: block;' : 'display: none;'"
+                 tabindex="-1"
+                 role="dialog"
+                 aria-labelledby="shopsModalLabel"
+                 aria-hidden="true"
+                 id="modal_shops">
 
-              <!-- Модальное окно для добавления сотрудника -->
-              <div class="modal fade"
-                   :class="{show: isAddWorkerModalVisible}"
-                   :style="isAddWorkerModalVisible ? 'display: block;' : 'display: none;'"
-                   tabindex="-1"
-                   role="dialog"
-                   @click.self="closeModal">
-
-                <div class="modal-dialog" role="document">
-                  <div class="modal-content">
-                    <div class="modal-header">
-                      <h5 class="modal-title">Добавить сотрудника</h5>
-                      <button type="button" class="close" @click="closeModal">
-                        <span aria-hidden="true">×</span>
-                      </button>
+              <div class="modal-dialog modal-xl" role="document">
+                <div class="modal-content">
+                  <div class="modal-header">
+                    <h5 class="modal-title" id="shopsModalLabel">
+                      Мастерские для {{ selectedWorker ? selectedWorker.username : '' }}
+                    </h5>
+                    <button type="button" class="close" @click="closeShopsModal" aria-label="Закрыть">
+                      <span aria-hidden="true">&times;</span>
+                    </button>
+                  </div>
+                  <div class="modal-body" v-if="selectedWorker">
+                    <div class="row">
+                      <div class="col-12">
+                        <button class="btn btn-sm btn-outline-secondary" @click="checkShops(selectedWorker, 0)">
+                          Отметить все
+                        </button>
+                        &nbsp;
+                        <button class="btn btn-sm btn-outline-secondary" @click="checkShops(selectedWorker, 1)">
+                          Отметить все в активных городах
+                        </button>
+                        &nbsp;
+                        <button class="btn btn-sm btn-outline-secondary" @click="checkShops(selectedWorker, -1)">
+                          Снять отметку
+                        </button> &nbsp;
+                        <button class="btn btn-sm btn-primary"
+                                @click="saveWorker(selectedWorker); closeShopsModal();">
+                          Сохранить
+                        </button>
+                      </div>
                     </div>
-                    <div class="modal-body">
-                      <div class="form-group">
-                        <label>ФИО</label>
-                        <input type="text" class="form-control" v-model.lazy="newUser.username"
-                               placeholder="Введите ФИО"/>
+                    <div class="row">
+                      <div class="col-12">
+                        <div class="form-check" v-for="s in filteredShops(selectedWorker)" :key="s.id">
+                          <input class="form-check-input" :value="s.id"
+                                 type="checkbox" :id="`cb-${s.id}-${selectedWorker.id}`"
+                                 v-model.lazy="selectedWorker.shops">
+                          <label class="form-check-label" :for="`cb-${s.id}-${selectedWorker.id}`"
+                                 v-text="s.sort + '-' + s.name"></label>
+                        </div>
                       </div>
-                      <div class="form-group">
-                        <label>Телефон</label>
-                        <input type="text" class="form-control" v-model.lazy="newUser.phone"
-                               placeholder="Введите телефон"/>
-                      </div>
-                      <div class="form-group">
-                        <label>Город</label>
-                        <select class="form-control" v-model.lazy="newUser.city">
-                          <option v-for="city in cities" :key="city.id" :value="city.id">{{ city.name }}</option>
-                        </select>
-                      </div>
-                    </div>
-                    <div class="modal-footer">
-                      <button type="button" class="btn btn-secondary" @click="closeModal">Закрыть</button>
-                      <button type="button" class="btn btn-primary" @click="addUser">Добавить</button>
                     </div>
                   </div>
                 </div>
               </div>
-              <div class="modal-backdrop fade" :class="{show: isAddWorkerModalVisible}"
-                   v-if="isAddWorkerModalVisible"></div>
-
-            </ul>
-
-            <div class="row">
             </div>
+            <div class="modal-backdrop fade" :class="{ show: isShopsModalVisible }" v-if="isShopsModalVisible"></div>
 
             <table class="table table-responsive table-sm" id="main_table">
               <thead class="">
@@ -150,58 +157,9 @@
                 <td style="min-width: 120px;">
                   <button class="btn btn-outline-secondary btn-sm text-left text-nowrap"
                           style="width: 100%; font-size: 0.8rem;"
-                          data-toggle="modal" :data-target='"#modal-" + u.id'
-                  >Мастерские ({{ u && u.shops && Array.isArray(u.shops) ? u.shops.length : 0 }})
+                          @click="openShopsModal(u)">
+                    Мастерские ({{ u && u.shops && Array.isArray(u.shops) ? u.shops.length : 0 }})
                   </button>
-
-                  <!--   модальное окно мастерских                 -->
-                  <div class="modal fade" :id="'modal-' + u.id" tabindex="-1"
-                       role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
-                    <div class="modal-dialog modal-xl" role="document">
-                      <div class="modal-content">
-                        <div class="modal-header">
-                          <h5 class="modal-title" id="exampleModalLabel">Мастерские для {{ u.username }}</h5>
-                          <button type="button" class="close" data-dismiss="modal" aria-label="Закрыть">
-                            <span aria-hidden="true">&times;</span>
-                          </button>
-                        </div>
-                        <div class="modal-body">
-                          <div class="row">
-                            <div class="col-12">
-                              <button class="btn btn-sm btn-outline-secondary" @click="checkShops(u, 0)">
-                                Отметить все
-                              </button>
-                              &nbsp;
-                              <button class="btn btn-sm btn-outline-secondary" @click="checkShops(u, 1)">
-                                Отметить все в активных городах
-                              </button>
-                              &nbsp;
-                              <button class="btn btn-sm btn-outline-secondary" @click="checkShops(u, -1)">
-                                Снять отметку
-                              </button> &nbsp;
-                              <button class="btn btn-sm btn-primary" @click="saveWorker(u)" data-dismiss="modal">
-                                Сохранить
-                              </button>
-                            </div>
-                          </div>
-                          <div class="row">
-                            <div class="col-12">
-                              <div class="form-check" v-for="s in filteredShops(u)" :key="s.id">
-                                <input class="form-check-input" :value="s.id"
-                                       type="checkbox" :id="`cb-${s.id}-${u.id}`" v-model.lazy="u.shops">
-                                <label class="form-check-label" :for="`cb-${s.id}-${u.id}`"
-                                       v-text="s.sort + '-' + s.name"></label>
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                        <div class="modal-footer">
-                          <button type="button" class="btn btn-secondary" data-dismiss="modal">Закрыть</button>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
 
                 </td>
                 <td class="" data-field="is_active">
@@ -372,6 +330,8 @@ export default {
       appShops: appShops,
       cities: cities,
       originalCities: [],
+      isShopsModalVisible: false,
+      selectedWorker: null,
       newUser: {
         username: '',
         phone: '',
@@ -421,6 +381,16 @@ export default {
         NProgress.done();
         isLoading = false;
       }
+    },
+
+    openShopsModal(worker) {
+      this.selectedWorker = worker;
+      this.isShopsModalVisible = true;
+      document.body.classList.add('modal-open');
+    },
+    closeShopsModal() {
+      this.isShopsModalVisible = false;
+      document.body.classList.remove('modal-open');
     },
 
     hasEntityChanged(entity, originalEntities) {
@@ -561,6 +531,7 @@ export default {
         this.$awn.info('Нет изменений для сохранения');
         return;
       }
+      const workersArray = Array.isArray(worker) ? worker : [worker];
       let self = this;
       axios.post(`/api/workers/update/`, worker)
           .then(function (resp) {
@@ -571,7 +542,11 @@ export default {
               if (index !== -1) {
                 self.originalWorkers[index] = JSON.parse(JSON.stringify(worker));
               }
-              self.$awn.success(`Мастер ${worker.username} сохранен`);
+              if (workersArray.length === 1) {
+                self.$awn.success(`Мастер ${workersArray[0].username} обновлен`);
+              } else {
+                self.$awn.success(`Все мастера обновлены.`);
+              }
               self.init()
             }
           })
@@ -817,4 +792,14 @@ h4 {
 .error-cell {
   border: 2px solid #e73a3a;
 }
+
+.modal-backdrop {
+  opacity: 0.5;
+  background-color: #000;
+}
+
+#modal_shops {
+  font-size: 12px;
+}
+
 </style>
