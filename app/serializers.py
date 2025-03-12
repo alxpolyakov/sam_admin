@@ -212,7 +212,7 @@ class ProductsRequestSerializer(serializers.ModelSerializer):
 class UserSerializer(serializers.ModelSerializer):
     gids = serializers.SerializerMethodField('get_gids')
     shops = serializers.SerializerMethodField('get_shops')
-
+    is_capital = serializers.SerializerMethodField()
     cities = serializers.SerializerMethodField('get_cities')
 
     def get_cities(self, obj):
@@ -232,10 +232,16 @@ class UserSerializer(serializers.ModelSerializer):
     def get_gids(self, obj):
         return obj.get_gids()
 
+    def get_is_capital(self, obj):
+        try:
+            return obj.city.is_capital
+        except AttributeError:
+            return
+
     class Meta:
         model = User
         fields = ['id', 'username', 'gids', 'shops', 'is_active', 'groups', 'sort', 'sort_schedule', 'show_report',
-                  'phone', 'cities', 'is_visible', 'position', 'city']
+                  'phone', 'cities', 'is_visible', 'position', 'city', 'is_capital']
 
 
 class UserUpdateSerializer(serializers.ModelSerializer):
