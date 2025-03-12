@@ -967,12 +967,19 @@ class UserListAPIView(APIView):
         except Exception as e:
             return Response({'error': f"Произошла ошибка: {str(e)}"}, status=500)
 
-
     def put(self, request, *args, **kwargs):
         ser = UserCreateSerializer(data=request.data)
         if ser.is_valid():
             item = ser.save()
             return Response({'success': True, 'id': item.id})
+
+    def delete(self, request, pk, *args, **kwargs):
+        try:
+            user = User.objects.get(pk=pk)
+            user.delete()
+            return Response({'success': True}, status=204)
+        except User.DoesNotExist:
+            return Response({'error': 'User not found'}, status=404)
 
 
 class UserSortView(APIView):

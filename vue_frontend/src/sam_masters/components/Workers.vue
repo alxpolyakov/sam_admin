@@ -214,11 +214,17 @@
                     <input class="form-check-input" v-model.lazy="u.show_report" type="checkbox">
                   </div>
                 </td>
-                <td>
-                  <button class="btn btn-sm btn-info" @click="saveWorker(u)" title="Сохранить">
+                <td class="">
+                  <div class="d-flex align-items-center">
+                  <button class="btn btn-sm btn-primary" @click="saveWorker(u)" title="Сохранить">
                     <i class="fa-solid fa-floppy-disk"></i>
                   </button>
+                  <button class="btn btn-sm btn-danger" @click="deleteWorker(u)" title="Удалить">
+                    <i class="fa-solid fa-trash"></i>
+                  </button>
+                  </div>
                 </td>
+
               </tr>
               </tbody>
             </table>
@@ -256,12 +262,15 @@
                       <input type="text" v-model.lazy="p.name" class="form-control input-small">
                     </td>
                     <td class="btn-group-xs nowrap">
-                      <button class="btn btn-xs btn-primary" @click="savePosition(p)">
+                      <div class="d-flex align-items-center">
+
+                      <button class="btn btn-sm btn-primary" @click="savePosition(p)">
                         <i class="fa-solid fa-floppy-disk"></i>
                       </button>
-                      <button class="btn btn-xs btn-danger" @click="deletePosition(p)">
+                      <button class="btn btn-sm btn-danger" @click="deletePosition(p)">
                         <i class="fa-solid fa-trash"></i>
                       </button>
+                      </div>
                     </td>
                   </tr>
                   </tbody>
@@ -299,12 +308,14 @@
                       <input type="number" v-model.lazy="c.ordering" class="form-control input-small">
                     </td>
                     <td class="btn-group-xs nowrap">
-                      <button class="btn btn-xs btn-primary" @click="saveCity(c)">
+                       <div class="d-flex align-items-center">
+                      <button class="btn btn-sm btn-primary" @click="saveCity(c)">
                         <i class="fa-solid fa-floppy-disk"></i>
                       </button>
-                      <button class="btn btn-xs btn-danger" @click="deleteCity(c)">
+                      <button class="btn btn-sm btn-danger" @click="deleteCity(c)">
                         <i class="fa-solid fa-trash"></i>
                       </button>
+                       </div>
                     </td>
                   </tr>
                   </tbody>
@@ -549,6 +560,23 @@ export default {
         }
       });
   },
+
+    deleteWorker(worker) {
+      let self = this;
+      const isConfirmed1 = confirm(`Вы собираетесь удалить мастера "${worker.username}". Это действие нельзя будет отменить.`);
+      if (isConfirmed1) {
+        const isConfirmed2 = confirm(`Вы уверены, что хотите удалить мастера "${worker.username}"?`);
+        if (isConfirmed2) {
+          axios.delete(`/api/workers/${worker.id}/delete/`).then(function () {
+            self.init();
+            self.$awn.success(`Мастер "${worker.username}" удален`);
+          }).catch(function (err) {
+            console.log(err);
+            self.$awn.alert(`Ошибка при удалении мастера ${worker.username}`);
+          });
+        }
+      }
+    },
 
   // Метод для подсветки ячейки с ошибкой
   highlightErrorCell(userId, field) {
