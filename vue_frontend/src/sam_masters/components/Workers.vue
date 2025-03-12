@@ -28,7 +28,6 @@
                 </button>
               </li>
 
-
               <li class="list-group-item p-1 ml-3">
                 <div class="btn-group btn-group-toggle" data-toggle="buttons">
                   <label class="btn btn-outline-info btn-z" @click="changeCities(1)" for="minskOrRegion1">
@@ -39,7 +38,8 @@
                   <label class="btn btn-outline-info btn-z" @click="changeCities(-1)" for="minskOrRegion2">
                     <input type="radio" v-model.lazy="minskOrRegion" :value="0" id="minskOrRegion2"
                            :name="'minskOrRegion'"
-                           @input="changeCities(-1)"> Регионы
+                           @input="changeCities(-1)">
+                    Регионы
                   </label>
                 </div>
               </li>
@@ -51,6 +51,12 @@
                   <option value="1">Активные</option>
                   <option value="2">Неактивные</option>
                 </select>
+              </li>
+
+              <li class="list-group-item p-1 ml-3">
+                <button class="btn btn-info btn-z" @click="saveWorker(workers)">
+                  <i data-v-4d4f4093="" class="fa-solid fa-floppy-disk"></i>&nbsp;Сохранить все измения
+                </button>
               </li>
 
 
@@ -118,26 +124,26 @@
               </tr>
               </thead>
               <tbody class="">
-              <tr v-for="(u, idx) in workers" :key="u.id">
+              <tr v-for="(u, idx) in workers" :key="u.id" :data-user-id="u.id">
                 <td>{{ idx + 1 }}</td>
-                <td style="width: 250px; min-width: 180px">
+                <td style="width: 250px; min-width: 180px" data-field="username">
                   <input class="form-control input-small input-wide input-sm" v-model.lazy="u.username"
                          style="width: 100%">
                 </td>
-                <td class="form-group" style="width: 150px; min-width: 150px">
+                <td class="form-group" style="width: 150px; min-width: 150px" data-field="position">
                   <select class="form-control input-small input-sm" v-model.lazy="u.position" style="width: 100%">
                     <option :value="null"></option>
                     <option v-for="p in positions" :key="p.id" :value="p.id" v-text="p.name"></option>
                   </select>
                 </td>
-                <td class="form-group" style="width: 140px; min-width: 140px">
+                <td class="form-group" style="width: 140px; min-width: 140px" data-field="city">
                   <select class="form-control input-small input-sm" v-model.lazy.trim="u.city" style="width: 100%">
                     <option></option>
                     <option v-for="c in cities" :key="c.id" :value="c.id" v-text="c.name"></option>
                   </select>
                 </td>
 
-                <td class="form-group" style="min-width: 110px; width: 110px">
+                <td class="form-group" style="min-width: 110px; width: 110px" data-field="phone">
                   <input class="form-control input-small input-phone input-sm" v-model.lazy="u.phone"
                          style="width: 100%">
                 </td>
@@ -195,13 +201,15 @@
                       </div>
                     </div>
                   </div>
+
+
                 </td>
-                <td class="">
+                <td class="" data-field="is_active">
                   <div class="form-check">
                     <input class="form-check-input" v-model.lazy="u.is_active" type="checkbox">
                   </div>
                 </td>
-                <td class="">
+                <td class="" data-field="show_report">
                   <div class="form-check">
                     <input class="form-check-input" v-model.lazy="u.show_report" type="checkbox">
                   </div>
@@ -461,15 +469,13 @@ export default {
         self.$awn.success(`Город ${c.name} успешно сохранен`);
 
       }).catch(function (err) {
-        self.$awn.alert(`Должность ${c.name} успешно сохранена`);
+        self.$awn.alert(`Город ${c.name} не удалось сохранить`);
         console.log(err);
       })
     },
 
     deleteCity(c) {
       let self = this;
-
-
       const isConfirmed1 = confirm(`Вы собираетесь удалить город "${c.name}". Это действие нельзя будет отменить.`);
       if (isConfirmed1) {
         const isConfirmed2 = confirm(`Вы уверены, что хотите удалить город "${c.name}"?`);
@@ -498,23 +504,67 @@ export default {
     },
 
     saveWorker(worker) {
-      let self = this;
-      axios.post(`/api/workers/${worker.id}/update/`, worker)
-          .then(function (resp) {
-            console.log(resp.data);
-            self.$awn.success(`Мастер ${worker.username} сохранен`);
-          })
-          .catch(function (err) {
-            console.log(err);
-            if (err.response && err.response.data) {
-              const errors = err.response.data;
-              const errorMessages = Object.values(errors).flat().join(', ');
-              self.$awn.alert(errorMessages);
-            } else {
-              self.$awn.alert('Произошла ошибка при сохранении мастера.');
+    let self = this;
+
+    const workersArray = Array.isArray(worker) ? worker : [worker];
+
+    axios.post(`/api/workers/update/`, workersArray)
+      .then(function (resp) {
+        console.log(resp.data);
+        if (resp.status >= 200 && resp.status < 300) {
+          self.init();
+
+          if (workersArray.length === 1) {
+            self.$awn.success(`Мастер ${workersArray[0].username} сохранен`);
+          } else {
+            self.$awn.success(`Все мастера обновлены.`);
+          }
+        }
+      })
+      .catch(function (err) {
+        console.log(err);
+        if (err.response && err.response.data) {
+          const errors = err.response.data;
+
+          // Обработка ошибки валидации
+          if (errors.error && errors.error.includes("Ошибка валидации данных пользователя")) {
+            // Извлекаем ID пользователя и поле с ошибкой
+            const errorMessage = errors.error;
+            const userIdMatch = errorMessage.match(/пользователя (\d+):/);
+            const fieldMatch = errorMessage.match(/'(\w+)':/);
+
+            if (userIdMatch && fieldMatch) {
+              const userId = parseInt(userIdMatch[1], 10);
+              const field = fieldMatch[1];
+
+              // Подсветка ячейки
+              self.highlightErrorCell(userId, field);
             }
-          });
-    },
+          }
+
+          const errorMessages = Object.values(errors).flat().join(', ');
+          self.$awn.alert(errorMessages);
+        } else {
+          self.$awn.alert('Произошла ошибка при сохранении мастера.');
+        }
+      });
+  },
+
+  // Метод для подсветки ячейки с ошибкой
+  highlightErrorCell(userId, field) {
+    const row = document.querySelector(`tr[data-user-id="${userId}"]`);
+    if (row) {
+      const cell = row.querySelector(`td[data-field="${field}"]`);
+      if (cell) {
+        cell.classList.add('error-cell');
+        cell.querySelector('input').placeholder = '8029xxxxxxx';
+
+        setTimeout(() => {
+          cell.classList.remove('error-cell');
+        }, 8000);
+        }
+    }
+},
 
     showAddWorkerModal() {
       this.isAddWorkerModalVisible = true;
@@ -570,6 +620,7 @@ export default {
         if (isConfirmed2) {
           axios.delete(`/api/position/${p.id}/`).then(function () {
             self.getPositions();
+            self.$awn.success(`Должность "${p.name}" удалена`);
           }).catch(function (err) {
             console.log(err);
             self.$awn.alert(`Ошибка при удалении должности`);
@@ -699,5 +750,9 @@ h4 {
 
 .modal-content {
   width: 55%;
+}
+.error-cell {
+  border: 3px solid #e73a3a;
+  color: #e73a3a;
 }
 </style>

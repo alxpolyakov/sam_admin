@@ -29,7 +29,7 @@ urlpatterns = [
     path('workers/', UserListAPIView.as_view(), name='workers'),
     path('workers/sort/', UserSortView.as_view(), name='workers-sort'),
 
-    path('workers/<pk>/update/', UserListAPIView.as_view(), name='worker-update'),
+    path('workers/update/', UserListAPIView.as_view(), name='worker-update'),
     path('workers/add/', UserListAPIView.as_view(), name='worker-add'),
     path('report-cards/', ReportCardsView.as_view(), name='report-card'),
     path('reports/workers/', ReportWorkersView.as_view(), name='report-workers'),
