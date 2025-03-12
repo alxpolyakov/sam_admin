@@ -95,6 +95,7 @@ class KeyTypeEditSerializer(serializers.ModelSerializer):
 
 class ShopSerializer(serializers.ModelSerializer):
     city_name = serializers.SerializerMethodField()
+    is_capital = serializers.SerializerMethodField()
 
     def get_city_name(self, obj):
         try:
@@ -102,10 +103,16 @@ class ShopSerializer(serializers.ModelSerializer):
         except AttributeError:
             return
 
+    def get_is_capital(self, obj):
+        try:
+            return obj.city.is_capital
+        except AttributeError:
+            return
+
     class Meta:
         model = Shop
         fields = ['id', 'name', 'phone', 'time_on', 'time_off', 'city_id', 'sort', 'city_name',
-                  'show_report']
+                  'show_report', 'is_capital']
 
 
 class WasteSerializer(serializers.ModelSerializer):
@@ -205,7 +212,7 @@ class ProductsRequestSerializer(serializers.ModelSerializer):
 class UserSerializer(serializers.ModelSerializer):
     gids = serializers.SerializerMethodField('get_gids')
     shops = serializers.SerializerMethodField('get_shops')
-
+    is_capital = serializers.SerializerMethodField()
     cities = serializers.SerializerMethodField('get_cities')
 
     def get_cities(self, obj):
@@ -225,10 +232,16 @@ class UserSerializer(serializers.ModelSerializer):
     def get_gids(self, obj):
         return obj.get_gids()
 
+    def get_is_capital(self, obj):
+        try:
+            return obj.city.is_capital
+        except AttributeError:
+            return
+
     class Meta:
         model = User
         fields = ['id', 'username', 'gids', 'shops', 'is_active', 'groups', 'sort', 'sort_schedule', 'show_report',
-                  'phone', 'cities', 'is_visible', 'position', 'city']
+                  'phone', 'cities', 'is_visible', 'position', 'city', 'is_capital']
 
 
 class UserUpdateSerializer(serializers.ModelSerializer):

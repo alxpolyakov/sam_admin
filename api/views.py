@@ -25,7 +25,7 @@ from app.models import Product, Order, ShopUserAssign, Shop, User, UserShops, Ci
 from django.utils.timezone import now
 from django.db.models import Sum, Q, F, Count
 from django.db.models.expressions import RawSQL, Subquery, OuterRef
-from django.db import connection
+from django.db import connection, transaction
 from decimal import Decimal
 from django.contrib.auth.models import Group
 from datetime import timedelta, datetime
@@ -914,9 +914,11 @@ class UserListAPIView(APIView):
             qs = qs.filter(sort_schedule__isnull=False)
         if request.GET.get('task', None) == 'schedule-config':
             qs = User.objects.exclude(is_superuser=True).order_by('sort_schedule', 'username')
-        if request.GET.get('cities', None) is not None and request.GET.get('cities', None) != '':
-            cities = request.GET.get('cities', None).split(',')
-            qs = qs.filter(Q(city_id__in=cities) | Q(city_id__isnull=True)).distinct()
+        is_capital = request.GET.get('is_capital', None)
+        if is_capital is not None and is_capital != '':
+            is_capital = is_capital.lower() == 'true'
+            qs = qs.filter(Q(city__is_capital=is_capital) | Q(city_id__isnull=True)).distinct()
+
         filter_state = request.GET.get('state', None)
         if filter_state == '1':
             qs = qs.filter(is_active=True)
@@ -925,19 +927,59 @@ class UserListAPIView(APIView):
         ser = UserSerializer(qs, many=True)
         return Response(ser.data)
 
-    def post(self, request, pk, *args, **kwargs):
-        user = User.objects.get(id=pk)
-        ser = UserUpdateSerializer(instance=user, data=request.data)
-        if ser.is_valid():
-            ser.save()
-            return Response({'success': True, 'id': ser.instance.id})
-        return Response(ser.errors, status=400)
+    @transaction.atomic
+    def post(self, request, *args, **kwargs):
+        data = request.data
+
+        if isinstance(data, dict):
+            data = [data]
+
+        try:
+            updated_users = []
+            for user_data in data:
+                user_id = user_data.get('id')
+                if not user_id:
+                    raise ValueError("Отсутствует ID пользователя")
+
+                user = User.objects.get(id=user_id)
+
+                user_serializer = UserSerializer(user, data=user_data, partial=True)
+                if not user_serializer.is_valid():
+                    raise ValueError(f"Ошибка валидации данных пользователя {user_id}: {user_serializer.errors}")
+
+                user_serializer.save()
+
+                shops = list(set(user_data.get('shops', [])))  # Удаляем дубликаты
+                if shops:
+                    existing_shops = set(UserShops.objects.filter(user=user).values_list('shop_id', flat=True))
+                    new_shops = set(shops) - existing_shops
+                    new_user_shops = [UserShops(user=user, shop_id=shop_id) for shop_id in new_shops]
+                    UserShops.objects.bulk_create(new_user_shops, ignore_conflicts=True)
+                    UserShops.objects.filter(user=user).exclude(shop_id__in=shops).delete()
+                updated_users.append(user_serializer.data)
+
+            return Response({'ok': True, 'updated_users': updated_users})
+
+        except User.DoesNotExist:
+            return Response({'error': f'Пользователь не найден {user.username}'}, status=404)
+        except ValueError as e:
+            return Response({'error': str(e)}, status=400)
+        except Exception as e:
+            return Response({'error': f"Произошла ошибка: {str(e)}"}, status=500)
 
     def put(self, request, *args, **kwargs):
         ser = UserCreateSerializer(data=request.data)
         if ser.is_valid():
             item = ser.save()
             return Response({'success': True, 'id': item.id})
+
+    def delete(self, request, pk, *args, **kwargs):
+        try:
+            user = User.objects.get(pk=pk)
+            user.delete()
+            return Response({'success': True}, status=204)
+        except User.DoesNotExist:
+            return Response({'error': 'User not found'}, status=404)
 
 
 class UserSortView(APIView):
