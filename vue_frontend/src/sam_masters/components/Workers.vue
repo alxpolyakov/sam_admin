@@ -562,7 +562,7 @@ export default {
         return;
       }
       let self = this;
-      axios.post(`/api/workers/update/`, [worker])
+      axios.post(`/api/workers/update/`, worker)
           .then(function (resp) {
             console.log(resp.data);
             if (resp.status >= 200 && resp.status < 300) {
@@ -572,6 +572,7 @@ export default {
                 self.originalWorkers[index] = JSON.parse(JSON.stringify(worker));
               }
               self.$awn.success(`Мастер ${worker.username} сохранен`);
+              self.init()
             }
           })
           .catch(function (err) {
