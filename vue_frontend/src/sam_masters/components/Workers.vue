@@ -54,7 +54,7 @@
               </li>
 
               <li class="list-group-item p-1 ml-3">
-                <button class="btn btn-info btn-z" @click="saveWorker(workers)">
+                <button class="btn btn-info btn-z" @click="saveAllChanges">
                   <i data-v-4d4f4093="" class="fa-solid fa-floppy-disk"></i>&nbsp;Сохранить все измения
                 </button>
               </li>
@@ -216,12 +216,12 @@
                 </td>
                 <td class="">
                   <div class="d-flex align-items-center">
-                  <button class="btn btn-sm btn-primary" @click="saveWorker(u)" title="Сохранить">
-                    <i class="fa-solid fa-floppy-disk"></i>
-                  </button>
-                  <button class="btn btn-sm btn-danger" @click="deleteWorker(u)" title="Удалить">
-                    <i class="fa-solid fa-trash"></i>
-                  </button>
+                    <button class="btn btn-sm btn-primary" @click="saveWorker(u)" title="Сохранить">
+                      <i class="fa-solid fa-floppy-disk"></i>
+                    </button>
+                    <button class="btn btn-sm btn-danger" @click="deleteWorker(u)" title="Удалить">
+                      <i class="fa-solid fa-trash"></i>
+                    </button>
                   </div>
                 </td>
 
@@ -264,12 +264,12 @@
                     <td class="btn-group-xs nowrap">
                       <div class="d-flex align-items-center">
 
-                      <button class="btn btn-sm btn-primary" @click="savePosition(p)">
-                        <i class="fa-solid fa-floppy-disk"></i>
-                      </button>
-                      <button class="btn btn-sm btn-danger" @click="deletePosition(p)">
-                        <i class="fa-solid fa-trash"></i>
-                      </button>
+                        <button class="btn btn-sm btn-primary" @click="savePosition(p)">
+                          <i class="fa-solid fa-floppy-disk"></i>
+                        </button>
+                        <button class="btn btn-sm btn-danger" @click="deletePosition(p)">
+                          <i class="fa-solid fa-trash"></i>
+                        </button>
                       </div>
                     </td>
                   </tr>
@@ -308,14 +308,14 @@
                       <input type="number" v-model.lazy="c.ordering" class="form-control input-small">
                     </td>
                     <td class="btn-group-xs nowrap">
-                       <div class="d-flex align-items-center">
-                      <button class="btn btn-sm btn-primary" @click="saveCity(c)">
-                        <i class="fa-solid fa-floppy-disk"></i>
-                      </button>
-                      <button class="btn btn-sm btn-danger" @click="deleteCity(c)">
-                        <i class="fa-solid fa-trash"></i>
-                      </button>
-                       </div>
+                      <div class="d-flex align-items-center">
+                        <button class="btn btn-sm btn-primary" @click="saveCity(c)">
+                          <i class="fa-solid fa-floppy-disk"></i>
+                        </button>
+                        <button class="btn btn-sm btn-danger" @click="deleteCity(c)">
+                          <i class="fa-solid fa-trash"></i>
+                        </button>
+                      </div>
                     </td>
                   </tr>
                   </tbody>
@@ -366,10 +366,12 @@ export default {
       isAddWorkerModalVisible: false,
       user: JSON.parse(document.getElementById('userData').innerText),
       workers: [],
+      originalWorkers: [],
       is_capital: true,
       shopsX: shopsX,
       appShops: appShops,
       cities: cities,
+      originalCities: [],
       newUser: {
         username: '',
         phone: '',
@@ -378,6 +380,7 @@ export default {
       filterState: 0,
       minskOrRegion: '1',
       positions: [],
+      originalPositions: [],
       newPosition: {
         name: null
       },
@@ -396,37 +399,64 @@ export default {
   methods: {
 
     async init() {
-      if (isLoading) return; // Предотвращаем повторный вызов
-      isLoading = true; // Устанавливаем флаг
-
-      let self = this;
-      NProgress.start(); // Запуск прогресс-бара
-
+      if (isLoading) return;
+      isLoading = true;
+      NProgress.start();
       try {
-        let url = '/api/workers/?task=edit&is_capital=' + self.is_capital;
-        let filter = parseInt(self.filterState);
-        if (filter === 1) {
-          url += '&state=1';
-        } else if (filter === 2) {
-          url += '&state=2';
-        }
-
-        const workersResponse = await axios.get(url);
-        self.workers = workersResponse.data;
-
-        await self.getPositions(); // Дожидаемся завершения загрузки должностей
+        const [workersResponse, positionsResponse, citiesResponse] = await Promise.all([
+          axios.get(`/api/workers/?task=edit&is_capital=${this.is_capital}&state=${this.filterState}`),
+          axios.get('/api/position/'),
+          axios.get('/api/city/'),
+        ]);
+        this.workers = workersResponse.data;
+        this.originalWorkers = JSON.parse(JSON.stringify(workersResponse.data));
+        this.positions = positionsResponse.data;
+        this.originalPositions = JSON.parse(JSON.stringify(positionsResponse.data));
+        this.cities = citiesResponse.data;
+        this.originalCities = JSON.parse(JSON.stringify(citiesResponse.data));
       } catch (err) {
         console.log(err);
+        this.$awn.alert('Ошибка при загрузке данных');
       } finally {
-        NProgress.done(); // Завершение прогресс-бара после завершения всех запросов
-        isLoading = false; // Сбрасываем флаг
+        NProgress.done();
+        isLoading = false;
       }
     },
 
-    getCities() {
+    hasEntityChanged(entity, originalEntities) {
+      if (!originalEntities || !Array.isArray(originalEntities)) {
+        console.error('originalEntities не инициализирован или не является массивом');
+        return false;
+      }
+      const originalEntity = originalEntities.find(e => e.id === entity.id);
+      return JSON.stringify(entity) !== JSON.stringify(originalEntity);
+    },
+
+    getChangedWorkers() {
+      let changedWorkers = [];
+      this.workers.forEach((worker, index) => {
+        let originalWorker = this.originalWorkers[index];
+        if (JSON.stringify(worker) !== JSON.stringify(originalWorker)) {
+          changedWorkers.push(worker);
+        }
+      });
+      return changedWorkers;
+    },
+
+    saveAllChanges() {
+      let changedWorkers = this.getChangedWorkers();
+      if (changedWorkers.length === 0) {
+        this.$awn.info('Нет изменений для сохранения');
+        return;
+      }
+      this.saveWorker(changedWorkers);
+    },
+
+    async getCities() {
       let self = this
-      axios.get('/api/city/').then(function (resp) {
+      await axios.get('/api/city/').then(function (resp) {
         self.cities = resp.data
+        self.originalCities = JSON.parse(JSON.stringify(resp.data));
       }).catch(function (err) {
         console.log(err)
       })
@@ -451,7 +481,7 @@ export default {
           break;
         }
         if (/^-?\d+$/.test(cityOrdering)) {
-          break; // Выход из цикла, если значение прошло валидацию
+          break;
         } else {
           alert("Некорректное значение сортировки. Введите целое число (например, 5 или -3).");
         }
@@ -474,15 +504,25 @@ export default {
           });
     },
 
-    saveCity(c) {
-      let self = this
-      axios.post(`/api/city/${c.id}/`, c).then(function () {
-        self.$awn.success(`Город ${c.name} успешно сохранен`);
-
-      }).catch(function (err) {
-        self.$awn.alert(`Город ${c.name} не удалось сохранить`);
-        console.log(err);
-      })
+    saveCity(city) {
+      if (!this.hasEntityChanged(city, this.originalCities)) {
+        this.$awn.info('Нет изменений для сохранения');
+        return;
+      }
+      let self = this;
+      axios.post(`/api/city/${city.id}/`, city)
+          .then(() => {
+            // Обновляем исходные данные для этого города
+            let index = self.originalCities.findIndex(c => c.id === city.id);
+            if (index !== -1) {
+              self.originalCities[index] = JSON.parse(JSON.stringify(city));
+            }
+            self.$awn.success(`Город ${city.name} успешно сохранен`);
+          })
+          .catch((err) => {
+            console.error(err);
+            self.$awn.alert('Ошибка при сохранении города');
+          });
     },
 
     deleteCity(c) {
@@ -509,57 +549,52 @@ export default {
       try {
         const positionsResponse = await axios.get('/api/position/');
         self.positions = positionsResponse.data;
+        self.originalPositions = JSON.parse(JSON.stringify(positionsResponse.data));
       } catch (err) {
         console.log(err);
+        self.$awn.alert(err);
       }
     },
 
     saveWorker(worker) {
-    let self = this;
-
-    const workersArray = Array.isArray(worker) ? worker : [worker];
-
-    axios.post(`/api/workers/update/`, workersArray)
-      .then(function (resp) {
-        console.log(resp.data);
-        if (resp.status >= 200 && resp.status < 300) {
-          self.init();
-
-          if (workersArray.length === 1) {
-            self.$awn.success(`Мастер ${workersArray[0].username} сохранен`);
-          } else {
-            self.$awn.success(`Все мастера обновлены.`);
-          }
-        }
-      })
-      .catch(function (err) {
-        console.log(err);
-        if (err.response && err.response.data) {
-          const errors = err.response.data;
-
-          // Обработка ошибки валидации
-          if (errors.error && errors.error.includes("Ошибка валидации данных пользователя")) {
-            // Извлекаем ID пользователя и поле с ошибкой
-            const errorMessage = errors.error;
-            const userIdMatch = errorMessage.match(/пользователя (\d+):/);
-            const fieldMatch = errorMessage.match(/'(\w+)':/);
-
-            if (userIdMatch && fieldMatch) {
-              const userId = parseInt(userIdMatch[1], 10);
-              const field = fieldMatch[1];
-
-              // Подсветка ячейки
-              self.highlightErrorCell(userId, field);
+      if (!this.hasEntityChanged(worker, this.originalWorkers)) {
+        this.$awn.info('Нет изменений для сохранения');
+        return;
+      }
+      let self = this;
+      axios.post(`/api/workers/update/`, [worker])
+          .then(function (resp) {
+            console.log(resp.data);
+            if (resp.status >= 200 && resp.status < 300) {
+              // Обновляем исходные данные для этой записи
+              let index = self.originalWorkers.findIndex(w => w.id === worker.id);
+              if (index !== -1) {
+                self.originalWorkers[index] = JSON.parse(JSON.stringify(worker));
+              }
+              self.$awn.success(`Мастер ${worker.username} сохранен`);
             }
-          }
-
-          const errorMessages = Object.values(errors).flat().join(', ');
-          self.$awn.alert(errorMessages);
-        } else {
-          self.$awn.alert('Произошла ошибка при сохранении мастера.');
-        }
-      });
-  },
+          })
+          .catch(function (err) {
+            console.log(err);
+            if (err.response && err.response.data) {
+              const errors = err.response.data;
+              if (errors.error && errors.error.includes("Ошибка валидации данных пользователя")) {
+                const errorMessage = errors.error;
+                const userIdMatch = errorMessage.match(/пользователя (\d+):/);
+                const fieldMatch = errorMessage.match(/'(\w+)':/);
+                if (userIdMatch && fieldMatch) {
+                  const userId = parseInt(userIdMatch[1], 10);
+                  const field = fieldMatch[1];
+                  self.highlightErrorCell(userId, field);
+                }
+              }
+              const errorMessages = Object.values(errors).flat().join(', ');
+              self.$awn.alert(errorMessages);
+            } else {
+              self.$awn.alert('Произошла ошибка при сохранении мастера.');
+            }
+          });
+    },
 
     deleteWorker(worker) {
       let self = this;
@@ -578,21 +613,19 @@ export default {
       }
     },
 
-  // Метод для подсветки ячейки с ошибкой
-  highlightErrorCell(userId, field) {
-    const row = document.querySelector(`tr[data-user-id="${userId}"]`);
-    if (row) {
-      const cell = row.querySelector(`td[data-field="${field}"]`);
-      if (cell) {
-        cell.classList.add('error-cell');
-        cell.querySelector('input').placeholder = '8029xxxxxxx';
-
-        setTimeout(() => {
-          cell.classList.remove('error-cell');
-        }, 8000);
+    // Метод для подсветки ячейки с ошибкой
+    highlightErrorCell(userId, field) {
+      const row = document.querySelector(`tr[data-user-id="${userId}"]`);
+      if (row) {
+        const cell = row.querySelector(`td[data-field="${field}"]`);
+        if (cell) {
+          cell.classList.add('error-cell');
+          setTimeout(() => {
+            cell.classList.remove('error-cell');
+          }, 8000);
         }
-    }
-},
+      }
+    },
 
     showAddWorkerModal() {
       this.isAddWorkerModalVisible = true;
@@ -676,11 +709,20 @@ export default {
       }
     },
 
-    savePosition(p) {
-      const self = this; // Сохраняем контекст
-      axios.post(`/api/position/${p.id}/`, p)
+    savePosition(position) {
+      if (!this.hasEntityChanged(position, this.originalPositions)) {
+        this.$awn.info('Нет изменений для сохранения');
+        return;
+      }
+      let self = this;
+      axios.post(`/api/position/${position.id}/`, position)
           .then(() => {
-            self.$awn.success(`Должность ${p.name} успешно сохранена`);
+            // Обновляем исходные данные для этой должности
+            let index = self.originalPositions.findIndex(p => p.id === position.id);
+            if (index !== -1) {
+              self.originalPositions[index] = JSON.parse(JSON.stringify(position));
+            }
+            self.$awn.success(`Должность ${position.name} успешно сохранена`);
           })
           .catch((err) => {
             console.error(err);
@@ -689,30 +731,21 @@ export default {
     },
 
     filteredShops() {
-      if (this.is_capital === true) {
-
-        return this.appShops.filter(shop => shop.is_capital === true);
-      } else {
-        return this.appShops.filter(shop => shop.is_capital === false);
-      }
+      return this.appShops.filter(shop => shop.is_capital === this.is_capital);
     },
 
     checkShops(user, type) {
       if (type === -1) {
         user.shops = [];
-      } else if (type === 0) {
-        user.shops = this.filteredShops(user).map(shop => shop.id);
-      } else if (type === 1) {
-        user.shops = this.filteredShops(user).map(shop => shop.id);
+      } else {
+        user.shops = this.filteredShops().map(shop => shop.id);
       }
     },
 
     changeCities(val) {
-      let self = this;
-      self.minskOrRegion = val;
-      self.is_capital = true;
-      self.is_capital = self.minskOrRegion > 0;
-      self.init();
+      this.minskOrRegion = val;
+      this.is_capital = val > 0;
+      this.init();
     },
   },
 }
@@ -755,20 +788,20 @@ h4 {
 }
 
 .nav-container {
-  display: flex; /* Выравниваем элементы в ряд */
-  justify-content: space-between; /* Размещаем элементы по бокам */
-  align-items: center; /* Центрируем по вертикали */
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
 }
 
 .nav-tabs {
-  margin: 0; /* Убираем отступы списка */
-  padding: 0; /* Убираем внутренние отступы */
-  list-style: none; /* Убираем маркеры списка */
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .header-title {
-  margin: 0; /* Убираем отступы у заголовка */
-  text-align: right; /* Выравниваем текст по правому краю */
+  margin: 0;
+  text-align: right;
 }
 
 .badge {
@@ -779,8 +812,8 @@ h4 {
 .modal-content {
   width: 55%;
 }
+
 .error-cell {
-  border: 3px solid #e73a3a;
-  color: #e73a3a;
+  border: 2px solid #e73a3a;
 }
 </style>
