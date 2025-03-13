@@ -178,24 +178,24 @@
               <tr v-for="(u, idx) in workers" :key="u.id" :data-user-id="u.id">
                 <td>{{ idx + 1 }}</td>
                 <td style="width: 250px; min-width: 180px" data-field="username">
-                  <input class="form-control input-small input-wide input-sm" v-model.lazy="u.username"
+                  <input class="form-control input-small input-wide input-sm" v-model="u.username"
                          style="width: 100%">
                 </td>
                 <td class="form-group" style="width: 150px; min-width: 150px" data-field="position">
-                  <select class="form-control input-small input-sm" v-model.lazy="u.position" style="width: 100%">
+                  <select class="form-control input-small input-sm" v-model="u.position" style="width: 100%">
                     <option :value="null" class="badge"></option>
                     <option v-for="p in positions" :key="p.id" :value="p.id" v-text="p.name"></option>
                   </select>
                 </td>
                 <td class="form-group" style="width: 140px; min-width: 140px" data-field="city">
-                  <select class="form-control input-small input-sm" v-model.lazy.trim="u.city" style="width: 100%">
+                  <select class="form-control input-small input-sm" v-model.trim="u.city" style="width: 100%">
                     <option></option>
                     <option v-for="c in cities" :key="c.id" :value="c.id" v-text="c.name"></option>
                   </select>
                 </td>
 
                 <td class="form-group" style="min-width: 110px; width: 110px" data-field="phone">
-                  <input class="form-control input-small input-phone input-sm" v-model.lazy="u.phone"
+                  <input class="form-control input-small input-phone input-sm" v-model="u.phone"
                          style="width: 100%">
                 </td>
                 <td style="min-width: 120px;">
@@ -208,12 +208,12 @@
                 </td>
                 <td class="" data-field="is_active">
                   <div class="form-check">
-                    <input class="form-check-input" v-model.lazy="u.is_active" type="checkbox">
+                    <input class="form-check-input" v-model="u.is_active" type="checkbox">
                   </div>
                 </td>
                 <td class="" data-field="show_report">
                   <div class="form-check">
-                    <input class="form-check-input" v-model.lazy="u.show_report" type="checkbox">
+                    <input class="form-check-input" v-model="u.show_report" type="checkbox">
                   </div>
                 </td>
                 <td class="">
@@ -261,7 +261,7 @@
                   <tr v-for="(p, i) in positions" :key="p.id">
                     <td v-text="i+1"></td>
                     <td class="form-group">
-                      <input type="text" v-model.lazy="p.name" class="form-control input-small">
+                      <input type="text" v-model="p.name" class="form-control input-small">
                     </td>
                     <td class="btn-group-xs nowrap">
                       <div class="d-flex align-items-center">
@@ -304,10 +304,10 @@
                   <tr v-for="(c, i) in cities" :key="c.id">
                     <td v-text="i+1"></td>
                     <td class="form-group">
-                      <input type="text" v-model.lazy="c.name" class="form-control input-small">
+                      <input type="text" v-model="c.name" class="form-control input-small">
                     </td>
                     <td class="form-group" style="width: 50px">
-                      <input type="number" v-model.lazy="c.ordering" class="form-control input-small">
+                      <input type="number" v-model="c.ordering" class="form-control input-small">
                     </td>
                     <td class="btn-group-xs nowrap">
                       <div class="d-flex align-items-center">
@@ -396,8 +396,12 @@ export default {
     }
   },
   components: {},
-  mounted() {
-    this.init()
+ mounted() {
+    window.addEventListener('beforeunload', this.handleBeforeUnload);
+    this.init();
+  },
+    beforeDestroy() {
+    window.removeEventListener('beforeunload', this.handleBeforeUnload);
   },
 
   methods: {
@@ -446,6 +450,35 @@ export default {
       return JSON.stringify(entity) !== JSON.stringify(originalEntity);
     },
 
+    hasUnsavedChanges() {
+  const hasChangedWorkers = this.workers.some(worker => {
+    const changed = this.hasEntityChanged(worker, this.originalWorkers);
+    if (changed) console.log('Изменен сотрудник:', worker.username);
+    return changed;
+  });
+
+  const hasChangedPositions = this.positions.some(position => {
+    const changed = this.hasEntityChanged(position, this.originalPositions);
+    if (changed) console.log('Изменена должность:', position.name);
+    return changed;
+  });
+
+  const hasChangedCities = this.cities.some(city => {
+    const changed = this.hasEntityChanged(city, this.originalCities);
+    if (changed) console.log('Изменен город:', city.name);
+    return changed;
+  });
+
+  return hasChangedWorkers || hasChangedPositions || hasChangedCities;
+},
+
+    handleBeforeUnload(event) {
+    if (this.hasUnsavedChanges()) {
+      event.preventDefault();
+      event.returnValue = ''; // Для совместимости с некоторыми браузерами
+    }
+  },
+
     getChangedWorkers() {
       let changedWorkers = [];
       this.workers.forEach((worker, index) => {
@@ -457,14 +490,27 @@ export default {
       return changedWorkers;
     },
 
-    saveAllChanges() {
-      let changedWorkers = this.getChangedWorkers();
-      if (changedWorkers.length === 0) {
-        this.$awn.info('Нет изменений для сохранения');
-        return;
-      }
-      this.saveWorker(changedWorkers);
-    },
+    async saveAllChanges() {
+    const changedWorkers = this.workers.filter(worker =>
+      this.hasEntityChanged(worker, this.originalWorkers)
+    );
+
+    if (changedWorkers.length === 0) {
+      this.$awn.info('Нет изменений для сохранения');
+      return false;
+    }
+
+    try {
+      await axios.post(`/api/workers/update/`, changedWorkers);
+      this.$awn.success('Все изменения успешно сохранены');
+      this.init(); // Обновляем данные после сохранения
+      return true;
+    } catch (err) {
+      console.error(err);
+      this.$awn.alert('Ошибка при сохранении изменений');
+      return false;
+    }
+  },
 
     async getCities() {
       let self = this
