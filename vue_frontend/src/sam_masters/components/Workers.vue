@@ -14,7 +14,6 @@
               <a class="nav-link" data-toggle="tab" href="#qwe">Города</a>
             </li>
           </ul>
-          <h3 class="header-title badge bg-warning">Мастера</h3>
         </div>
         <div class="tab-content mt-1">
           <div id="workers" role="tabpanel" class="tab-pane active">
@@ -116,6 +115,51 @@
             </div>
             <div class="modal-backdrop fade" :class="{ show: isShopsModalVisible }" v-if="isShopsModalVisible"></div>
 
+                       <!-- start Модальное окно для добавления сотрудника -->
+              <div class="modal fade"
+                   :class="{show: isAddWorkerModalVisible}"
+                   :style="isAddWorkerModalVisible ? 'display: block;' : 'display: none;'"
+                   tabindex="-1"
+                   role="dialog"
+                   @click.self="closeModal">
+
+                <div class="modal-dialog" role="document">
+                  <div class="modal-content">
+                    <div class="modal-header">
+                      <h5 class="modal-title">Добавить сотрудника</h5>
+                      <button type="button" class="close" @click="closeModal">
+                        <span aria-hidden="true">×</span>
+                      </button>
+                    </div>
+                    <div class="modal-body">
+                      <div class="form-group">
+                        <label>ФИО</label>
+                        <input type="text" class="form-control" v-model.lazy="newUser.username"
+                               placeholder="Введите ФИО"/>
+                      </div>
+                      <div class="form-group">
+                        <label>Телефон</label>
+                        <input type="text" class="form-control" v-model.lazy="newUser.phone"
+                               placeholder="Введите телефон"/>
+                      </div>
+                      <div class="form-group">
+                        <label>Город</label>
+                        <select class="form-control" v-model.lazy="newUser.city">
+                          <option v-for="city in cities" :key="city.id" :value="city.id">{{ city.name }}</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div class="modal-footer">
+                      <button type="button" class="btn btn-secondary" @click="closeModal">Закрыть</button>
+                      <button type="button" class="btn btn-primary" @click="addUser">Добавить</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="modal-backdrop fade" :class="{show: isAddWorkerModalVisible}"
+                   v-if="isAddWorkerModalVisible"></div>
+            <!-- end Модальное окно для добавления сотрудника -->
+
             <table class="table table-responsive table-sm" id="main_table">
               <thead class="">
               <tr>
@@ -139,7 +183,7 @@
                 </td>
                 <td class="form-group" style="width: 150px; min-width: 150px" data-field="position">
                   <select class="form-control input-small input-sm" v-model.lazy="u.position" style="width: 100%">
-                    <option :value="null"></option>
+                    <option :value="null" class="badge"></option>
                     <option v-for="p in positions" :key="p.id" :value="p.id" v-text="p.name"></option>
                   </select>
                 </td>
@@ -177,7 +221,7 @@
                     <button class="btn btn-sm btn-primary" @click="saveWorker(u)" title="Сохранить">
                       <i class="fa-solid fa-floppy-disk"></i>
                     </button>
-                    <button class="btn btn-sm btn-danger" @click="deleteWorker(u)" title="Удалить">
+                    <button class="btn btn-sm btn-danger ml-2px" @click="deleteWorker(u)" title="Удалить">
                       <i class="fa-solid fa-trash"></i>
                     </button>
                   </div>
@@ -225,7 +269,7 @@
                         <button class="btn btn-sm btn-primary" @click="savePosition(p)">
                           <i class="fa-solid fa-floppy-disk"></i>
                         </button>
-                        <button class="btn btn-sm btn-danger" @click="deletePosition(p)">
+                        <button class="btn btn-sm btn-danger ml-2px" @click="deletePosition(p)">
                           <i class="fa-solid fa-trash"></i>
                         </button>
                       </div>
@@ -267,10 +311,10 @@
                     </td>
                     <td class="btn-group-xs nowrap">
                       <div class="d-flex align-items-center">
-                        <button class="btn btn-sm btn-primary" @click="saveCity(c)">
+                        <button class="btn btn-sm btn-primary me-2" @click="saveCity(c)">
                           <i class="fa-solid fa-floppy-disk"></i>
                         </button>
-                        <button class="btn btn-sm btn-danger" @click="deleteCity(c)">
+                        <button class="btn btn-sm btn-danger ml-2px" @click="deleteCity(c)">
                           <i class="fa-solid fa-trash"></i>
                         </button>
                       </div>
@@ -802,4 +846,12 @@ h4 {
   font-size: 12px;
 }
 
+i:hover {
+  transform: scale(1.16);
+}
+
+.ml-2px {
+  margin-left: 2px;
+}
 </style>
+
