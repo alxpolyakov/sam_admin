@@ -14,7 +14,6 @@
               <a class="nav-link" data-toggle="tab" href="#qwe">Города</a>
             </li>
           </ul>
-          <h3 class="header-title badge bg-warning">Мастера</h3>
         </div>
         <div class="tab-content mt-1">
           <div id="workers" role="tabpanel" class="tab-pane active">
@@ -55,7 +54,7 @@
 
               <li class="list-group-item p-1 ml-3">
                 <button class="btn btn-info btn-z" @click="saveAllChanges">
-                  <i data-v-4d4f4093="" class="fa-solid fa-floppy-disk"></i>&nbsp;Сохранить все измения
+                  <i class="fa-solid fa-floppy-disk"></i>&nbsp;Сохранить все измения
                 </button>
               </li>
             </ul>
@@ -116,6 +115,51 @@
             </div>
             <div class="modal-backdrop fade" :class="{ show: isShopsModalVisible }" v-if="isShopsModalVisible"></div>
 
+                       <!-- start Модальное окно для добавления сотрудника -->
+              <div class="modal fade"
+                   :class="{show: isAddWorkerModalVisible}"
+                   :style="isAddWorkerModalVisible ? 'display: block;' : 'display: none;'"
+                   tabindex="-1"
+                   role="dialog"
+                   @click.self="closeModal">
+
+                <div class="modal-dialog" role="document">
+                  <div class="modal-content">
+                    <div class="modal-header">
+                      <h5 class="modal-title">Добавить сотрудника</h5>
+                      <button type="button" class="close" @click="closeModal">
+                        <span aria-hidden="true">×</span>
+                      </button>
+                    </div>
+                    <div class="modal-body">
+                      <div class="form-group">
+                        <label>ФИО</label>
+                        <input type="text" class="form-control" v-model.lazy="newUser.username"
+                               placeholder="Введите ФИО"/>
+                      </div>
+                      <div class="form-group">
+                        <label>Телефон</label>
+                        <input type="text" class="form-control" v-model.lazy="newUser.phone"
+                               placeholder="Введите телефон"/>
+                      </div>
+                      <div class="form-group">
+                        <label>Город</label>
+                        <select class="form-control" v-model.lazy="newUser.city">
+                          <option v-for="city in cities" :key="city.id" :value="city.id">{{ city.name }}</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div class="modal-footer">
+                      <button type="button" class="btn btn-secondary" @click="closeModal">Закрыть</button>
+                      <button type="button" class="btn btn-primary" @click="addUser">Добавить</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="modal-backdrop fade" :class="{show: isAddWorkerModalVisible}"
+                   v-if="isAddWorkerModalVisible"></div>
+            <!-- end Модальное окно для добавления сотрудника -->
+
             <table class="table table-responsive table-sm" id="main_table">
               <thead class="">
               <tr>
@@ -134,24 +178,24 @@
               <tr v-for="(u, idx) in workers" :key="u.id" :data-user-id="u.id">
                 <td>{{ idx + 1 }}</td>
                 <td style="width: 250px; min-width: 180px" data-field="username">
-                  <input class="form-control input-small input-wide input-sm" v-model.lazy="u.username"
+                  <input class="form-control input-small input-wide input-sm" v-model="u.username"
                          style="width: 100%">
                 </td>
                 <td class="form-group" style="width: 150px; min-width: 150px" data-field="position">
-                  <select class="form-control input-small input-sm" v-model.lazy="u.position" style="width: 100%">
-                    <option :value="null"></option>
+                  <select class="form-control input-small input-sm" v-model="u.position" style="width: 100%">
+                    <option :value="null" class="badge"></option>
                     <option v-for="p in positions" :key="p.id" :value="p.id" v-text="p.name"></option>
                   </select>
                 </td>
                 <td class="form-group" style="width: 140px; min-width: 140px" data-field="city">
-                  <select class="form-control input-small input-sm" v-model.lazy.trim="u.city" style="width: 100%">
+                  <select class="form-control input-small input-sm" v-model.trim="u.city" style="width: 100%">
                     <option></option>
                     <option v-for="c in cities" :key="c.id" :value="c.id" v-text="c.name"></option>
                   </select>
                 </td>
 
                 <td class="form-group" style="min-width: 110px; width: 110px" data-field="phone">
-                  <input class="form-control input-small input-phone input-sm" v-model.lazy="u.phone"
+                  <input class="form-control input-small input-phone input-sm" v-model="u.phone"
                          style="width: 100%">
                 </td>
                 <td style="min-width: 120px;">
@@ -164,12 +208,12 @@
                 </td>
                 <td class="" data-field="is_active">
                   <div class="form-check">
-                    <input class="form-check-input" v-model.lazy="u.is_active" type="checkbox">
+                    <input class="form-check-input" v-model="u.is_active" type="checkbox">
                   </div>
                 </td>
                 <td class="" data-field="show_report">
                   <div class="form-check">
-                    <input class="form-check-input" v-model.lazy="u.show_report" type="checkbox">
+                    <input class="form-check-input" v-model="u.show_report" type="checkbox">
                   </div>
                 </td>
                 <td class="">
@@ -177,7 +221,7 @@
                     <button class="btn btn-sm btn-primary" @click="saveWorker(u)" title="Сохранить">
                       <i class="fa-solid fa-floppy-disk"></i>
                     </button>
-                    <button class="btn btn-sm btn-danger" @click="deleteWorker(u)" title="Удалить">
+                    <button class="btn btn-sm btn-danger ml-2px" @click="deleteWorker(u)" title="Удалить">
                       <i class="fa-solid fa-trash"></i>
                     </button>
                   </div>
@@ -217,7 +261,7 @@
                   <tr v-for="(p, i) in positions" :key="p.id">
                     <td v-text="i+1"></td>
                     <td class="form-group">
-                      <input type="text" v-model.lazy="p.name" class="form-control input-small">
+                      <input type="text" v-model="p.name" class="form-control input-small">
                     </td>
                     <td class="btn-group-xs nowrap">
                       <div class="d-flex align-items-center">
@@ -225,7 +269,7 @@
                         <button class="btn btn-sm btn-primary" @click="savePosition(p)">
                           <i class="fa-solid fa-floppy-disk"></i>
                         </button>
-                        <button class="btn btn-sm btn-danger" @click="deletePosition(p)">
+                        <button class="btn btn-sm btn-danger ml-2px" @click="deletePosition(p)">
                           <i class="fa-solid fa-trash"></i>
                         </button>
                       </div>
@@ -260,17 +304,17 @@
                   <tr v-for="(c, i) in cities" :key="c.id">
                     <td v-text="i+1"></td>
                     <td class="form-group">
-                      <input type="text" v-model.lazy="c.name" class="form-control input-small">
+                      <input type="text" v-model="c.name" class="form-control input-small">
                     </td>
                     <td class="form-group" style="width: 50px">
-                      <input type="number" v-model.lazy="c.ordering" class="form-control input-small">
+                      <input type="number" v-model="c.ordering" class="form-control input-small">
                     </td>
                     <td class="btn-group-xs nowrap">
                       <div class="d-flex align-items-center">
-                        <button class="btn btn-sm btn-primary" @click="saveCity(c)">
+                        <button class="btn btn-sm btn-primary me-2" @click="saveCity(c)">
                           <i class="fa-solid fa-floppy-disk"></i>
                         </button>
-                        <button class="btn btn-sm btn-danger" @click="deleteCity(c)">
+                        <button class="btn btn-sm btn-danger ml-2px" @click="deleteCity(c)">
                           <i class="fa-solid fa-trash"></i>
                         </button>
                       </div>
@@ -352,8 +396,12 @@ export default {
     }
   },
   components: {},
-  mounted() {
-    this.init()
+ mounted() {
+    window.addEventListener('beforeunload', this.handleBeforeUnload);
+    this.init();
+  },
+    beforeDestroy() {
+    window.removeEventListener('beforeunload', this.handleBeforeUnload);
   },
 
   methods: {
@@ -402,6 +450,35 @@ export default {
       return JSON.stringify(entity) !== JSON.stringify(originalEntity);
     },
 
+    hasUnsavedChanges() {
+  const hasChangedWorkers = this.workers.some(worker => {
+    const changed = this.hasEntityChanged(worker, this.originalWorkers);
+    if (changed) console.log('Изменен сотрудник:', worker.username);
+    return changed;
+  });
+
+  const hasChangedPositions = this.positions.some(position => {
+    const changed = this.hasEntityChanged(position, this.originalPositions);
+    if (changed) console.log('Изменена должность:', position.name);
+    return changed;
+  });
+
+  const hasChangedCities = this.cities.some(city => {
+    const changed = this.hasEntityChanged(city, this.originalCities);
+    if (changed) console.log('Изменен город:', city.name);
+    return changed;
+  });
+
+  return hasChangedWorkers || hasChangedPositions || hasChangedCities;
+},
+
+    handleBeforeUnload(event) {
+    if (this.hasUnsavedChanges()) {
+      event.preventDefault();
+      event.returnValue = 'Вы не нажали кнопку "Сохранить". Изменения будут утеряны.';
+    }
+  },
+
     getChangedWorkers() {
       let changedWorkers = [];
       this.workers.forEach((worker, index) => {
@@ -413,14 +490,27 @@ export default {
       return changedWorkers;
     },
 
-    saveAllChanges() {
-      let changedWorkers = this.getChangedWorkers();
-      if (changedWorkers.length === 0) {
-        this.$awn.info('Нет изменений для сохранения');
-        return;
-      }
-      this.saveWorker(changedWorkers);
-    },
+    async saveAllChanges() {
+    const changedWorkers = this.workers.filter(worker =>
+      this.hasEntityChanged(worker, this.originalWorkers)
+    );
+
+    if (changedWorkers.length === 0) {
+      this.$awn.info('Нет изменений для сохранения');
+      return false;
+    }
+
+    try {
+      await axios.post(`/api/workers/update/`, changedWorkers);
+      this.$awn.success('Все изменения успешно сохранены');
+      this.init(); // Обновляем данные после сохранения
+      return true;
+    } catch (err) {
+      console.error(err);
+      this.$awn.alert('Ошибка при сохранении изменений');
+      return false;
+    }
+  },
 
     async getCities() {
       let self = this
@@ -802,4 +892,12 @@ h4 {
   font-size: 12px;
 }
 
+i:hover {
+  transform: scale(1.16);
+}
+
+.ml-2px {
+  margin-left: 2px;
+}
 </style>
+
