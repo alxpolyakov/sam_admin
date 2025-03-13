@@ -54,7 +54,7 @@
 
               <li class="list-group-item p-1 ml-3">
                 <button class="btn btn-info btn-z" @click="saveAllChanges">
-                  <i data-v-4d4f4093="" class="fa-solid fa-floppy-disk"></i>&nbsp;Сохранить все измения
+                  <i class="fa-solid fa-floppy-disk"></i>&nbsp;Сохранить все измения
                 </button>
               </li>
             </ul>
@@ -475,7 +475,7 @@ export default {
     handleBeforeUnload(event) {
     if (this.hasUnsavedChanges()) {
       event.preventDefault();
-      event.returnValue = ''; // Для совместимости с некоторыми браузерами
+      event.returnValue = 'Вы не нажали кнопку "Сохранить". Изменения будут утеряны.';
     }
   },
 
