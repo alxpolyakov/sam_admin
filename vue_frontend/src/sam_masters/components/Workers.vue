@@ -479,17 +479,6 @@ export default {
     }
   },
 
-    getChangedWorkers() {
-      let changedWorkers = [];
-      this.workers.forEach((worker, index) => {
-        let originalWorker = this.originalWorkers[index];
-        if (JSON.stringify(worker) !== JSON.stringify(originalWorker)) {
-          changedWorkers.push(worker);
-        }
-      });
-      return changedWorkers;
-    },
-
     async saveAllChanges() {
     const changedWorkers = this.workers.filter(worker =>
       this.hasEntityChanged(worker, this.originalWorkers)
@@ -499,17 +488,7 @@ export default {
       this.$awn.info('Нет изменений для сохранения');
       return false;
     }
-
-    try {
-      await axios.post(`/api/workers/update/`, changedWorkers);
-      this.$awn.success('Все изменения успешно сохранены');
-      this.init(); // Обновляем данные после сохранения
-      return true;
-    } catch (err) {
-      console.error(err);
-      this.$awn.alert('Ошибка при сохранении изменений');
-      return false;
-    }
+    this.saveWorker(changedWorkers)
   },
 
     async getCities() {
@@ -644,6 +623,7 @@ export default {
             console.log(err);
             if (err.response && err.response.data) {
               const errors = err.response.data;
+              const username = workersArray[0].username
               if (errors.error && errors.error.includes("Ошибка валидации данных пользователя")) {
                 const errorMessage = errors.error;
                 const userIdMatch = errorMessage.match(/пользователя (\d+):/);
@@ -655,7 +635,7 @@ export default {
                 }
               }
               const errorMessages = Object.values(errors).flat().join(', ');
-              self.$awn.alert(errorMessages);
+              self.$awn.warning(username + '. ' + errorMessages);
             } else {
               self.$awn.alert('Произошла ошибка при сохранении мастера.');
             }
