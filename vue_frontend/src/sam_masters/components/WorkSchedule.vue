@@ -14,18 +14,19 @@
         </button>
       </div>
       <div class="col-3">
-        <div class="btn-group btn-group-toggle" data-toggle="buttons">
-          <label class="btn btn-warning" @click="changeCities(1)" for="minskOrRegion1">
-            Минск
-            <input type="radio" v-model="minskOrRegion" :value="1"
-                   :name="'minskOrRegion'" id="minskOrRegion1"
-                   @input="changeCities(1)"></label>
-          <label class="btn btn-warning" @click="changeCities(-1)" for="minskOrRegion2">
-            <input type="radio" v-model="minskOrRegion" :value="0" id="minskOrRegion2"
-                   :name="'minskOrRegion'"
-                   @input="changeCities(-1)"> Регионы
-          </label>
-        </div>
+
+<div class="btn-group btn-group-toggle" data-toggle="buttons">
+  <label class="btn btn-warning" @click="minskOrRegion = 1" for="minskOrRegion1">
+    Минск
+    <input type="radio" v-model="minskOrRegion" :value="1"
+           :name="'minskOrRegion'" id="minskOrRegion1">
+  </label>
+  <label class="btn btn-warning" @click="minskOrRegion = 0" for="minskOrRegion2">
+    Регионы
+    <input type="radio" v-model="minskOrRegion" :value="0" id="minskOrRegion2"
+           :name="'minskOrRegion'">
+  </label>
+</div>
 
       </div>
       <div class="col-3 text-right" v-if="user.gids.indexOf(1)!==-1">
@@ -181,9 +182,9 @@
 </template>
 
 <script>
+import NProgress from 'nprogress';
+import 'nprogress/nprogress.css';
 
-// const products = JSON.parse(document.getElementById('AllProducts').innerText)
-// const productX = {}
 const axios = require('axios')
 axios.defaults.xsrfHeaderName = "X-CSRFToken";
 axios.defaults.xsrfCookieName = 'csrftoken';
@@ -207,6 +208,7 @@ export default {
       dateTo: moment(prevMonday).add(6, 'days').format('YYYY-MM-DD'),
       schedule: {},
       cities: cities,
+      is_capital: true,
       minskOrRegion: 1,
       showRows: true,
       message: null,
@@ -220,23 +222,35 @@ export default {
     this.getSchedule(true)
 
   },
+  watch: {
+  minskOrRegion(newVal) {
+    this.is_capital = newVal > 0;
+    console.log(this.is_capital);
+    this.getSchedule(true)
+  }
+},
+
   methods: {
-    getSchedule(reset) {
+    async getSchedule(reset) {
+      NProgress.start();
       let self = this;
       if (reset) {
         this.message = null;
       }
       self.showRows = false
-      axios.get(self.apiURL()).then(function (resp) {
+     await axios.get(self.apiURL()).then(function (resp) {
         self.schedule = resp.data
+        NProgress.done();
         self.showRows = true
       }).catch(function (err) {
         console.log(err);
       });
     },
+
     formatSort(n) {
       return n
     },
+
     shop_options(ids) {
       let options = []
       for (let c = 0; c < ids.length; c++) {
@@ -257,7 +271,9 @@ export default {
 
       return options.sort(cmp)
     },
+
     save() {
+      NProgress.start();
       let postData = []
       let self = this
       self.schedule.users.forEach(function (user) {
@@ -267,13 +283,17 @@ export default {
       })
       axios.post(self.apiURL(), postData).then(function (resp) {
         console.log(resp)
+
         self.message = resp.data.message
+        this.$awn.success('Изменения сохранены');
         self.schedule = resp.data
         // self.getSchedule(false);
+        NProgress.done();
       }).catch(function (err) {
         console.log(err)
       })
     },
+
     apiURL() {
       let cities = []
       this.cities.forEach(function (c) {
@@ -284,35 +304,9 @@ export default {
       cities = cities.join(',')
       let dateTo = moment(this.dateTo).format('YYYY-MM-DD')
       let dateFrom = moment(this.dateFrom).format('YYYY-MM-DD')
-      return `/api/work-schedule/?dateFrom=${dateFrom}&dateTo=${dateTo}&cities=${cities}`
+      return `/api/work-schedule/?dateFrom=${dateFrom}&dateTo=${dateTo}&is_capital=${this.is_capital}`
     },
-    changeCities(val) {
 
-      let self = this;
-      self.minskOrRegion = val;
-      console.log(self.minskOrRegion)
-      self.activeCities = []
-      for (let c = 0; c < self.cities.length; c++) {
-        if (self.minskOrRegion > 0) {
-          if (self.cities[c].id === 1) {
-            self.activeCities.push(self.cities[c].id)
-            self.cities[c].active = true
-          } else {
-            self.cities[c].active = false
-          }
-        } else {
-          if (self.cities[c].id === 1) {
-            self.cities[c].active = false
-          } else {
-            self.cities[c].active = true
-            self.activeCities.push(self.cities[c].id)
-          }
-
-
-        }
-      }
-
-    },
     availableUsers(shop) {
       let res = []
       this.schedule.users.forEach(function (u) {
@@ -325,79 +319,77 @@ export default {
 
   },
 
-
   computed: {
-    assignedShops() {
-      let res = {}
-      let self = this
-      self.schedule.dates.forEach(function (d) {
-        res[d.string] = {
-          shopByUser: {},
-          userByShop: {},
-          unassigned: [],
-          doubles: [],
-          assigned: []
-        }
-      })
-      self.schedule.users.forEach(function (u) {
-        if (!u.assign) {
-          return
-        }
-        u.assign.forEach(function (a) {
-          if (!res[a.date]) {
-            return
-          }
-          if (res[a.date].shopByUser[u.id] === undefined && a.shop_id !== null && a.shop_id > 0) {
-            res[a.date].shopByUser[u.id] = []
-          }
-          if (a.shop_id !== null && a.shop_id > 0) {
-            res[a.date].shopByUser[u.id].push(a.shop_id)
-          }
-          if (res[a.date].userByShop[a.shop_id] === undefined && a.shop_id !== null && a.shop_id > 0) {
-            res[a.date].userByShop[a.shop_id] = []
-          }
-          if (a.shop_id !== null && a.shop_id > 0) {
-            res[a.date].userByShop[a.shop_id].push(u.id)
-          }
-        })
-      })
-      Object.keys(res).forEach(function (k) {
-        Object.keys(res[k].userByShop).forEach(function (sk) {
-          if (self.schedule.shop_x[sk] === undefined) {
-            return
-          }
-          if (res[k].userByShop[sk].length > 1) {
-            if (self.schedule.shop_x[sk] === undefined) {
-              return
-            }
-            let _r = {
-              shop: self.schedule.shop_x[sk],
-              users: []
-            }
-            res[k].userByShop[sk].forEach(function (uid) {
-              if (self.schedule.users_x[uid] === undefined) {
-                return
-              }
-              _r.users.push(self.schedule.users_x[uid])
-            })
-            res[k].doubles.push(_r)
-          }
-        })
-        let shops = Object.keys(res[k].userByShop)
-        let allShops = Object.keys(self.schedule.shop_x)
-        let unassignedSIDs = _.difference(allShops, shops)
-        unassignedSIDs.forEach(function (s) {
-          res[k].unassigned.push(self.schedule.shop_x[s])
-        })
-        res[k].assigned = shops
-      })
+      assignedShops() {
+    const res = {};
+    const self = this;
 
-      return res
+    self.schedule.dates.forEach(d => {
+      res[d.string] = {
+        shopByUser: {},
+        userByShop: {},
+        unassigned: [],
+        doubles: [],
+        assigned: []
+      };
+    });
+
+    self.schedule.users.forEach(u => {
+      if (!u.assign) return;
+
+      u.assign.forEach(a => {
+        if (!res[a.date]) return;
+
+        if (res[a.date].shopByUser[u.id] === undefined && a.shop_id > 0) {
+          res[a.date].shopByUser[u.id] = [];
+        }
+        if (a.shop_id > 0) {
+          res[a.date].shopByUser[u.id].push(a.shop_id);
+        }
+
+        if (res[a.date].userByShop[a.shop_id] === undefined && a.shop_id > 0) {
+          res[a.date].userByShop[a.shop_id] = [];
+        }
+        if (a.shop_id > 0) {
+          res[a.date].userByShop[a.shop_id].push(u.id);
+        }
+      });
+    });
+
+    Object.keys(res).forEach(k => {
+      Object.keys(res[k].userByShop).forEach(sk => {
+        if (self.schedule.shop_x[sk] === undefined) return;
+
+        if (res[k].userByShop[sk].length > 1) {
+          const _r = {
+            shop: self.schedule.shop_x[sk],
+            users: []
+          };
+          res[k].userByShop[sk].forEach(uid => {
+            if (self.schedule.users_x[uid] !== undefined) {
+              _r.users.push(self.schedule.users_x[uid]);
+            }
+          });
+          res[k].doubles.push(_r);
+        }
+      });
+
+      const shops = Object.keys(res[k].userByShop);
+      const allShops = Object.keys(self.schedule.shop_x);
+      const unassignedSIDs = _.difference(allShops, shops);
+
+      unassignedSIDs.forEach(s => {
+        if (self.schedule.shop_x[s] !== undefined) {
+          res[k].unassigned.push(self.schedule.shop_x[s]);
+        }
+      });
+
+      res[k].assigned = shops;
+    });
+
+    return res;
     },
-
-
   }
-
 }
 </script>
 
