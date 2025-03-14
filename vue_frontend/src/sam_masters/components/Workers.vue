@@ -28,19 +28,21 @@
               </li>
 
               <li class="list-group-item p-1 ml-3">
+
                 <div class="btn-group btn-group-toggle" data-toggle="buttons">
-                  <label class="btn btn-outline-info btn-z" @click="changeCities(1)" for="minskOrRegion1">
+                  <label class="btn btn-outline-info btn-z" @click="minskOrRegion = 1" for="minskOrRegion1">
                     Минск
                     <input type="radio" v-model.lazy="minskOrRegion" :value="1"
-                           :name="'minskOrRegion'" id="minskOrRegion1"
-                           @input="changeCities(1)"></label>
-                  <label class="btn btn-outline-info btn-z" @click="changeCities(-1)" for="minskOrRegion2">
-                    <input type="radio" v-model.lazy="minskOrRegion" :value="0" id="minskOrRegion2"
-                           :name="'minskOrRegion'"
-                           @input="changeCities(-1)">
+                           :name="'minskOrRegion'" id="minskOrRegion1"></label>
+
+                  <label class="btn btn-outline-info btn-z" @click="minskOrRegion = 0" for="minskOrRegion2">
                     Регионы
+                    <input type="radio" v-model.lazy="minskOrRegion" :value="0" id="minskOrRegion2"
+                           :name="'minskOrRegion'">
+
                   </label>
                 </div>
+
               </li>
 
               <li class="list-group-item p-1 ml-3">
@@ -403,7 +405,13 @@ export default {
     beforeDestroy() {
     window.removeEventListener('beforeunload', this.handleBeforeUnload);
   },
-
+  watch: {
+    minskOrRegion(newVal) {
+    this.is_capital = newVal > 0;
+    console.log(this.is_capital);
+    this.init()
+  }
+},
   methods: {
 
     async init() {
@@ -786,12 +794,6 @@ export default {
       } else {
         user.shops = this.filteredShops().map(shop => shop.id);
       }
-    },
-
-    changeCities(val) {
-      this.minskOrRegion = val;
-      this.is_capital = val > 0;
-      this.init();
     },
   },
 }
