@@ -335,14 +335,14 @@ class WorkScheduleView(APIView):
         return date_from, date_to
 
     def get(self, request, *args, **kwargs):
+        is_capital = request.GET.get('is_capital', None)
+        if is_capital is not None and is_capital != '':
+            is_capital = is_capital.lower() == 'true'
+
         date_from, date_to = self._date_range(request)
         current = date_from
-        all_cities = City.objects.values_list('id', flat=True)
-        all_cities = ','.join([str(_) for _ in all_cities])
-        cities = request.GET.get('cities', '')
-        cities = cities.split(',')
 
-        shops = Shop.objects.filter(city__in=cities, schedule=True).order_by('sort').exclude(id__lte=0)
+        shops = Shop.objects.filter(city__is_capital=is_capital, schedule=True).order_by('sort').exclude(id__lte=0)
         dates = []
         while current <= date_to:
             _d = current.strftime('%d %b, %a')
@@ -355,11 +355,12 @@ class WorkScheduleView(APIView):
             )
             current += timedelta(days=1)
 
-        cities_cnd = [Q(shops__city=c) for c in cities]
-        users =User.objects.filter(reduce(or_, cities_cnd)).exclude(
-            is_superuser=True).filter(
-            shops__city__in=cities, sort_schedule__isnull=False, is_active=True
-        ).distinct().order_by('username')
+        users =(User.objects
+                .exclude(is_superuser=True)
+                .filter(sort_schedule__isnull=False, is_active=True, city__is_capital=is_capital)
+                .distinct()
+                .order_by('username')
+                )
 
         # Передаем date_from и date_to в контекст сериализатора
         user_serializer = UserSerializer(users, many=True, context={'date_from': date_from, 'date_to': date_to})
