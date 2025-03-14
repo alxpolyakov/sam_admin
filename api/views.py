@@ -330,7 +330,6 @@ class WorkScheduleView(APIView):
     def _date_range(self, request):
         date_from = request.GET.get('dateFrom', now().date().strftime('%Y-%m-%d'))
         date_from = datetime.strptime(date_from, '%Y-%m-%d')
-        print(date_from)
         date_to = request.GET.get('dateTo', (now() + timedelta(days=7)).date().strftime('%Y-%m-%d'))
         date_to = datetime.strptime(date_to, '%Y-%m-%d')
         return date_from, date_to
@@ -342,8 +341,8 @@ class WorkScheduleView(APIView):
         all_cities = ','.join([str(_) for _ in all_cities])
         cities = request.GET.get('cities', '')
         cities = cities.split(',')
+
         shops = Shop.objects.filter(city__in=cities, schedule=True).order_by('sort').exclude(id__lte=0)
-        # print(shops)
         dates = []
         while current <= date_to:
             _d = current.strftime('%d %b, %a')
@@ -355,62 +354,28 @@ class WorkScheduleView(APIView):
                 }
             )
             current += timedelta(days=1)
-        admin_groups = Group.objects.filter(id__in=[1])
+
         cities_cnd = [Q(shops__city=c) for c in cities]
-        users = list(User.objects.filter(reduce(or_, cities_cnd)).exclude(
+        users =User.objects.filter(reduce(or_, cities_cnd)).exclude(
             is_superuser=True).filter(
             shops__city__in=cities, sort_schedule__isnull=False, is_active=True
-        ).distinct().order_by('username').values('id', 'username', 'phone'))
-        user_shops = {}
-        user_cities = {}
-        for x in UserShops.objects.filter(shop_id__gt=0):
-            if x.user_id not in user_shops:
-                user_shops[x.user_id] = []
-                user_cities[x.user_id] = []
-            user_shops[x.user_id].append(x.shop_id)
-            if x.shop.city_id not in user_cities[x.user_id]:
-                user_cities[x.user_id].append(x.shop.city_id)
+        ).distinct().order_by('username')
 
-        qs = ShopUserAssign.objects.filter(date__gte=date_from, date__lte=date_to).order_by('date')
-        print(qs.values_list('date', flat=True))
-        shop_user_assign = {}
-        for x in qs:
-            if x.user_id not in shop_user_assign:
-                shop_user_assign[x.user_id] = []
-            shop_user_assign[x.user_id].append(x)
+        # Передаем date_from и date_to в контекст сериализатора
+        user_serializer = UserSerializer(users, many=True, context={'date_from': date_from, 'date_to': date_to})
+        shop_serializer = ShopSerializer(shops, many=True)
 
-        users_x = {}
-        for x in users:
-            x['shops'] = []
-            x['cities'] = []
-            if x['id'] in user_shops:
-                x['shops'] = user_shops[x['id']]
-            x['cities'] = user_cities[x['id']]
-            x['assign'] = []
-            _assign = {}
-            qs = shop_user_assign.get(x['id'], [])
-            _assign = {}
-            assign = []
-            for z in qs:
-                _assign[z.date.strftime('%Y-%m-%d')] = z.shop_id
-            current = date_from + timedelta(days=0)
-            while current <= date_to:
-                _dt = current.strftime('%Y-%m-%d')
-                assign.append({'shop_id': _assign.get(_dt, None), 'date': _dt, 'user_id': x['id']})
-                current += timedelta(days=1)
-            x['assign'] = assign
-            users_x[x['id']] = x
+        res = {
+            'shop_x': {shop.id: {'id': shop.id, 'name': shop.name, 'sort': shop.sort} for shop in shops if
+                       shop.schedule},
+            'shops': shop_serializer.data,
+            'schedule': [],
+            'dates': dates,
+            'users': user_serializer.data,
+            'users_x': {user['id']: user for user in user_serializer.data},
+            'message': self._message
+        }
 
-        shops_qs = Shop.objects.exclude(sort=68).exclude(schedule=False)
-        shops_ser = ShopSerializer(shops_qs, many=True)
-
-        res = {'shop_x': {}, 'shops': shops_ser.data, 'schedule': [], 'dates': dates,
-               'users': users, 'users_x': users_x
-               }
-        for x in shops:
-            if x.schedule:
-                res['shop_x'][x.id] = {'id': x.id, 'name': x.name, 'sort': x.sort}
-        res['message'] = self._message
         return Response(res)
 
     def post(self, request, *args, **kwargs):

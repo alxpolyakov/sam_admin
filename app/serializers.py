@@ -1,7 +1,7 @@
 from rest_framework import serializers
 from .models import KeyType, Product, Shop, ShopStock, OrgClient, \
     ProductRequest, ProductRequestItem, Order, User, ProductAccept, Waste, \
-    ProductRequestDocument, Position, City, SupplierOrder, Supplier
+    ProductRequestDocument, Position, City, SupplierOrder, Supplier, ShopUserAssign
 from django.db.models import Count, Q, F, Sum
 from decimal import Decimal
 from django.utils.timezone import now
@@ -209,11 +209,18 @@ class ProductsRequestSerializer(serializers.ModelSerializer):
         fields = ['id', 'ts', 'user', 'items', 'is_received', 'user_id', ]
 
 
+class ShopUserAssignSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = ShopUserAssign
+        fields = ['user_id', 'shop_id', 'date']
+
+
 class UserSerializer(serializers.ModelSerializer):
     gids = serializers.SerializerMethodField('get_gids')
     shops = serializers.SerializerMethodField('get_shops')
     is_capital = serializers.SerializerMethodField()
     cities = serializers.SerializerMethodField('get_cities')
+    assign = serializers.SerializerMethodField()
 
     def get_cities(self, obj):
         res = []
@@ -238,10 +245,37 @@ class UserSerializer(serializers.ModelSerializer):
         except AttributeError:
             return
 
+    def get_assign(self, obj):
+        date_from = self.context.get('date_from')
+        date_to = self.context.get('date_to')
+
+        if date_from is None or date_to is None:
+            return []
+
+        # Получаем все назначения пользователя в диапазоне дат
+        assigns = obj.shopuserassign_set.filter(date__gte=date_from, date__lte=date_to)
+        assign_dict = {assign.date.strftime('%Y-%m-%d'): assign for assign in assigns}
+
+        # Создаем записи для всех дат в диапазоне
+        result = []
+        current_date = date_from
+        while current_date <= date_to:
+            date_str = current_date.strftime('%Y-%m-%d')
+            if date_str in assign_dict:
+                # Если есть назначение на эту дату, добавляем его
+                assign = assign_dict[date_str]
+                result.append({'shop_id': assign.shop_id, 'date': date_str, 'user_id': obj.id})
+            else:
+                # Если нет назначения, добавляем пустую запись
+                result.append({'shop_id': None, 'date': date_str, 'user_id': obj.id})
+            current_date += timedelta(days=1)
+
+        return result
+
     class Meta:
         model = User
         fields = ['id', 'username', 'gids', 'shops', 'is_active', 'groups', 'sort', 'sort_schedule', 'show_report',
-                  'phone', 'cities', 'is_visible', 'position', 'city', 'is_capital']
+                  'phone', 'cities', 'is_visible', 'position', 'city', 'is_capital', 'assign']
 
 
 class UserUpdateSerializer(serializers.ModelSerializer):
