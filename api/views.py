@@ -355,12 +355,12 @@ class WorkScheduleView(APIView):
             )
             current += timedelta(days=1)
 
-        users =(User.objects
-                .exclude(is_superuser=True)
-                .filter(sort_schedule__isnull=False, is_active=True, city__is_capital=is_capital)
-                .distinct()
-                .order_by('username')
-                )
+        users = (User.objects
+                 .exclude(is_superuser=True)
+                 .filter(sort_schedule__isnull=False, is_active=True, city__is_capital=is_capital)
+                 .distinct()
+                 .order_by('username')
+                 )
 
         # Передаем date_from и date_to в контекст сериализатора
         user_serializer = UserSerializer(users, many=True, context={'date_from': date_from, 'date_to': date_to})
@@ -1656,16 +1656,18 @@ def generate_report(data, title, return_file=False):
         else:
             n += 2
 
-    tmp_file = NamedTemporaryFile()
-    tmp_file.close()
-    wb.save(tmp_file.name)
+    with NamedTemporaryFile(delete=False, suffix='.xlsx') as tmp_file:
+        tmp_file_name = tmp_file.name
+        wb.save(tmp_file_name)
     if return_file:
-        return tmp_file
+        return tmp_file_name
+    fp = open(tmp_file_name, 'rb')
     report_name = '%s.xlsx' % (title,)
-    fp = open(tmp_file.name, 'rb')
-    resp = FileResponse(fp, as_attachment=True, filename=report_name)
-    os.remove(tmp_file.name)
-    return resp
+    response = FileResponse(fp, as_attachment=True, filename=report_name)
+    response['X-Accel-Redirect'] = f'/protected/{os.path.basename(tmp_file_name)}'
+    response['X-File-Delete'] = tmp_file_name
+
+    return response
 
 
 class StorageAdminView(APIView):
