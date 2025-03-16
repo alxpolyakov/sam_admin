@@ -1,21 +1,23 @@
 /* These styles are generated from project.scss. */
 
 .alert-debug {
-  color: black;
-  background-color: white;
-  border-color: #d6e9c6;
+    color: black;
+    background-color: white;
+    border-color: #d6e9c6;
 }
 
 .alert-error {
-  color: #b94a48;
-  background-color: #f2dede;
-  border-color: #eed3d7;
+    color: #b94a48;
+    background-color: #f2dede;
+    border-color: #eed3d7;
 }
+
 .current-shop {
-margin-right: 0.5rem
+    margin-right: 0.5rem
 }
+
 .username {
-margin: 0 0.75rem;
+    margin: 0 0.75rem;
 }
 
 .custom-select-shop option {
@@ -26,7 +28,7 @@ margin: 0 0.75rem;
     font-size: 0.8rem;
     line-height: 1.2rem;
     height: calc(1.5em + 0.35rem + 2px);
-    padding: 0.275rem 0.75rem;
+    padding: 0 0;
 }
 
 .table-sm td.form-group {
@@ -47,5 +49,3 @@ margin: 0 0.75rem;
     margin-left: 0 !important;
     margin-right: 0 !important;
 }
-
-

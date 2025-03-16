@@ -1,26 +1,29 @@
 <template>
   <div class="container-fluid">
     <div class="row">
-      <div class="input-group col-6">
-        <div class="input-group-prepend">
-          <span class="input-group-text" id="">Диапазон дат</span>
+      <div class="list-group list-group-horizontal-sm">
+        <div class="d-inline-flex">
+          <div class="list-group-item p-1 ml-3"><input type="date" class="form input-sm" v-model="dateFrom">
+          </div>
+          <div class="list-group-item p-1 ml-0"><input type="date" class="form input-sm" v-model="dateTo">
+          </div>
+          <div class="list-group-item p-1 ml-0">
+            <button class="btn btn-info btn-z" type="button" @click="getReport()"><i
+                class="fa fa-refresh align-content-center"></i></button>
+          </div>
         </div>
-        <input type="date" class="form-control" v-model="dateFrom">
-        <input type="date" class="form-control" v-model="dateTo">
-        <div class="input-group-append">
-          <button class="btn btn-outline-secondary" type="button" @click="getReport()">Показать</button>
-        </div>
+
       </div>
-      <div class="col-6 text-right">
-        <a class="btn btn-outline-secondary" @click="exportToExcel"
+      <div class="list-group-item p-1 ml-3">
+        <a class="btn btn-info btn-z" @click="exportToExcel"
            href="#to_excel">
           <i class="fa fa-download"></i>
         </a>
       </div>
     </div>
-    <div class="row mt-3">
+    <div class="row mt-2">
       <div class="col-12">
-        <table class="table table-sm small table-striped table-responsive" id="data-table">
+        <table class="table table-striped table-responsive" id="data-table">
           <thead>
           <tr>
             <th colspan="5"></th>
@@ -343,14 +346,6 @@ export default {
   color: #888
 }
 
-.btn-group-xs > .btn-xs {
-  padding: .25rem .25rem;
-  font-size: .875rem;
-  line-height: .5;
-  border-radius: .2rem;
-  margin: .1rem .1rem;
-}
-
 td.btn-group-xs {
   padding-left: 0.05rem;
   padding-right: 0.05rem;
@@ -373,9 +368,7 @@ td.btn-group-xs {
   color: #008000
 }
 
-.table td, .table th {
-  border-left: 1px solid #dee2e6;
-  border-right: 1px solid #dee2e6;
-  padding-right: 10px;
+.list-group-item {
+  border: 0;
 }
 </style>

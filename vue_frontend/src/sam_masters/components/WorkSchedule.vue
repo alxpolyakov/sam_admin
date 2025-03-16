@@ -1,37 +1,48 @@
 <template>
   <div class="container-fluid">
     <div class="row">
-      <div class="col-2 form-group">
-        <input type="date" class="form-control" v-model="dateFrom">
-      </div>
-      <div class="col-2 form-group">
-        <input type="date" class="form-control" v-model="dateTo">
+
+      <div class="list-group list-group-horizontal-sm">
+        <div class="d-inline-flex">
+          <div class="list-group-item p-1 ml-3">
+            <input type="date" class="form-control input-sm" v-model="dateFrom">
+          </div>
+          <div class="list-group-item p-1 ml-0">
+            <input type="date" class="form-control input-sm" v-model="dateTo">
+          </div>
+          <div class="list-group-item p-1 ml-0">
+            <button class="btn btn-info btn-z" style="" @click="getSchedule(true)">
+              <i class="fa fa-refresh align-content-center" aria-hidden="true"></i>
+            </button>
+          </div>
+        </div>
+        <div class="d-inline-flex">
+
+          <div class="list-group-item p-1 ml-3">
+            <div class="btn-group btn-group-toggle" data-toggle="buttons">
+              <label class="btn btn-outline-info btn-z" @click="minskOrRegion = 1" for="minskOrRegion1">
+                Минск
+                <input type="radio" v-model="minskOrRegion" :value="1"
+                       :name="'minskOrRegion'" id="minskOrRegion1">
+              </label>
+              <label class="btn btn-outline-info btn-z" @click="minskOrRegion = 0" for="minskOrRegion2">
+                Регионы
+                <input type="radio" v-model="minskOrRegion" :value="0" id="minskOrRegion2"
+                       :name="'minskOrRegion'">
+              </label>
+            </div>
+          </div>
+          <div class="list-group-item p-1 ml-3">
+            <div class="text-right" v-if="user.gids.indexOf(1)!==-1">
+              <button class=" btn btn-info btn-z d-inline-flex" @click="save()"><i
+                  class="fa-solid fa-floppy-disk align-content-center"></i>&nbsp;Сохранить
+              </button>
+            </div>
+          </div>
+        </div>
       </div>
 
-      <div class="col-2">
-        <button class=" btn btn-secondary" @click="getSchedule(true)">
-          <i class="fa fa-refresh" aria-hidden="true"></i>&nbsp;Показать
-        </button>
-      </div>
-      <div class="col-3">
 
-<div class="btn-group btn-group-toggle" data-toggle="buttons">
-  <label class="btn btn-warning" @click="minskOrRegion = 1" for="minskOrRegion1">
-    Минск
-    <input type="radio" v-model="minskOrRegion" :value="1"
-           :name="'minskOrRegion'" id="minskOrRegion1">
-  </label>
-  <label class="btn btn-warning" @click="minskOrRegion = 0" for="minskOrRegion2">
-    Регионы
-    <input type="radio" v-model="minskOrRegion" :value="0" id="minskOrRegion2"
-           :name="'minskOrRegion'">
-  </label>
-</div>
-
-      </div>
-      <div class="col-3 text-right" v-if="user.gids.indexOf(1)!==-1">
-        <button class=" btn btn-primary" @click="save()"><i class="fa-solid fa-floppy-disk"></i>&nbsp;Сохранить</button>
-      </div>
     </div>
     <div class="row" style="display: none" v-if="showCities">
       <div class="col-12 form-group">
@@ -48,26 +59,20 @@
 
     <div class="row" v-if="message">
       <div class="col-12">
-        <div class="alert alert-success alert-dismissible fade show" role="alert">
-          {{ message }}
-          <button type="button" class="close" data-dismiss="alert" aria-label="Закрыть">
-            <span aria-hidden="true">&times;</span>
-          </button>
-        </div>
+
       </div>
     </div>
+
     <div class="row">
-      <div class="col-12 tbl-scroll">
+      <div class="col-12 tbl-scroll mt-2">
         <table class="table table-striped table-condensed table-sm table-responsive"
                v-if="Object.keys(schedule).length">
           <thead>
           <tr>
-            <th class="align-content-center text-center">№</th>
-            <th class="align-content-center text-center">Сотрудник/Мастерская</th>
+            <th class="align-content-center">№</th>
+            <th class="align-content-center">Сотрудник/Мастерская</th>
             <th v-for="(x, idx) in schedule.dates"
                 :key="idx"
-                class="text-center"
-
             >
               <div v-text="x.text" :class="(x.dow === 0 || x.dow === 6)?'rest':''"></div>
               <button class="btn btn-sm btn-block btn-primary"
@@ -75,9 +80,11 @@
                       data-toggle="modal" :data-target="'#status-modal-'+idx">Дубли
               </button>
               <button
-                  class="btn btn-sm btn-danger btn-block" data-toggle="modal" :data-target="'#unassigned-modal-'+idx"
-                  v-if="assignedShops[x.string].unassigned.length > 0"
-              >
+                  style="font-size: 13px"
+                  class="btn btn-sm btn-danger btn-block text-left"
+                  data-toggle="modal"
+                  :data-target="'#unassigned-modal-'+idx"
+                  v-if="assignedShops[x.string].unassigned.length > 0">
                 Не назначено({{ assignedShops[x.string].unassigned.length }})
               </button>
               <div class="modal fade" :id="'unassigned-modal-'+idx" tabindex="-1" role="dialog"
@@ -95,8 +102,8 @@
                         <li v-for="shop in assignedShops[x.string].unassigned" :key="shop.id">
                           <a data-toggle="collapse" :href="'#collapse-' + idx + '-' + shop.id"
                              role="button" aria-expanded="false"
-                             :aria-controls="'#collapse-' + idx + '-' + shop.id">{{ formatSort(shop.sort) }} -
-                            {{ shop.name }}
+                             :aria-controls="'#collapse-' + idx + '-' + shop.id">
+                            {{ formatSort(shop.sort) }} - {{ shop.name }}
                           </a>
                           <div class="collapse" :id="'collapse-' + idx + '-' + shop.id">
                             <div v-for="(user, ids) in availableUsers(shop)" :key="ids">{{ user.username }}<span
@@ -223,12 +230,12 @@ export default {
 
   },
   watch: {
-  minskOrRegion(newVal) {
-    this.is_capital = newVal > 0;
-    console.log(this.is_capital);
-    this.getSchedule(true)
-  }
-},
+    minskOrRegion(newVal) {
+      this.is_capital = newVal > 0;
+      console.log(this.is_capital);
+      this.getSchedule(true)
+    }
+  },
 
   methods: {
     async getSchedule(reset) {
@@ -238,7 +245,7 @@ export default {
         this.message = null;
       }
       self.showRows = false
-     await axios.get(self.apiURL()).then(function (resp) {
+      await axios.get(self.apiURL()).then(function (resp) {
         self.schedule = resp.data
         NProgress.done();
         self.showRows = true
@@ -272,7 +279,7 @@ export default {
       return options.sort(cmp)
     },
 
-    save() {
+    async save() {
       NProgress.start();
       let postData = []
       let self = this
@@ -281,14 +288,14 @@ export default {
           postData.push(assign)
         })
       })
-      axios.post(self.apiURL(), postData).then(function (resp) {
+      await axios.post(self.apiURL(), postData).then(function (resp) {
         console.log(resp)
-
         self.message = resp.data.message
-        this.$awn.success('Изменения сохранены');
+        NProgress.done();
+        self.$awn.success(self.message);
         self.schedule = resp.data
         // self.getSchedule(false);
-        NProgress.done();
+
       }).catch(function (err) {
         console.log(err)
       })
@@ -320,74 +327,74 @@ export default {
   },
 
   computed: {
-      assignedShops() {
-    const res = {};
-    const self = this;
+    assignedShops() {
+      const res = {};
+      const self = this;
 
-    self.schedule.dates.forEach(d => {
-      res[d.string] = {
-        shopByUser: {},
-        userByShop: {},
-        unassigned: [],
-        doubles: [],
-        assigned: []
-      };
-    });
-
-    self.schedule.users.forEach(u => {
-      if (!u.assign) return;
-
-      u.assign.forEach(a => {
-        if (!res[a.date]) return;
-
-        if (res[a.date].shopByUser[u.id] === undefined && a.shop_id > 0) {
-          res[a.date].shopByUser[u.id] = [];
-        }
-        if (a.shop_id > 0) {
-          res[a.date].shopByUser[u.id].push(a.shop_id);
-        }
-
-        if (res[a.date].userByShop[a.shop_id] === undefined && a.shop_id > 0) {
-          res[a.date].userByShop[a.shop_id] = [];
-        }
-        if (a.shop_id > 0) {
-          res[a.date].userByShop[a.shop_id].push(u.id);
-        }
-      });
-    });
-
-    Object.keys(res).forEach(k => {
-      Object.keys(res[k].userByShop).forEach(sk => {
-        if (self.schedule.shop_x[sk] === undefined) return;
-
-        if (res[k].userByShop[sk].length > 1) {
-          const _r = {
-            shop: self.schedule.shop_x[sk],
-            users: []
-          };
-          res[k].userByShop[sk].forEach(uid => {
-            if (self.schedule.users_x[uid] !== undefined) {
-              _r.users.push(self.schedule.users_x[uid]);
-            }
-          });
-          res[k].doubles.push(_r);
-        }
+      self.schedule.dates.forEach(d => {
+        res[d.string] = {
+          shopByUser: {},
+          userByShop: {},
+          unassigned: [],
+          doubles: [],
+          assigned: []
+        };
       });
 
-      const shops = Object.keys(res[k].userByShop);
-      const allShops = Object.keys(self.schedule.shop_x);
-      const unassignedSIDs = _.difference(allShops, shops);
+      self.schedule.users.forEach(u => {
+        if (!u.assign) return;
 
-      unassignedSIDs.forEach(s => {
-        if (self.schedule.shop_x[s] !== undefined) {
-          res[k].unassigned.push(self.schedule.shop_x[s]);
-        }
+        u.assign.forEach(a => {
+          if (!res[a.date]) return;
+
+          if (res[a.date].shopByUser[u.id] === undefined && a.shop_id > 0) {
+            res[a.date].shopByUser[u.id] = [];
+          }
+          if (a.shop_id > 0) {
+            res[a.date].shopByUser[u.id].push(a.shop_id);
+          }
+
+          if (res[a.date].userByShop[a.shop_id] === undefined && a.shop_id > 0) {
+            res[a.date].userByShop[a.shop_id] = [];
+          }
+          if (a.shop_id > 0) {
+            res[a.date].userByShop[a.shop_id].push(u.id);
+          }
+        });
       });
 
-      res[k].assigned = shops;
-    });
+      Object.keys(res).forEach(k => {
+        Object.keys(res[k].userByShop).forEach(sk => {
+          if (self.schedule.shop_x[sk] === undefined) return;
 
-    return res;
+          if (res[k].userByShop[sk].length > 1) {
+            const _r = {
+              shop: self.schedule.shop_x[sk],
+              users: []
+            };
+            res[k].userByShop[sk].forEach(uid => {
+              if (self.schedule.users_x[uid] !== undefined) {
+                _r.users.push(self.schedule.users_x[uid]);
+              }
+            });
+            res[k].doubles.push(_r);
+          }
+        });
+
+        const shops = Object.keys(res[k].userByShop);
+        const allShops = Object.keys(self.schedule.shop_x);
+        const unassignedSIDs = _.difference(allShops, shops);
+
+        unassignedSIDs.forEach(s => {
+          if (self.schedule.shop_x[s] !== undefined) {
+            res[k].unassigned.push(self.schedule.shop_x[s]);
+          }
+        });
+
+        res[k].assigned = shops;
+      });
+
+      return res;
     },
   }
 }
@@ -415,4 +422,13 @@ option.busy {
   padding-right: 10px;
 }
 
+select {
+  font-size: 13px;
+  padding: 0;
+  margin: 0;
+}
+
+.list-group-item {
+  border: 0;
+}
 </style>

@@ -17,51 +17,45 @@
         </div>
         <div class="tab-content mt-1">
           <div id="workers" role="tabpanel" class="tab-pane active">
-
-
-            <ul class="list-group list-group-horizontal-sm">
-
-              <li class="list-group-item p-1 ml-3">
+            <div class="list-group list-group-horizontal-sm">
+              <div class="list-group-item p-1 ml-3">
                 <button class="btn btn-info btn-z" @click="showAddWorkerModal">
                   +&nbsp;Добавить сотрудника
                 </button>
-              </li>
-
-              <li class="list-group-item p-1 ml-3">
-
-                <div class="btn-group btn-group-toggle" data-toggle="buttons">
-                  <label class="btn btn-outline-info btn-z" @click="minskOrRegion = 1" for="minskOrRegion1">
-                    Минск
-                    <input type="radio" v-model.lazy="minskOrRegion" :value="1"
-                           :name="'minskOrRegion'" id="minskOrRegion1"></label>
-
-                  <label class="btn btn-outline-info btn-z" @click="minskOrRegion = 0" for="minskOrRegion2">
-                    Регионы
-                    <input type="radio" v-model.lazy="minskOrRegion" :value="0" id="minskOrRegion2"
-                           :name="'minskOrRegion'">
-
-                  </label>
+              </div>
+              <div class="d-inline-flex">
+                <div class="list-group-item p-1 ml-3">
+                  <div class="btn-group btn-group-toggle" data-toggle="buttons">
+                    <label class="btn btn-outline-info btn-z" @click="minskOrRegion = 1" for="minskOrRegion1">
+                      Минск
+                      <input type="radio" v-model.lazy="minskOrRegion" :value="1"
+                             :name="'minskOrRegion'" id="minskOrRegion1"></label>
+                    <label class="btn btn-outline-info btn-z" @click="minskOrRegion = 0" for="minskOrRegion2">
+                      Регионы
+                      <input type="radio" v-model.lazy="minskOrRegion" :value="0" id="minskOrRegion2"
+                             :name="'minskOrRegion'">
+                    </label>
+                  </div>
                 </div>
 
-              </li>
+                <div class="list-group-item p-1 ml-3">
+                  <select v-model.lazy="filterState" class="btn-info btn btn-z" style="height: 25px;"
+                          @change="init()">
+                    <option value="0">Все</option>
+                    <option value="1">Активные</option>
+                    <option value="2">Неактивные</option>
+                  </select>
+                </div>
+              </div>
 
-              <li class="list-group-item p-1 ml-3">
-                <select v-model.lazy="filterState" class="btn-info btn btn-z" style="height: 25px;"
-                        @change="init()">
-                  <option value="0">Активные и неактивные</option>
-                  <option value="1">Активные</option>
-                  <option value="2">Неактивные</option>
-                </select>
-              </li>
-
-              <li class="list-group-item p-1 ml-3">
+              <div class="list-group-item p-1 ml-3">
                 <button class="btn btn-info btn-z" @click="saveAllChanges">
-                  <i class="fa-solid fa-floppy-disk"></i>&nbsp;Сохранить все измения
+                  <i class="fa-solid fa-floppy-disk"></i>&nbsp;Сохранить все изменения
                 </button>
-              </li>
-            </ul>
+              </div>
+            </div>
 
-            <!-- Модальное окно мастерских -->
+            <!-- start Модальное окно мастерских -->
             <div class="modal fade" :class="{ show: isShopsModalVisible }"
                  :style="isShopsModalVisible ? 'display: block;' : 'display: none;'"
                  tabindex="-1"
@@ -116,53 +110,54 @@
               </div>
             </div>
             <div class="modal-backdrop fade" :class="{ show: isShopsModalVisible }" v-if="isShopsModalVisible"></div>
+            <!-- end Модальное окно мастерских -->
 
-                       <!-- start Модальное окно для добавления сотрудника -->
-              <div class="modal fade"
-                   :class="{show: isAddWorkerModalVisible}"
-                   :style="isAddWorkerModalVisible ? 'display: block;' : 'display: none;'"
-                   tabindex="-1"
-                   role="dialog"
-                   @click.self="closeModal">
+            <!-- start Модальное окно для добавления сотрудника -->
+            <div class="modal fade"
+                 :class="{show: isAddWorkerModalVisible}"
+                 :style="isAddWorkerModalVisible ? 'display: block;' : 'display: none;'"
+                 tabindex="-1"
+                 role="dialog"
+                 @click.self="closeModal">
 
-                <div class="modal-dialog" role="document">
-                  <div class="modal-content">
-                    <div class="modal-header">
-                      <h5 class="modal-title">Добавить сотрудника</h5>
-                      <button type="button" class="close" @click="closeModal">
-                        <span aria-hidden="true">×</span>
-                      </button>
+              <div class="modal-dialog" role="document">
+                <div class="modal-content">
+                  <div class="modal-header">
+                    <h5 class="modal-title">Добавить сотрудника</h5>
+                    <button type="button" class="close" @click="closeModal">
+                      <span aria-hidden="true">×</span>
+                    </button>
+                  </div>
+                  <div class="modal-body">
+                    <div class="form-group">
+                      <label>ФИО</label>
+                      <input type="text" class="form-control" v-model.lazy="newUser.username"
+                             placeholder="Введите ФИО"/>
                     </div>
-                    <div class="modal-body">
-                      <div class="form-group">
-                        <label>ФИО</label>
-                        <input type="text" class="form-control" v-model.lazy="newUser.username"
-                               placeholder="Введите ФИО"/>
-                      </div>
-                      <div class="form-group">
-                        <label>Телефон</label>
-                        <input type="text" class="form-control" v-model.lazy="newUser.phone"
-                               placeholder="Введите телефон"/>
-                      </div>
-                      <div class="form-group">
-                        <label>Город</label>
-                        <select class="form-control" v-model.lazy="newUser.city">
-                          <option v-for="city in cities" :key="city.id" :value="city.id">{{ city.name }}</option>
-                        </select>
-                      </div>
+                    <div class="form-group">
+                      <label>Телефон</label>
+                      <input type="text" class="form-control" v-model.lazy="newUser.phone"
+                             placeholder="Введите телефон"/>
                     </div>
-                    <div class="modal-footer">
-                      <button type="button" class="btn btn-secondary" @click="closeModal">Закрыть</button>
-                      <button type="button" class="btn btn-primary" @click="addUser">Добавить</button>
+                    <div class="form-group">
+                      <label>Город</label>
+                      <select class="form-control" v-model.lazy="newUser.city">
+                        <option v-for="city in cities" :key="city.id" :value="city.id">{{ city.name }}</option>
+                      </select>
                     </div>
+                  </div>
+                  <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" @click="closeModal">Закрыть</button>
+                    <button type="button" class="btn btn-primary" @click="addUser">Добавить</button>
                   </div>
                 </div>
               </div>
-              <div class="modal-backdrop fade" :class="{show: isAddWorkerModalVisible}"
-                   v-if="isAddWorkerModalVisible"></div>
+            </div>
+            <div class="modal-backdrop fade" :class="{show: isAddWorkerModalVisible}"
+                 v-if="isAddWorkerModalVisible"></div>
             <!-- end Модальное окно для добавления сотрудника -->
 
-            <table class="table table-responsive table-sm" id="main_table">
+            <table class="table table-responsive table-sm mt-2" id="main_table">
               <thead class="">
               <tr>
                 <th>№</th>
@@ -398,20 +393,20 @@ export default {
     }
   },
   components: {},
- mounted() {
+  mounted() {
     window.addEventListener('beforeunload', this.handleBeforeUnload);
     this.init();
   },
-    beforeDestroy() {
+  beforeDestroy() {
     window.removeEventListener('beforeunload', this.handleBeforeUnload);
   },
   watch: {
     minskOrRegion(newVal) {
-    this.is_capital = newVal > 0;
-    console.log(this.is_capital);
-    this.init()
-  }
-},
+      this.is_capital = newVal > 0;
+      console.log(this.is_capital);
+      this.init()
+    }
+  },
   methods: {
 
     async init() {
@@ -459,45 +454,45 @@ export default {
     },
 
     hasUnsavedChanges() {
-  const hasChangedWorkers = this.workers.some(worker => {
-    const changed = this.hasEntityChanged(worker, this.originalWorkers);
-    if (changed) console.log('Изменен сотрудник:', worker.username);
-    return changed;
-  });
+      const hasChangedWorkers = this.workers.some(worker => {
+        const changed = this.hasEntityChanged(worker, this.originalWorkers);
+        if (changed) console.log('Изменен сотрудник:', worker.username);
+        return changed;
+      });
 
-  const hasChangedPositions = this.positions.some(position => {
-    const changed = this.hasEntityChanged(position, this.originalPositions);
-    if (changed) console.log('Изменена должность:', position.name);
-    return changed;
-  });
+      const hasChangedPositions = this.positions.some(position => {
+        const changed = this.hasEntityChanged(position, this.originalPositions);
+        if (changed) console.log('Изменена должность:', position.name);
+        return changed;
+      });
 
-  const hasChangedCities = this.cities.some(city => {
-    const changed = this.hasEntityChanged(city, this.originalCities);
-    if (changed) console.log('Изменен город:', city.name);
-    return changed;
-  });
+      const hasChangedCities = this.cities.some(city => {
+        const changed = this.hasEntityChanged(city, this.originalCities);
+        if (changed) console.log('Изменен город:', city.name);
+        return changed;
+      });
 
-  return hasChangedWorkers || hasChangedPositions || hasChangedCities;
-},
+      return hasChangedWorkers || hasChangedPositions || hasChangedCities;
+    },
 
     handleBeforeUnload(event) {
-    if (this.hasUnsavedChanges()) {
-      event.preventDefault();
-      event.returnValue = 'Вы не нажали кнопку "Сохранить". Изменения будут утеряны.';
-    }
-  },
+      if (this.hasUnsavedChanges()) {
+        event.preventDefault();
+        event.returnValue = 'Вы не нажали кнопку "Сохранить". Изменения будут утеряны.';
+      }
+    },
 
     async saveAllChanges() {
-    const changedWorkers = this.workers.filter(worker =>
-      this.hasEntityChanged(worker, this.originalWorkers)
-    );
+      const changedWorkers = this.workers.filter(worker =>
+          this.hasEntityChanged(worker, this.originalWorkers)
+      );
 
-    if (changedWorkers.length === 0) {
-      this.$awn.info('Нет изменений для сохранения');
-      return false;
-    }
-    this.saveWorker(changedWorkers)
-  },
+      if (changedWorkers.length === 0) {
+        this.$awn.info('Нет изменений для сохранения');
+        return false;
+      }
+      this.saveWorker(changedWorkers)
+    },
 
     async getCities() {
       let self = this
@@ -800,11 +795,17 @@ export default {
 </script>
 
 <style scoped>
+
+select, option {
+  text-align: left;
+}
+
 .input-small {
   /*font-size: 0.8rem;*/
   line-height: 1.2rem;
   height: calc(1.5em + 0.15rem + 2px);
-  padding: 0.175rem 0.75rem;
+  padding: 0 0;
+
 }
 
 .input-wide {
