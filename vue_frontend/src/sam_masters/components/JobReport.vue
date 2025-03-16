@@ -17,8 +17,8 @@
         </div>
       </div>
       <div class="list-group-item p-1 ml-3">
-        <a class="btn btn-info btn-z" @click="exportToExcel"
-           href="#to_excel">
+        <a class="btn btn-info btn-z" @click="exportToExcel">
+
           <i class="fa fa-download"></i>
         </a>
       </div>
@@ -190,7 +190,7 @@
 </template>
 
 <script>
-import * as XLSX from "xlsx";
+
 import NProgress from 'nprogress';
 import 'nprogress/nprogress.css';
 import TruncatedText from '././snippets/TruncaterdText';
@@ -239,46 +239,46 @@ export default {
   methods: {
 
     exportToExcel() {
-      if (!this.report) {
-        alert("Нет данных для экспорта!");
-        return;
-      }
+      NProgress.start();
+      let self = this;
+      let dateFrom = moment(self.dateFrom).format('YYYY-MM-DD');
+      let dateTo = moment(self.dateTo).format('YYYY-MM-DD');
 
-      // Получаем имя магазина из первого заказа
-      const shopName = this.report.orders.length > 0 ? this.report.orders[0].shop.name : "Отчет";
+      axios.get(`/api/shop/report/?dateFrom=${dateFrom}&dateTo=${dateTo}&area=user&export=excel`)
+          .then(function (resp) {
+            const filename = resp.data.filename;
+            const fileContent = resp.data.file;
 
-      const currentDate = moment().format('YYYY-MM-DD');
+            // Декодируем файл из base64
+            const byteCharacters = atob(fileContent);
+            const byteNumbers = new Array(byteCharacters.length);
+            for (let i = 0; i < byteCharacters.length; i++) {
+              byteNumbers[i] = byteCharacters.charCodeAt(i);
+            }
+            const byteArray = new Uint8Array(byteNumbers);
+            const blob = new Blob([byteArray], {type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
 
-      // Получаем данные из таблицы
-      const worksheet = XLSX.utils.table_to_sheet(document.getElementById("data-table"));
-      const workbook = XLSX.utils.book_new();
+            // Создаем ссылку для скачивания
+            const url = window.URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.setAttribute('download', filename);
+            document.body.appendChild(link);
+            link.click();
 
-      // Устанавливаем индивидуальную ширину для каждой колонки
-      worksheet['!cols'] = [
-        {wch: 5},   //номер
-        {wch: 35},  //группа
-        {wch: 45},  //наименование
-        {wch: 15},  //вид оплаты
-        {wch: 8},   //кол-во
-        {wch: 8},   //услуги цена
-        {wch: 8},   //услуги сумма
-        {wch: 8},   //продажа цена
-        {wch: 8},   //продажа сумма
-        {wch: 8},   //зп
-        {wch: 35},  //мастер
-        {wch: 40},  //мастерская
-        {wch: 15},  //дата
-        {wch: 15},  //время
-      ];
+            // Удаляем ссылку после скачивания
+            document.body.removeChild(link);
+            window.URL.revokeObjectURL(url);
 
-      XLSX.utils.book_append_sheet(workbook, worksheet, "Лист1");
-
-      // Сохраняем файл с именем, включающим имя магазина и дату создания
-      XLSX.writeFile(workbook, `[${shopName}]-[${currentDate}]-[${this.dateFrom}-${this.dateTo}].xlsx`);
-      this.$awn.success('Отчет скачан');
+            self.$awn.success('Отчет скачан');
+            NProgress.done();
+          })
+          .catch(function (err) {
+            console.log(err);
+            self.$awn.alert('Ошибка при скачивании отчета');
+            NProgress.done();
+          });
     },
-
-
     formatDate(value) {
       return moment(value).format('DD.MM.YYYY kk:mm:ss')
     },
