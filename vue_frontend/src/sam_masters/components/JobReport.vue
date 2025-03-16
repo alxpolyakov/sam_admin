@@ -3,16 +3,18 @@
     <div class="row">
       <div class="list-group list-group-horizontal-sm">
         <div class="d-inline-flex">
-          <div class="list-group-item p-1 ml-3"><input type="date" class="form input-sm" v-model="dateFrom">
-          </div>
-          <div class="list-group-item p-1 ml-0"><input type="date" class="form input-sm" v-model="dateTo">
+          <div class="list-group-item p-1 ml-3">
+            <input type="date" class="form input-sm" v-model="dateFrom">
           </div>
           <div class="list-group-item p-1 ml-0">
-            <button class="btn btn-info btn-z" type="button" @click="getReport()"><i
-                class="fa fa-refresh align-content-center"></i></button>
+            <input type="date" class="form input-sm" v-model="dateTo">
+          </div>
+          <div class="list-group-item p-1 ml-0">
+            <button class="btn btn-info btn-z" type="button" @click="getReport()">
+              <i class="fa fa-refresh align-content-center"></i>
+            </button>
           </div>
         </div>
-
       </div>
       <div class="list-group-item p-1 ml-3">
         <a class="btn btn-info btn-z" @click="exportToExcel"
@@ -51,9 +53,12 @@
           <tbody v-if="report && report.orders.length > 0">
           <tr v-for="(item, idx) in report.orders" :key="idx">
             <td>{{ idx + 1 }}</td>
-            <td>{{ item.product.group_name }}</td>
             <td>
-              {{ item.name }}
+              <TruncatedText :fullString="item.product.group_name" :maxLength="45"/>
+            </td>
+
+            <td>
+              <TruncatedText :fullString="item.name" :maxLength="35"/>
             </td>
             <td>
               <span v-if="item.payment_type === 'N'">
@@ -74,8 +79,12 @@
             <td class="text-goods">{{ item.product.price1 }}</td>
             <td class="text-goods">{{ item.total1 }}</td>
             <td>{{ item.worker_sub_total }}</td>
-            <td>{{ item.user.username }}</td>
-            <td>{{ item.shop.name }}</td>
+            <td>
+              <TruncatedText :fullString="item.user.username" :maxLength="15"/>
+            </td>
+            <td>
+              <TruncatedText :fullString="item.shop.name" :maxLength="15"/>
+            </td>
             <td>{{ formatDate(item.ts).split(' ')[0] }}</td>
             <td :title="formatDate(item.ts)">{{ formatDate(item.ts).split(' ')[1] }}</td>
           </tr>
@@ -182,6 +191,9 @@
 
 <script>
 import * as XLSX from "xlsx";
+import NProgress from 'nprogress';
+import 'nprogress/nprogress.css';
+import TruncatedText from '././snippets/TruncaterdText';
 
 // const products = JSON.parse(document.getElementById('AllProducts').innerText)
 const axios = require('axios')
@@ -199,7 +211,9 @@ const priceTypes = [
 // })
 export default {
   name: 'JobReport',
-  components: {},
+  components: {
+    TruncatedText,
+  },
   data() {
     return {
       staticRoot: '',
@@ -261,6 +275,7 @@ export default {
 
       // Сохраняем файл с именем, включающим имя магазина и дату создания
       XLSX.writeFile(workbook, `[${shopName}]-[${currentDate}]-[${this.dateFrom}-${this.dateTo}].xlsx`);
+      this.$awn.success('Отчет скачан');
     },
 
 
@@ -288,11 +303,14 @@ export default {
     },
 
     getReport: function () {
+      NProgress.start();
       let self = this;
       let dateFrom = moment(self.dateFrom).format('YYYY-MM-DD');
       let dateTo = moment(self.dateTo).format('YYYY-MM-DD');
       axios.get(`/api/shop/report/?dateFrom=${dateFrom}&dateTo=${dateTo}&area=user`).then(function (resp) {
         console.log(resp.data)
+        NProgress.done();
+
         self.report = resp.data
       }).catch(function (err) {
         console.log(err)
@@ -337,6 +355,8 @@ export default {
 </script>
 
 <style scoped>
+
+
 .h500 {
   height: 500px;
   overflow-y: scroll;
