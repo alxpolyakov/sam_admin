@@ -342,9 +342,9 @@ class ReportView(APIView):
         ws['A1'].font = Font(bold=True, size=14)
 
         # Заголовки столбцов
-        col_headers = ['№', 'Группа', 'Наименование', 'Вид оплаты', 'Кол-во', 'Цена (услуги)', 'Сумма (услуги)',
-                       'Цена (продажа)', 'Сумма (продажа)', 'З/П', 'Мастер', 'Мастерская', 'Дата', 'Время']
-        col_widths = [5, 30, 45, 15, 13, 13, 13, 13, 13, 13, 20, 20, 15, 15]
+        col_headers = ['№', 'Группа', 'Наименование', 'Вид оплаты', 'Кол-во', 'Цена-усл.', 'Сумма-усл.',
+                       'Цена-пр.', 'Сумма-пр.', 'З/П', 'Мастер', 'Мастерская', 'Дата', 'Время']
+        col_widths = [5, 35, 50, 15, 5, 8, 8, 8, 8, 7, 30, 45, 10, 10]
 
         # Настройка ширины столбцов
         for i, width in enumerate(col_widths, 1):
@@ -1027,6 +1027,10 @@ class UserListAPIView(APIView):
         ser = UserSerializer(qs, many=True)
         return Response(ser.data)
 
+    import logging
+
+    logger = logging.getLogger(__name__)
+
     @transaction.atomic
     def post(self, request, *args, **kwargs):
         data = request.data
@@ -1050,18 +1054,23 @@ class UserListAPIView(APIView):
                 user_serializer.save()
 
                 shops = list(set(user_data.get('shops', [])))  # Удаляем дубликаты
+
+                existing_shops = set(UserShops.objects.filter(user=user).values_list('shop_id', flat=True))
                 if shops:
-                    existing_shops = set(UserShops.objects.filter(user=user).values_list('shop_id', flat=True))
                     new_shops = set(shops) - existing_shops
                     new_user_shops = [UserShops(user=user, shop_id=shop_id) for shop_id in new_shops]
                     UserShops.objects.bulk_create(new_user_shops, ignore_conflicts=True)
                     UserShops.objects.filter(user=user).exclude(shop_id__in=shops).delete()
+                else:
+                    # Если shops пуст, удаляем все связанные мастерские
+                    UserShops.objects.filter(user=user).delete()
+
                 updated_users.append(user_serializer.data)
 
             return Response({'ok': True, 'updated_users': updated_users})
 
         except User.DoesNotExist:
-            return Response({'error': f'Пользователь не найден {user.username}'}, status=404)
+            return Response({'error': f'Пользователь с ID {user_id} не найден'}, status=404)
         except ValueError as e:
             return Response({'error': str(e)}, status=400)
         except Exception as e:

@@ -43,7 +43,7 @@ axios.defaults.xsrfCookieName = 'csrftoken';
 
 export default {
   name: 'ScheduleConfig',
-  components: { draggable },
+  components: {draggable},
   data() {
     return {
       users: [],
@@ -73,11 +73,14 @@ export default {
         this.inactive = [];
         this.users = resp.data;
         this.users.forEach(u => {
-          if (u.sort_schedule === null) {
-            this.inactive.push(u);
-          } else {
-            this.active.push(u);
+          if (u.is_capital === true) {   //Выводим пока только Минск
+            if (u.sort_schedule === null) {
+              this.inactive.push(u);
+            } else {
+              this.active.push(u);
+            }
           }
+
         });
         this.hasUnsavedChanges = false;
         NProgress.done();

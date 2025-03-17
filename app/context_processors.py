@@ -29,7 +29,7 @@ def common_datas(request):
     # )
     # all_products_ser = ProductSerializer(all_products_qs, many=True, context={'request': request})
     shop_form = ShopSelectForm(initial={'shop': current_shop})
-    cities = list(City.objects.values('id', 'name', 'ordering'))
+    cities = list(City.objects.values('id', 'name', 'ordering', 'is_capital'))
     user_ser = UserSerializer(instance=request.user)
     try:
         user_data = json.loads(json.dumps(user_ser.data))
@@ -37,6 +37,7 @@ def common_datas(request):
         user_data = {'id': 0, 'gids': [], 'username': None}
     for x in cities:
         x['active'] = True
+    print(cities)
     users = User.objects.order_by('username').distinct()
     users_ser = UserSerializer(users, many=True)
     res = {
@@ -51,5 +52,5 @@ def common_datas(request):
         'user_data': user_data,
         'weekday': now().weekday(),
         'users': json.dumps(users_ser.data, ensure_ascii=False)
-            }
+    }
     return res

@@ -384,4 +384,4 @@ class PositionSerializer(serializers.ModelSerializer):
 class CitySerializer(serializers.ModelSerializer):
     class Meta:
         model = City
-        fields = ['name', 'ordering', 'id']
+        fields = ['name', 'ordering', 'id', 'is_capital']

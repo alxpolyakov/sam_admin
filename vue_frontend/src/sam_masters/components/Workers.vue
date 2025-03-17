@@ -28,18 +28,26 @@
                   <div class="btn-group btn-group-toggle" data-toggle="buttons">
                     <label class="btn btn-outline-info btn-z" @click="minskOrRegion = 1" for="minskOrRegion1">
                       Минск
-                      <input type="radio" v-model.lazy="minskOrRegion" :value="1"
-                             :name="'minskOrRegion'" id="minskOrRegion1"></label>
+                      <input type="radio"
+                             v-model.lazy="minskOrRegion" :value="1"
+                             :name="'minskOrRegion'"
+                             id="minskOrRegion1">
+                    </label>
                     <label class="btn btn-outline-info btn-z" @click="minskOrRegion = 0" for="minskOrRegion2">
                       Регионы
-                      <input type="radio" v-model.lazy="minskOrRegion" :value="0" id="minskOrRegion2"
+                      <input type="radio"
+                             v-model.lazy="minskOrRegion"
+                             :value="0" id="minskOrRegion2"
                              :name="'minskOrRegion'">
                     </label>
                   </div>
                 </div>
 
                 <div class="list-group-item p-1 ml-3">
-                  <select v-model.lazy="filterState" class="btn-info btn btn-z" style="height: 25px;"
+                  <select v-model.lazy="filterState"
+                          name="filterstate"
+                          class="btn-info btn btn-z"
+                          style="height: 25px;"
                           @change="init()">
                     <option value="0">Все</option>
                     <option value="1">Активные</option>
@@ -62,12 +70,16 @@
                  role="dialog"
                  aria-labelledby="shopsModalLabel"
                  aria-hidden="true"
-                 id="modal_shops">
+                 id="modal_shops"
+                 @click.self="closeShopsModal">
 
               <div class="modal-dialog modal-xl" role="document">
                 <div class="modal-content">
                   <div class="modal-header">
                     <h5 class="modal-title" id="shopsModalLabel">
+                      [{{
+                        selectedWorker && selectedWorker.shops && Array.isArray(selectedWorker.shops) ? selectedWorker.shops.length : 0
+                      }}]
                       Мастерские для {{ selectedWorker ? selectedWorker.username : '' }}
                     </h5>
                     <button type="button" class="close" @click="closeShopsModal" aria-label="Закрыть">
@@ -76,17 +88,17 @@
                   </div>
                   <div class="modal-body" v-if="selectedWorker">
                     <div class="row">
-                      <div class="col-12">
+                      <div class="col-12 d-inline-flex mb-2">
                         <button class="btn btn-sm btn-outline-secondary" @click="checkShops(selectedWorker, 0)">
-                          Отметить все
+                          Все
                         </button>
                         &nbsp;
                         <button class="btn btn-sm btn-outline-secondary" @click="checkShops(selectedWorker, 1)">
-                          Отметить все в активных городах
+                          Все активные города
                         </button>
                         &nbsp;
                         <button class="btn btn-sm btn-outline-secondary" @click="checkShops(selectedWorker, -1)">
-                          Снять отметку
+                          Сброс
                         </button> &nbsp;
                         <button class="btn btn-sm btn-primary"
                                 @click="saveWorker(selectedWorker); closeShopsModal();">
@@ -96,12 +108,19 @@
                     </div>
                     <div class="row">
                       <div class="col-12">
-                        <div class="form-check" v-for="s in filteredShops(selectedWorker)" :key="s.id">
-                          <input class="form-check-input" :value="s.id"
-                                 type="checkbox" :id="`cb-${s.id}-${selectedWorker.id}`"
-                                 v-model.lazy="selectedWorker.shops">
-                          <label class="form-check-label" :for="`cb-${s.id}-${selectedWorker.id}`"
-                                 v-text="s.sort + '-' + s.name"></label>
+                        <!-- Проверка на наличие выбранного города -->
+                        <div v-if="!selectedWorker.city">
+                          <p class="text-danger badge-warning mt-5 text-center font-weight-bold"
+                             style="font-size: 15px">Город не выбран</p>
+                        </div>
+                        <div v-else>
+                          <div class="form-check" v-for="s in filteredShopsByCity(selectedWorker)" :key="s.id">
+                            <input class="form-check-input" :value="s.id"
+                                   type="checkbox" :id="`cb-${s.id}-${selectedWorker.id}`"
+                                   v-model.lazy="selectedWorker.shops">
+                            <label class="form-check-label" :for="`cb-${s.id}-${selectedWorker.id}`"
+                                   v-text="s.sort + '-' + s.name"></label>
+                          </div>
                         </div>
                       </div>
                     </div>
@@ -130,18 +149,30 @@
                   </div>
                   <div class="modal-body">
                     <div class="form-group">
-                      <label>ФИО</label>
-                      <input type="text" class="form-control" v-model.lazy="newUser.username"
+                      <label for="fullname_modal">ФИО</label>
+                      <input type="text"
+                             name="fullname_modal"
+                             id="fullname_modal"
+                             class="form-control"
+                             v-model.lazy="newUser.username"
                              placeholder="Введите ФИО"/>
                     </div>
-                    <div class="form-group">
-                      <label>Телефон</label>
-                      <input type="text" class="form-control" v-model.lazy="newUser.phone"
+                    <div class="form-group ">
+                      <label for="phone_modal">Телефон</label>
+                      <input type="text"
+                             autocomplete="off"
+                             name="phone_modal"
+                             id="phone_modal"
+                             class="form-control"
+                             v-model.lazy="newUser.phone"
                              placeholder="Введите телефон"/>
                     </div>
                     <div class="form-group">
-                      <label>Город</label>
-                      <select class="form-control" v-model.lazy="newUser.city">
+                      <label for="city_modal">Город</label>
+                      <select class="form-control"
+                              name="city_modal"
+                              id="city_modal"
+                              v-model.lazy="newUser.city">
                         <option v-for="city in cities" :key="city.id" :value="city.id">{{ city.name }}</option>
                       </select>
                     </div>
@@ -175,24 +206,38 @@
               <tr v-for="(u, idx) in workers" :key="u.id" :data-user-id="u.id">
                 <td>{{ idx + 1 }}</td>
                 <td style="width: 250px; min-width: 180px" data-field="username">
-                  <input class="form-control input-small input-wide input-sm" v-model="u.username"
+                  <input class="form-control input-small input-wide input-sm"
+                         autocomplete="off"
+                         name="username"
+                         v-model="u.username"
                          style="width: 100%">
                 </td>
                 <td class="form-group" style="width: 150px; min-width: 150px" data-field="position">
-                  <select class="form-control input-small input-sm" v-model="u.position" style="width: 100%">
+                  <select class="form-control input-small input-sm"
+                          autocomplete="off"
+                          name="position"
+                          v-model="u.position"
+                          style="width: 100%">
                     <option :value="null" class="badge"></option>
                     <option v-for="p in positions" :key="p.id" :value="p.id" v-text="p.name"></option>
                   </select>
                 </td>
                 <td class="form-group" style="width: 140px; min-width: 140px" data-field="city">
-                  <select class="form-control input-small input-sm" v-model.trim="u.city" style="width: 100%">
+                  <select class="form-control input-small input-sm"
+                          v-model.trim="u.city"
+                          autocomplete="off"
+                          name="city"
+                          style="width: 100%">
                     <option></option>
                     <option v-for="c in cities" :key="c.id" :value="c.id" v-text="c.name"></option>
                   </select>
                 </td>
 
                 <td class="form-group" style="min-width: 110px; width: 110px" data-field="phone">
-                  <input class="form-control input-small input-phone input-sm" v-model="u.phone"
+                  <input class="form-control input-small input-phone input-sm"
+                         name="phone"
+                         v-model="u.phone"
+                         autocomplete="off"
                          style="width: 100%">
                 </td>
                 <td style="min-width: 120px;">
@@ -205,12 +250,20 @@
                 </td>
                 <td class="" data-field="is_active">
                   <div class="form-check">
-                    <input class="form-check-input" v-model="u.is_active" type="checkbox">
+                    <input class="form-check-input"
+                           name="is_active"
+                           autocomplete="off"
+                           v-model="u.is_active"
+                           type="checkbox">
                   </div>
                 </td>
                 <td class="" data-field="show_report">
                   <div class="form-check">
-                    <input class="form-check-input" v-model="u.show_report" type="checkbox">
+                    <input class="form-check-input"
+                           autocomplete="off"
+                           v-model="u.show_report"
+                           name="show_report"
+                           type="checkbox">
                   </div>
                 </td>
                 <td class="">
@@ -235,7 +288,7 @@
 
             </div>
             <div class="list-group list-group-horizontal-sm">
-              <div class="list-group-item p-1 ml-3">
+              <div class="list-group-item p-1 ml-3 mb-2">
                 <button data-toggle="modal" data-target="#add-position-modal" class="btn btn-info btn-z"
                         @click="addPosition">
                   +&nbsp;Добавить должность
@@ -258,7 +311,11 @@
                   <tr v-for="(p, i) in positions" :key="p.id">
                     <td v-text="i+1"></td>
                     <td class="form-group">
-                      <input type="text" v-model="p.name" class="form-control input-small">
+                      <input type="text"
+                             autocomplete="off"
+                             name="name"
+                             v-model="p.name"
+                             class="form-control input-small">
                     </td>
                     <td class="btn-group-xs nowrap">
                       <div class="d-flex align-items-center">
@@ -280,7 +337,7 @@
           </div>
           <div id="qwe" class="tab-pane">
             <div class="list-group list-group-horizontal-sm">
-              <div class="list-group-item p-1 ml-3">
+              <div class="list-group-item p-1 ml-3 mb-2">
                 <button data-toggle="modal" data-target="#add-city-modal" class="btn btn-info btn-z" @click="addCity">
                   +&nbsp;Добавить город
                 </button>
@@ -294,6 +351,7 @@
                     <th>№</th>
                     <th>Наименование</th>
                     <th>Порядок</th>
+                    <th>Столица</th>
                     <th></th>
                   </tr>
                   </thead>
@@ -301,11 +359,27 @@
                   <tr v-for="(c, i) in cities" :key="c.id">
                     <td v-text="i+1"></td>
                     <td class="form-group">
-                      <input type="text" v-model="c.name" class="form-control input-small">
+                      <input type="text" v-model="c.name"
+                             autocomplete="off"
+                             name="name"
+                             class="form-control input-small">
                     </td>
                     <td class="form-group" style="width: 50px">
-                      <input type="number" v-model="c.ordering" class="form-control input-small">
+                      <input type="number"
+                             autocomplete="off"
+                             v-model="c.ordering"
+                             name="ordering"
+                             class="form-control input-small">
                     </td>
+
+                    <td class="form-group" style="width: 30px">
+                      <input
+                          type="checkbox"
+                          autocomplete="off"
+                          v-model="c.is_capital"
+                          name="is_capital">
+                    </td>
+
                     <td class="btn-group-xs nowrap">
                       <div class="d-flex align-items-center">
                         <button class="btn btn-sm btn-primary me-2" @click="saveCity(c)">
@@ -491,7 +565,7 @@ export default {
         this.$awn.info('Нет изменений для сохранения');
         return false;
       }
-      this.saveWorker(changedWorkers)
+      await this.saveWorker(changedWorkers)
     },
 
     async getCities() {
@@ -598,14 +672,16 @@ export default {
       }
     },
 
-    saveWorker(worker) {
+    async saveWorker(worker) {
+      console.log("Данные для сохранения:", worker);
       if (!this.hasEntityChanged(worker, this.originalWorkers)) {
+
         this.$awn.info('Нет изменений для сохранения');
         return;
       }
       const workersArray = Array.isArray(worker) ? worker : [worker];
       let self = this;
-      axios.post(`/api/workers/update/`, worker)
+      await axios.post(`/api/workers/update/`, worker)
           .then(function (resp) {
             console.log(resp.data);
             if (resp.status >= 200 && resp.status < 300) {
@@ -688,9 +764,7 @@ export default {
     },
 
     addUser() {
-      // Ссылка на текущий компонент
       let self = this;
-      // Валидация
       if (!self.newUser.username?.trim()) {
         return self.$awn.warning("Имя не может быть пустым.");
       }
@@ -744,7 +818,6 @@ export default {
       const positionName = prompt("Введите название новой должности:");
       if (positionName) {
         self.newPosition.name = positionName;
-
         axios.put('/api/position/', self.newPosition)
             .then(function () {
               self.getPositions();
@@ -766,7 +839,6 @@ export default {
       let self = this;
       axios.post(`/api/position/${position.id}/`, position)
           .then(() => {
-            // Обновляем исходные данные для этой должности
             let index = self.originalPositions.findIndex(p => p.id === position.id);
             if (index !== -1) {
               self.originalPositions[index] = JSON.parse(JSON.stringify(position));
@@ -783,11 +855,16 @@ export default {
       return this.appShops.filter(shop => shop.is_capital === this.is_capital);
     },
 
+    filteredShopsByCity(user) {
+      if (!user || !user.city) return [];
+      return this.appShops.filter(shop => shop.city_id === user.city);
+    },
+
     checkShops(user, type) {
       if (type === -1) {
-        user.shops = [];
+        this.$set(user, 'shops', []);
       } else {
-        user.shops = this.filteredShops().map(shop => shop.id);
+        this.$set(user, 'shops', this.filteredShopsByCity(user).map(shop => shop.id));
       }
     },
   },
@@ -821,10 +898,6 @@ select, option {
   border-radius: 0;
   border: None;
   font-size: 0.8rem;
-}
-
-.form-check-input {
-  margin-top: .2rem;
 }
 
 h4 {
@@ -881,6 +954,12 @@ i:hover {
 
 .ml-2px {
   margin-left: 2px;
+}
+
+.form-check-input {
+  width: 15px;
+  height: 15px;
+
 }
 </style>
 
