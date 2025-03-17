@@ -1,26 +1,31 @@
 <template>
   <div class="container-fluid">
     <div class="row">
-      <div class="input-group col-6">
-        <div class="input-group-prepend">
-          <span class="input-group-text" id="">Диапазон дат</span>
-        </div>
-        <input type="date" class="form-control" v-model="dateFrom">
-        <input type="date" class="form-control" v-model="dateTo">
-        <div class="input-group-append">
-          <button class="btn btn-outline-secondary" type="button" @click="getReport()">Показать</button>
+      <div class="list-group list-group-horizontal-sm">
+        <div class="d-inline-flex">
+          <div class="list-group-item p-1 ml-3">
+            <input type="date" class="form input-sm" v-model="dateFrom">
+          </div>
+          <div class="list-group-item p-1 ml-0">
+            <input type="date" class="form input-sm" v-model="dateTo">
+          </div>
+          <div class="list-group-item p-1 ml-0">
+            <button class="btn btn-info btn-z" type="button" @click="getReport()">
+              <i class="fa fa-refresh align-content-center"></i>
+            </button>
+          </div>
         </div>
       </div>
-      <div class="col-6 text-right">
-        <a class="btn btn-outline-secondary" @click="exportToExcel"
-           href="#to_excel">
+      <div class="list-group-item p-1 ml-3">
+        <a class="btn btn-info btn-z" @click="exportToExcel">
+
           <i class="fa fa-download"></i>
         </a>
       </div>
     </div>
-    <div class="row mt-3">
+    <div class="row mt-2">
       <div class="col-12">
-        <table class="table table-sm small table-striped table-responsive" id="data-table">
+        <table class="table table-striped table-responsive" id="data-table">
           <thead>
           <tr>
             <th colspan="5"></th>
@@ -48,9 +53,12 @@
           <tbody v-if="report && report.orders.length > 0">
           <tr v-for="(item, idx) in report.orders" :key="idx">
             <td>{{ idx + 1 }}</td>
-            <td>{{ item.product.group_name }}</td>
             <td>
-              {{ item.name }}
+              <TruncatedText :fullString="item.product.group_name" :maxLength="45"/>
+            </td>
+
+            <td>
+              <TruncatedText :fullString="item.name" :maxLength="35"/>
             </td>
             <td>
               <span v-if="item.payment_type === 'N'">
@@ -71,8 +79,12 @@
             <td class="text-goods">{{ item.product.price1 }}</td>
             <td class="text-goods">{{ item.total1 }}</td>
             <td>{{ item.worker_sub_total }}</td>
-            <td>{{ item.user.username }}</td>
-            <td>{{ item.shop.name }}</td>
+            <td>
+              <TruncatedText :fullString="item.user.username" :maxLength="15"/>
+            </td>
+            <td>
+              <TruncatedText :fullString="item.shop.name" :maxLength="15"/>
+            </td>
             <td>{{ formatDate(item.ts).split(' ')[0] }}</td>
             <td :title="formatDate(item.ts)">{{ formatDate(item.ts).split(' ')[1] }}</td>
           </tr>
@@ -178,7 +190,10 @@
 </template>
 
 <script>
-import * as XLSX from "xlsx";
+
+import NProgress from 'nprogress';
+import 'nprogress/nprogress.css';
+import TruncatedText from '././snippets/TruncaterdText';
 
 // const products = JSON.parse(document.getElementById('AllProducts').innerText)
 const axios = require('axios')
@@ -196,7 +211,9 @@ const priceTypes = [
 // })
 export default {
   name: 'JobReport',
-  components: {},
+  components: {
+    TruncatedText,
+  },
   data() {
     return {
       staticRoot: '',
@@ -222,45 +239,46 @@ export default {
   methods: {
 
     exportToExcel() {
-      if (!this.report) {
-        alert("Нет данных для экспорта!");
-        return;
-      }
+      NProgress.start();
+      let self = this;
+      let dateFrom = moment(self.dateFrom).format('YYYY-MM-DD');
+      let dateTo = moment(self.dateTo).format('YYYY-MM-DD');
 
-      // Получаем имя магазина из первого заказа
-      const shopName = this.report.orders.length > 0 ? this.report.orders[0].shop.name : "Отчет";
+      axios.get(`/api/shop/report/?dateFrom=${dateFrom}&dateTo=${dateTo}&area=user&export=excel`)
+          .then(function (resp) {
+            const filename = resp.data.filename;
+            const fileContent = resp.data.file;
 
-      const currentDate = moment().format('YYYY-MM-DD');
+            // Декодируем файл из base64
+            const byteCharacters = atob(fileContent);
+            const byteNumbers = new Array(byteCharacters.length);
+            for (let i = 0; i < byteCharacters.length; i++) {
+              byteNumbers[i] = byteCharacters.charCodeAt(i);
+            }
+            const byteArray = new Uint8Array(byteNumbers);
+            const blob = new Blob([byteArray], {type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
 
-      // Получаем данные из таблицы
-      const worksheet = XLSX.utils.table_to_sheet(document.getElementById("data-table"));
-      const workbook = XLSX.utils.book_new();
+            // Создаем ссылку для скачивания
+            const url = window.URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.setAttribute('download', filename);
+            document.body.appendChild(link);
+            link.click();
 
-      // Устанавливаем индивидуальную ширину для каждой колонки
-      worksheet['!cols'] = [
-        {wch: 5},   //номер
-        {wch: 35},  //группа
-        {wch: 45},  //наименование
-        {wch: 15},  //вид оплаты
-        {wch: 8},   //кол-во
-        {wch: 8},   //услуги цена
-        {wch: 8},   //услуги сумма
-        {wch: 8},   //продажа цена
-        {wch: 8},   //продажа сумма
-        {wch: 8},   //зп
-        {wch: 35},  //мастер
-        {wch: 40},  //мастерская
-        {wch: 15},  //дата
-        {wch: 15},  //время
-      ];
+            // Удаляем ссылку после скачивания
+            document.body.removeChild(link);
+            window.URL.revokeObjectURL(url);
 
-      XLSX.utils.book_append_sheet(workbook, worksheet, "Лист1");
-
-      // Сохраняем файл с именем, включающим имя магазина и дату создания
-      XLSX.writeFile(workbook, `[${shopName}]-[${currentDate}]-[${this.dateFrom}-${this.dateTo}].xlsx`);
+            self.$awn.success('Отчет скачан');
+            NProgress.done();
+          })
+          .catch(function (err) {
+            console.log(err);
+            self.$awn.alert('Ошибка при скачивании отчета');
+            NProgress.done();
+          });
     },
-
-
     formatDate(value) {
       return moment(value).format('DD.MM.YYYY kk:mm:ss')
     },
@@ -285,11 +303,14 @@ export default {
     },
 
     getReport: function () {
+      NProgress.start();
       let self = this;
       let dateFrom = moment(self.dateFrom).format('YYYY-MM-DD');
       let dateTo = moment(self.dateTo).format('YYYY-MM-DD');
       axios.get(`/api/shop/report/?dateFrom=${dateFrom}&dateTo=${dateTo}&area=user`).then(function (resp) {
         console.log(resp.data)
+        NProgress.done();
+
         self.report = resp.data
       }).catch(function (err) {
         console.log(err)
@@ -334,6 +355,8 @@ export default {
 </script>
 
 <style scoped>
+
+
 .h500 {
   height: 500px;
   overflow-y: scroll;
@@ -341,14 +364,6 @@ export default {
 
 .gray {
   color: #888
-}
-
-.btn-group-xs > .btn-xs {
-  padding: .25rem .25rem;
-  font-size: .875rem;
-  line-height: .5;
-  border-radius: .2rem;
-  margin: .1rem .1rem;
 }
 
 td.btn-group-xs {
@@ -373,9 +388,7 @@ td.btn-group-xs {
   color: #008000
 }
 
-.table td, .table th {
-  border-left: 1px solid #dee2e6;
-  border-right: 1px solid #dee2e6;
-  padding-right: 10px;
+.list-group-item {
+  border: 0;
 }
 </style>
