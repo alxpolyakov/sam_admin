@@ -25,7 +25,7 @@
     </div>
     <div class="row mt-2">
       <div class="col-12">
-        <table class="table table-striped table-responsive" id="data-table">
+        <table class="table table-sm table-striped table-responsive" id="data-table">
           <thead>
           <tr>
             <th colspan="5"></th>
