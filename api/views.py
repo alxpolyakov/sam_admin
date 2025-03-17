@@ -984,7 +984,7 @@ class ShopListAPIView(APIView):
         errors = []
         for x in request.data:
             shop = Shop.objects.get(id=x['id'])
-            ser = ShopSerializer(data=x, instance=shop)
+            ser = ShopSerializer(data=x, instance=shop, partial=True)
             if ser.is_valid(raise_exception=False):
                 ser.save()
             else:

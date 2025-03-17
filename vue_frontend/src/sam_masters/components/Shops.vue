@@ -16,34 +16,41 @@
                   <span aria-hidden="true">&times;</span>
                 </button>
               </div>
-              <div class="modal-body text-left">
+
+              <div class="modal-body text-left" style="font-size: 14px">
                 <div class="form-group">
                   <label>Название</label>
                   <input type="text" class="form-control input-sm" v-model="newShop.name">
-
                 </div>
-                <div class="form-group mt-5 mb-5">
-                  <label>Выберите город</label>
-                  <select class="form-control input-sm" v-model="newShop.city">
+                <div class="">
+                  <div class="form-group">
+                  <label>Город</label>
+                  <select class="form-control input-sm" v-model="newShop.city_id" style="font-size: 14px">
                     <option></option>
                     <option v-for="c in cities" :key="c.id" v-text="c.name" :value="c.id"></option>
                   </select>
-                  <label>Новый город</label>
+                </div>
+                  <div class="form-group ">
+                  <label>Создать город</label>
                   <input type="text" class="form-control input-sm" v-model="newShop.new_city">
                 </div>
-                <div class="form-group">
+                </div>
+                <div class="">
+                  <div class="form-group">
                   <label>Телефон для SMS</label>
                   <input type="text" class="form-control input-sm" v-model="newShop.phone">
                 </div>
-                <div class="form-group">
+                  <div class="form-group">
                   <label>Время открытия</label>
                   <input class="form-control input-sm" type="time" v-model="newShop.time_on">
                 </div>
                 <div class="form-group">
                   <label>Время закрытия</label>
-                  <input class="form-control" type="time input-sm" v-model="newShop.time_off">
+                  <input class="form-control input-sm" type="time" v-model="newShop.time_off">
                 </div>
-              </div>
+              </div></div>
+
+
               <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-dismiss="modal">Закрыть</button>
                 <button type="button" class="btn btn-primary" @click="addShop()">Добавить</button>
@@ -62,6 +69,7 @@
           <tr>
             <th>#</th>
             <th>Мастерская</th>
+            <th>Город</th>
             <th>Время открытия</th>
             <th>Время закрытия</th>
             <th>Телефон для SMS</th>
@@ -73,8 +81,14 @@
               <input class="form-control input-sm" size="3" v-model="shop.sort">
             </td>
             <td class="form-group" >
-              <input class="form-control input-sm" v-model="shop.name" style="min-width: 40rem">
+              <input class="form-control input-sm" v-model="shop.name" style="min-width: 25rem">
             </td>
+
+            <select class="form-control input-small input-sm" v-model="shop.city_id" style="width: 100%">
+                    <option></option>
+                    <option v-for="c in cities" :key="c.id" :value="c.id" v-text="c.name"></option>
+            </select>
+
             <td class="form-group">
               <input class="form-control input-sm" type="time" v-model="shop.time_on">
             </td>
@@ -118,7 +132,7 @@ export default {
       cities: JSON.parse(document.getElementById('cities').innerText),
       newShop: {
         name: null,
-        city: null,
+        city_id: null,
         phone: null,
         time_on: null,
         time_off: null,
@@ -145,10 +159,10 @@ export default {
     },
     save() {
       let self = this;
-      axios.post('/api/shops/', self.shops).then(function (resp) {
+      axios.post('/api/shops/',this.shops).then(function (resp) {
         console.log(resp.data)
         self.init()
-        alert('Мастерская сохранена')
+        self.$awn.success('Мастерская сохранена')
       }).catch(function (err) {
         console.log(err.response.data)
         err.response.data.forEach(function (e) {
@@ -163,7 +177,7 @@ export default {
         console.log(resp)
         self.newShop = {
         name: null,
-        city: null,
+        city_id: null,
         phone: null,
         time_on: null,
         time_off: null,

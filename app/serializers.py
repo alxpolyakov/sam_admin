@@ -96,6 +96,7 @@ class KeyTypeEditSerializer(serializers.ModelSerializer):
 class ShopSerializer(serializers.ModelSerializer):
     city_name = serializers.SerializerMethodField()
     is_capital = serializers.SerializerMethodField()
+    city_id = serializers.IntegerField()
 
     def get_city_name(self, obj):
         try:
