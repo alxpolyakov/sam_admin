@@ -158,10 +158,12 @@
               <div class="form-group mb-0">
                 <select v-model="r.shop_id" class="form-control form-control-sm"
                         v-if="user.gids.indexOf(1) !== -1">
-                  <option :value="null">Не назначено</option>
-                  <option v-for="(s, _j) in shop_options(x.shops)" :key="_j"
+                  <option :value="null"></option>
+                  <option v-for="(s, _j) in shop_options(x.shops)"
+                          :key="_j"
                           :value="s.id" v-text="formatSort(s.sort) + ' - ' + s.name"
-                          :disabled="(assignedShops[r.date].assigned.indexOf(s.id+'') !== -1 && r.shop_id +'' !== s.id + '') ? true:false"
+                          :disabled="(assignedShops[r.date].assigned.indexOf(s.id+'') !== -1 && r.shop_id +'' !== s.id + '')"
+                          :class="{ 'strikethrough': (assignedShops[r.date].assigned.indexOf(s.id+'') !== -1 && r.shop_id +'' !== s.id + '') }"
 
                   ></option>
                   <option :value="-3">Больничный</option>
@@ -325,74 +327,74 @@ export default {
 
   },
 
-computed: {
-  assignedShops() {
-    let res = {}
-    let self = this
-    self.schedule.dates.forEach(function (d) {
-      res[d.string] = {
-        shopByUser: {},
-        userByShop: {},
-        unassigned: [],
-        doubles: [],
-        assigned: []
-      }
-    })
-
-    // Получаем список магазинов с доступными пользователями
-    const filteredShops = Object.keys(self.schedule.shop_x).filter(sid => {
-      const shop = self.schedule.shop_x[sid]
-      return self.availableUsers(shop).length > 0
-    })
-
-    self.schedule.users.forEach(function (u) {
-      if (!u.assign) return
-      u.assign.forEach(function (a) {
-        if (!res[a.date]) return
-        if (res[a.date].shopByUser[u.id] === undefined && a.shop_id !== null && a.shop_id > 0) {
-          res[a.date].shopByUser[u.id] = []
-        }
-        if (a.shop_id !== null && a.shop_id > 0) {
-          res[a.date].shopByUser[u.id].push(a.shop_id)
-        }
-        if (res[a.date].userByShop[a.shop_id] === undefined && a.shop_id !== null && a.shop_id > 0) {
-          res[a.date].userByShop[a.shop_id] = []
-        }
-        if (a.shop_id !== null && a.shop_id > 0) {
-          res[a.date].userByShop[a.shop_id].push(u.id)
+  computed: {
+    assignedShops() {
+      let res = {}
+      let self = this
+      self.schedule.dates.forEach(function (d) {
+        res[d.string] = {
+          shopByUser: {},
+          userByShop: {},
+          unassigned: [],
+          doubles: [],
+          assigned: []
         }
       })
-    })
 
-    Object.keys(res).forEach(function (k) {
-      Object.keys(res[k].userByShop).forEach(function (sk) {
-        if (self.schedule.shop_x[sk] === undefined) return
-        if (res[k].userByShop[sk].length > 1) {
-          let _r = {
-            shop: self.schedule.shop_x[sk],
-            users: []
+      // Получаем список магазинов с доступными пользователями
+      const filteredShops = Object.keys(self.schedule.shop_x).filter(sid => {
+        const shop = self.schedule.shop_x[sid]
+        return self.availableUsers(shop).length > 0
+      })
+
+      self.schedule.users.forEach(function (u) {
+        if (!u.assign) return
+        u.assign.forEach(function (a) {
+          if (!res[a.date]) return
+          if (res[a.date].shopByUser[u.id] === undefined && a.shop_id !== null && a.shop_id > 0) {
+            res[a.date].shopByUser[u.id] = []
           }
-          res[k].userByShop[sk].forEach(function(uid) {
-            if (self.schedule.users_x[uid] === undefined) return
-            _r.users.push(self.schedule.users_x[uid])
-          })
-          res[k].doubles.push(_r)
-        }
+          if (a.shop_id !== null && a.shop_id > 0) {
+            res[a.date].shopByUser[u.id].push(a.shop_id)
+          }
+          if (res[a.date].userByShop[a.shop_id] === undefined && a.shop_id !== null && a.shop_id > 0) {
+            res[a.date].userByShop[a.shop_id] = []
+          }
+          if (a.shop_id !== null && a.shop_id > 0) {
+            res[a.date].userByShop[a.shop_id].push(u.id)
+          }
+        })
       })
 
-      let shops = Object.keys(res[k].userByShop)
-      // Используем отфильтрованные магазины вместо всех
-      let unassignedSIDs = _.difference(filteredShops, shops)
+      Object.keys(res).forEach(function (k) {
+        Object.keys(res[k].userByShop).forEach(function (sk) {
+          if (self.schedule.shop_x[sk] === undefined) return
+          if (res[k].userByShop[sk].length > 1) {
+            let _r = {
+              shop: self.schedule.shop_x[sk],
+              users: []
+            }
+            res[k].userByShop[sk].forEach(function (uid) {
+              if (self.schedule.users_x[uid] === undefined) return
+              _r.users.push(self.schedule.users_x[uid])
+            })
+            res[k].doubles.push(_r)
+          }
+        })
 
-      unassignedSIDs.forEach(function (s) {
-        res[k].unassigned.push(self.schedule.shop_x[s])
+        let shops = Object.keys(res[k].userByShop)
+        // Используем отфильтрованные магазины вместо всех
+        let unassignedSIDs = _.difference(filteredShops, shops)
+
+        unassignedSIDs.forEach(function (s) {
+          res[k].unassigned.push(self.schedule.shop_x[s])
+        })
+        res[k].assigned = shops
       })
-      res[k].assigned = shops
-    })
 
-    return res
+      return res
+    }
   }
-}
 }
 </script>
 
@@ -419,12 +421,18 @@ option.busy {
 }
 
 select {
-  font-size: 13px;
+  font-size: 12px;
   padding: 0;
   margin: 0;
 }
 
 .list-group-item {
   border: 0;
+}
+
+.strikethrough {
+  background: #f3e8b3;
+  color: #a4a4a4;
+  font-size: 11px;
 }
 </style>
