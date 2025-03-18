@@ -469,14 +469,27 @@ class WorkScheduleView(APIView):
         return date_from, date_to
 
     def get(self, request, *args, **kwargs):
+        # Получаем параметры из запроса
         is_capital = request.GET.get('is_capital', None)
+        city_id = request.GET.get('city_id', None)  # Новый параметр для фильтрации по городу
+
+        # Преобразуем is_capital в булево значение
         if is_capital is not None and is_capital != '':
             is_capital = is_capital.lower() == 'true'
 
+        # Получаем диапазон дат
         date_from, date_to = self._date_range(request)
         current = date_from
 
-        shops = Shop.objects.filter(city__is_capital=is_capital, schedule=True).order_by('sort').exclude(id__lte=0)
+        shops_query = Shop.objects.filter(schedule=True).order_by('sort').exclude(id__lte=0)
+        if is_capital is not None:
+            shops_query = shops_query.filter(city__is_capital=is_capital)
+        if city_id:
+            shops_query = shops_query.filter(city_id=city_id)
+
+        shops = shops_query.all()
+
+        # Формируем список дат
         dates = []
         while current <= date_to:
             _d = current.strftime('%d %b, %a')
@@ -489,14 +502,20 @@ class WorkScheduleView(APIView):
             )
             current += timedelta(days=1)
 
-        users = (User.objects
-                 .exclude(is_superuser=True)
-                 .filter(sort_schedule__isnull=False, is_active=True, city__is_capital=is_capital)
-                 .distinct()
-                 .order_by('username')
-                 )
+        # Фильтруем пользователей
+        users_query = (User.objects
+                       .exclude(is_superuser=True)
+                       .filter(sort_schedule__isnull=False, is_active=True)
+                       .distinct()
+                       .order_by('username'))
 
-        # Передаем date_from и date_to в контекст сериализатора
+        if is_capital is not None:
+            users_query = users_query.filter(city__is_capital=is_capital)
+        if city_id:
+            users_query = users_query.filter(city_id=city_id)
+
+        users = users_query.all()
+
         user_serializer = UserSerializer(users, many=True, context={'date_from': date_from, 'date_to': date_to})
         shop_serializer = ShopSerializer(shops, many=True)
 
@@ -528,7 +547,6 @@ class WorkScheduleView(APIView):
             to_del = list(set(to_del))
             _qs = ShopUserAssign.objects.filter(reduce(or_, to_del))
             _qs.delete()
-
 
         objects_to_create = [
             ShopUserAssign(
