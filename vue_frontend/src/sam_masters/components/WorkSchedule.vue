@@ -1,14 +1,19 @@
 <template>
   <div class="container-fluid">
     <div class="row">
-
       <div class="list-group list-group-horizontal-sm">
         <div class="d-inline-flex">
           <div class="list-group-item p-1 ml-3">
-            <input type="date" class="form-control input-sm" v-model="dateFrom">
+            <input type="date"
+                   name="date_from"
+                   class="form-control input-sm"
+                   v-model="dateFrom">
           </div>
           <div class="list-group-item p-1 ml-0">
-            <input type="date" class="form-control input-sm" v-model="dateTo">
+            <input type="date"
+                   class="form-control input-sm"
+                   name="date_to"
+                   v-model="dateTo">
           </div>
           <div class="list-group-item p-1 ml-0">
             <button class="btn btn-info btn-z" style="" @click="getSchedule(true)">
@@ -17,21 +22,40 @@
           </div>
         </div>
         <div class="d-inline-flex">
-
-          <div class="list-group-item p-1 ml-3">
-            <div class="btn-group btn-group-toggle" data-toggle="buttons">
-              <label class="btn btn-outline-info btn-z" @click="minskOrRegion = 1" for="minskOrRegion1">
-                Минск
-                <input type="radio" v-model="minskOrRegion" :value="1"
-                       :name="'minskOrRegion'" id="minskOrRegion1">
-              </label>
-              <label class="btn btn-outline-info btn-z" @click="minskOrRegion = 0" for="minskOrRegion2">
-                Регионы
-                <input type="radio" v-model="minskOrRegion" :value="0" id="minskOrRegion2"
-                       :name="'minskOrRegion'">
-              </label>
+          <div class="d-inline-flex">
+            <div class="list-group-item p-1 ml-3">
+              <div class="btn-group btn-group-toggle" data-toggle="buttons">
+                <label class="btn btn-outline-info btn-z" @click="minskOrRegion = 1" for="minskOrRegion1">
+                  Минск
+                  <input type="radio"
+                         v-model="minskOrRegion"
+                         :value="1"
+                         :name="'minskOrRegion'"
+                         id="minskOrRegion1">
+                </label>
+                <label class="btn btn-outline-info btn-z" @click="minskOrRegion = 0" for="minskOrRegion2">
+                  Регионы
+                  <input type="radio"
+                         v-model="minskOrRegion"
+                         :value="0"
+                         id="minskOrRegion2"
+                         :name="'minskOrRegion'">
+                </label>
+              </div>
             </div>
           </div>
+
+          <!-- Выпадающий список с городами -->
+          <div class="list-group-item p-1 ml-0" v-if="minskOrRegion === 0">
+            <select class="form-control form-control-sm"
+                    v-model="selectedCity"
+                    name="selected_city"
+                    @change="getSchedule(true)">
+              <option value="">Все регионы</option>
+              <option v-for="city in cities" :key="city.id" :value="city.id">{{ city.name }}</option>
+            </select>
+          </div>
+
           <div class="list-group-item p-1 ml-3">
             <div class="text-right" v-if="user.gids.indexOf(1)!==-1">
               <button class=" btn btn-info btn-z d-inline-flex" @click="save()"><i
@@ -41,14 +65,16 @@
           </div>
         </div>
       </div>
-
-
     </div>
     <div class="row" style="display: none" v-if="showCities">
       <div class="col-12 form-group">
         <div class="form-check form-check-inline" v-for="x in cities" :key="x.id">
           <input class="form-check-input"
-                 type="checkbox" :id="'city-'+x.id" :value="x.id" v-model="x.active"
+                 type="checkbox"
+                 name="city"
+                 :id="'city-'+x.id"
+                 :value="x.id"
+                 v-model="x.active"
                  @change="getSchedule()"
           >
           <label class="form-check-label" :for="'city-'+x.id">{{ x.name }}</label>
@@ -64,16 +90,15 @@
     </div>
 
     <div class="row">
-      <div class="col-12 tbl-scroll mt-2">
-        <table class="table table-striped table-condensed table-sm table-responsive"
+      <div class="tbl-scroll mt-2 table-responsive">
+        <table class="table table-striped table-sm"
                v-if="Object.keys(schedule).length">
           <thead>
           <tr>
             <th class="align-content-center">№</th>
             <th class="align-content-center">Сотрудник/Мастерская</th>
             <th v-for="(x, idx) in schedule.dates"
-                :key="idx"
-            >
+                :key="idx">
               <div v-text="x.text" :class="(x.dow === 0 || x.dow === 6)?'rest':''"></div>
               <button class="btn btn-sm btn-block btn-primary"
                       v-if="assignedShops[x.string].doubles.length > 0"
@@ -153,16 +178,22 @@
           </thead>
           <tbody v-if="showRows">
           <tr v-for="(x, num) in schedule.users" :key="x.id" :class="(user.id === x.id)?'currentUser':''">
-            <td v-text="num+1"></td>
-            <td v-text="x.username"></td>
+            <td v-text="num+1" class="sticky-first-col" style="width: 20px"></td>
+            <td class="sticky-second-col">
+              <TruncatedText :fullString="x.username" :maxLength="14"/>
+            </td>
             <td v-for="(r, _i) in x.assign" :key="_i">
               <div class="form-group mb-0">
-                <select v-model="r.shop_id" class="form-control form-control-sm"
+                <select v-model="r.shop_id"
+                        name="shop_id"
+                        class="form-control form-control-sm"
                         v-if="user.gids.indexOf(1) !== -1">
-                  <option :value="null">Не назначено</option>
-                  <option v-for="(s, _j) in shop_options(x.shops)" :key="_j"
+                  <option :value="null"></option>
+                  <option v-for="(s, _j) in shop_options(x.shops)"
+                          :key="_j"
                           :value="s.id" v-text="formatSort(s.sort) + ' - ' + s.name"
-                          :disabled="(assignedShops[r.date].assigned.indexOf(s.id+'') !== -1 && r.shop_id +'' !== s.id + '') ? true:false"
+                          :disabled="(assignedShops[r.date].assigned.indexOf(s.id+'') !== -1 && r.shop_id +'' !== s.id + '')"
+                          :class="{ 'strikethrough': (assignedShops[r.date].assigned.indexOf(s.id+'') !== -1 && r.shop_id +'' !== s.id + '') }"
 
                   ></option>
                   <option :value="-3">Больничный</option>
@@ -183,14 +214,13 @@
         </table>
       </div>
     </div>
-
   </div>
-
 </template>
 
 <script>
 import NProgress from 'nprogress';
 import 'nprogress/nprogress.css';
+import TruncatedText from "../components/snippets/TruncaterdText.vue";
 
 const axios = require('axios')
 axios.defaults.xsrfHeaderName = "X-CSRFToken";
@@ -209,6 +239,9 @@ prevMonday.setDate(prevMonday.getDate() - (prevMonday.getDay() + 6) % 7);
 
 export default {
   name: 'WorkSchedule',
+  components: {
+    TruncatedText,
+  },
   data() {
     return {
       dateFrom: moment(prevMonday).format('YYYY-MM-DD'),
@@ -221,7 +254,8 @@ export default {
       message: null,
       user: JSON.parse(document.getElementById('userData').innerText),
       showCities: true,
-      activeCities: [1]
+      activeCities: [1],
+      selectedCity: ''
 
     }
   },
@@ -230,10 +264,9 @@ export default {
 
   },
   watch: {
-    minskOrRegion(newVal) {
-      this.is_capital = newVal > 0;
-      console.log(this.is_capital);
-      this.getSchedule(true)
+    minskOrRegion() {
+      // При переключении просто обновляем данные, не сбрасывая selectedCity
+      this.getSchedule(true);
     }
   },
 
@@ -290,8 +323,8 @@ export default {
       })
       await axios.post(self.apiURL(), postData).then(function (resp) {
         console.log(resp)
-        self.message = resp.data.message
         NProgress.done();
+        self.message = resp.data.message
         self.$awn.success(self.message);
         self.schedule = resp.data
         // self.getSchedule(false);
@@ -302,18 +335,28 @@ export default {
     },
 
     apiURL() {
-      let cities = []
-      this.cities.forEach(function (c) {
-        if (c.active) {
-          cities.push(c.id)
-        }
-      })
-      cities = cities.join(',')
-      let dateTo = moment(this.dateTo).format('YYYY-MM-DD')
-      let dateFrom = moment(this.dateFrom).format('YYYY-MM-DD')
-      return `/api/work-schedule/?dateFrom=${dateFrom}&dateTo=${dateTo}&is_capital=${this.is_capital}`
-    },
+      let dateTo = moment(this.dateTo).format('YYYY-MM-DD');
+      let dateFrom = moment(this.dateFrom).format('YYYY-MM-DD');
 
+      // Начинаем формировать URL с обязательных параметров
+      let url = `/api/work-schedule/?dateFrom=${dateFrom}&dateTo=${dateTo}`;
+
+      if (this.minskOrRegion === 1) {
+        // Если выбран Минск, добавляем is_capital=true и игнорируем city_id
+        url += `&is_capital=true`;
+      } else {
+        // Если выбран режим "Регионы"
+        if (this.selectedCity) {
+          // Если выбран город, добавляем city_id и исключаем is_capital
+          url += `&city_id=${this.selectedCity}`;
+        } else {
+          // Если город не выбран, добавляем is_capital=false
+          url += `&is_capital=false`;
+        }
+      }
+
+      return url;
+    },
     availableUsers(shop) {
       let res = []
       this.schedule.users.forEach(function (u) {
@@ -323,79 +366,75 @@ export default {
       })
       return res
     }
-
   },
 
   computed: {
     assignedShops() {
-      const res = {};
-      const self = this;
-
-      self.schedule.dates.forEach(d => {
+      let res = {}
+      let self = this
+      self.schedule.dates.forEach(function (d) {
         res[d.string] = {
           shopByUser: {},
           userByShop: {},
           unassigned: [],
           doubles: [],
           assigned: []
-        };
-      });
+        }
+      })
 
-      self.schedule.users.forEach(u => {
-        if (!u.assign) return;
+      // Получаем список магазинов с доступными пользователями
+      const filteredShops = Object.keys(self.schedule.shop_x).filter(sid => {
+        const shop = self.schedule.shop_x[sid]
+        return self.availableUsers(shop).length > 0
+      })
 
-        u.assign.forEach(a => {
-          if (!res[a.date]) return;
-
-          if (res[a.date].shopByUser[u.id] === undefined && a.shop_id > 0) {
-            res[a.date].shopByUser[u.id] = [];
+      self.schedule.users.forEach(function (u) {
+        if (!u.assign) return
+        u.assign.forEach(function (a) {
+          if (!res[a.date]) return
+          if (res[a.date].shopByUser[u.id] === undefined && a.shop_id !== null && a.shop_id > 0) {
+            res[a.date].shopByUser[u.id] = []
           }
-          if (a.shop_id > 0) {
-            res[a.date].shopByUser[u.id].push(a.shop_id);
+          if (a.shop_id !== null && a.shop_id > 0) {
+            res[a.date].shopByUser[u.id].push(a.shop_id)
           }
-
-          if (res[a.date].userByShop[a.shop_id] === undefined && a.shop_id > 0) {
-            res[a.date].userByShop[a.shop_id] = [];
+          if (res[a.date].userByShop[a.shop_id] === undefined && a.shop_id !== null && a.shop_id > 0) {
+            res[a.date].userByShop[a.shop_id] = []
           }
-          if (a.shop_id > 0) {
-            res[a.date].userByShop[a.shop_id].push(u.id);
+          if (a.shop_id !== null && a.shop_id > 0) {
+            res[a.date].userByShop[a.shop_id].push(u.id)
           }
-        });
-      });
+        })
+      })
 
-      Object.keys(res).forEach(k => {
-        Object.keys(res[k].userByShop).forEach(sk => {
-          if (self.schedule.shop_x[sk] === undefined) return;
-
+      Object.keys(res).forEach(function (k) {
+        Object.keys(res[k].userByShop).forEach(function (sk) {
+          if (self.schedule.shop_x[sk] === undefined) return
           if (res[k].userByShop[sk].length > 1) {
-            const _r = {
+            let _r = {
               shop: self.schedule.shop_x[sk],
               users: []
-            };
-            res[k].userByShop[sk].forEach(uid => {
-              if (self.schedule.users_x[uid] !== undefined) {
-                _r.users.push(self.schedule.users_x[uid]);
-              }
-            });
-            res[k].doubles.push(_r);
+            }
+            res[k].userByShop[sk].forEach(function (uid) {
+              if (self.schedule.users_x[uid] === undefined) return
+              _r.users.push(self.schedule.users_x[uid])
+            })
+            res[k].doubles.push(_r)
           }
-        });
+        })
 
-        const shops = Object.keys(res[k].userByShop);
-        const allShops = Object.keys(self.schedule.shop_x);
-        const unassignedSIDs = _.difference(allShops, shops);
+        let shops = Object.keys(res[k].userByShop)
+        // Используем отфильтрованные магазины вместо всех
+        let unassignedSIDs = _.difference(filteredShops, shops)
 
-        unassignedSIDs.forEach(s => {
-          if (self.schedule.shop_x[s] !== undefined) {
-            res[k].unassigned.push(self.schedule.shop_x[s]);
-          }
-        });
+        unassignedSIDs.forEach(function (s) {
+          res[k].unassigned.push(self.schedule.shop_x[s])
+        })
+        res[k].assigned = shops
+      })
 
-        res[k].assigned = shops;
-      });
-
-      return res;
-    },
+      return res
+    }
   }
 }
 </script>
@@ -403,7 +442,9 @@ export default {
 <style scoped>
 .tbl-scroll {
   max-width: 100%;
-  overflow-x: visible;
+  overflow-x: auto; /* Восстанавливаем горизонтальную прокрутку */
+  overflow-y: auto; /* Добавляем вертикальную прокрутку */
+  max-height: 80vh; /* Ограничиваем высоту таблицы */
 }
 
 .rest {
@@ -418,17 +459,44 @@ option.busy {
   background-color: #721c24;
 }
 
-.table td, .table th {
-  padding-right: 10px;
-}
 
 select {
-  font-size: 13px;
+  font-size: 12px;
   padding: 0;
   margin: 0;
 }
 
 .list-group-item {
   border: 0;
+}
+
+.strikethrough {
+  background: #f3e8b3;
+  color: #a4a4a4;
+  font-size: 11px;
+}
+
+/* Фиксация первой колонки */
+.sticky-first-col {
+  position: sticky;
+  left: 1px;
+  background-color: white; /* Цвет фона, чтобы текст не просвечивал */
+  z-index: 1;
+}
+
+/* Фиксация второй колонки */
+.sticky-second-col {
+  position: sticky;
+  left: 21px; /* Ширина первой колонки */
+  background-color: white; /* Цвет фона, чтобы текст не просвечивал */
+  z-index: 1;
+}
+
+/* Фиксация верхнего ряда */
+.table thead th {
+  position: sticky;
+  top: 1px;
+  background-color: white; /* Цвет фона, чтобы текст не просвечивал */
+  z-index: 2;
 }
 </style>

@@ -20,7 +20,7 @@ from urllib3 import request
 from app.serializers import ProductSerializer, ShopSerializer, OrgClientSerializer, OrderSerializer, \
     ProductAcceptSerializer, WasteSerializer, \
     ProductRequestDocumentSerializer, UserSerializer, ProductCreateSerializer, UserCreateSerializer, \
-    UserUpdateSerializer, KeyTypeEditSerializer, CitySerializer, PositionSerializer
+    UserUpdateSerializer, KeyTypeEditSerializer, CitySerializer, PositionSerializer, ShopControlSerializer
 from app.models import Product, Order, ShopUserAssign, Shop, User, UserShops, City, OrgClient, \
     ProductRequest, ProductRequestItem, Waste, ShopStock, ProductAccept, ProductRequestDocument, \
     KeyType, AuthLog, CARD, BANK, CACHE, Position, SupplierOrder, Supplier
@@ -342,9 +342,9 @@ class ReportView(APIView):
         ws['A1'].font = Font(bold=True, size=14)
 
         # Заголовки столбцов
-        col_headers = ['№', 'Группа', 'Наименование', 'Вид оплаты', 'Кол-во', 'Цена (услуги)', 'Сумма (услуги)',
-                       'Цена (продажа)', 'Сумма (продажа)', 'З/П', 'Мастер', 'Мастерская', 'Дата', 'Время']
-        col_widths = [5, 30, 45, 15, 13, 13, 13, 13, 13, 13, 20, 20, 15, 15]
+        col_headers = ['№', 'Группа', 'Наименование', 'Вид оплаты', 'Кол-во', 'Цена-усл.', 'Сумма-усл.',
+                       'Цена-пр.', 'Сумма-пр.', 'З/П', 'Мастер', 'Мастерская', 'Дата', 'Время']
+        col_widths = [5, 35, 50, 15, 5, 8, 8, 8, 8, 7, 30, 45, 10, 10]
 
         # Настройка ширины столбцов
         for i, width in enumerate(col_widths, 1):
@@ -469,14 +469,27 @@ class WorkScheduleView(APIView):
         return date_from, date_to
 
     def get(self, request, *args, **kwargs):
+        # Получаем параметры из запроса
         is_capital = request.GET.get('is_capital', None)
+        city_id = request.GET.get('city_id', None)  # Новый параметр для фильтрации по городу
+
+        # Преобразуем is_capital в булево значение
         if is_capital is not None and is_capital != '':
             is_capital = is_capital.lower() == 'true'
 
+        # Получаем диапазон дат
         date_from, date_to = self._date_range(request)
         current = date_from
 
-        shops = Shop.objects.filter(city__is_capital=is_capital, schedule=True).order_by('sort').exclude(id__lte=0)
+        shops_query = Shop.objects.filter(schedule=True).order_by('sort').exclude(id__lte=0)
+        if is_capital is not None:
+            shops_query = shops_query.filter(city__is_capital=is_capital)
+        if city_id:
+            shops_query = shops_query.filter(city_id=city_id)
+
+        shops = shops_query.all()
+
+        # Формируем список дат
         dates = []
         while current <= date_to:
             _d = current.strftime('%d %b, %a')
@@ -489,14 +502,20 @@ class WorkScheduleView(APIView):
             )
             current += timedelta(days=1)
 
-        users = (User.objects
-                 .exclude(is_superuser=True)
-                 .filter(sort_schedule__isnull=False, is_active=True, city__is_capital=is_capital)
-                 .distinct()
-                 .order_by('username')
-                 )
+        # Фильтруем пользователей
+        users_query = (User.objects
+                       .exclude(is_superuser=True)
+                       .filter(sort_schedule__isnull=False, is_active=True)
+                       .distinct()
+                       .order_by('username'))
 
-        # Передаем date_from и date_to в контекст сериализатора
+        if is_capital is not None:
+            users_query = users_query.filter(city__is_capital=is_capital)
+        if city_id:
+            users_query = users_query.filter(city_id=city_id)
+
+        users = users_query.all()
+
         user_serializer = UserSerializer(users, many=True, context={'date_from': date_from, 'date_to': date_to})
         shop_serializer = ShopSerializer(shops, many=True)
 
@@ -517,26 +536,35 @@ class WorkScheduleView(APIView):
         rows = []
         date_from, date_to = self._date_range(request)
         to_del = []
+
         for x in request.data:
             if x['shop_id'] is None:
                 to_del.append(Q(user_id=x['user_id'], date=x['date']))
             else:
                 rows.append(x)
-        to_del = list(set(to_del))
-        _qs = ShopUserAssign.objects.filter(reduce(or_, to_del))
-        print(_qs.query)
-        _qs.delete()
-        values = []
-        for x in rows:
-            values += list(x.values())
-        print(values)
-        sql = 'INSERT INTO app_shopuserassign (shop_id, date, user_id) VALUES {} ' \
-              'ON CONFLICT (shop_id, date, user_id) DO UPDATE SET shop_id=EXCLUDED.shop_id'
-        fmt = ', '.join(['(%s, %s, %s)'] * len(rows))
-        sql = sql.format(fmt)
-        cur = connection.cursor()
-        cur.execute(sql, values)
-        cur.close()
+
+        if to_del:
+            to_del = list(set(to_del))
+            _qs = ShopUserAssign.objects.filter(reduce(or_, to_del))
+            _qs.delete()
+
+        objects_to_create = [
+            ShopUserAssign(
+                shop_id=x['shop_id'],
+                date=x['date'],
+                user_id=x['user_id']
+            )
+            for x in rows
+        ]
+
+        with transaction.atomic():
+            ShopUserAssign.objects.bulk_create(
+                objects_to_create,
+                update_conflicts=True,
+                update_fields=['shop_id'],
+                unique_fields=['shop_id', 'date', 'user_id']
+            )
+
         self._message = 'Изменения сохранены'
         return self.get(request, *args, **kwargs)
 
@@ -911,66 +939,28 @@ class ProductAcceptAPIView(APIView):
         return Response({'result': 'Ok'})
 
 
-def get_delta(obj):
-    login_data = obj.get('login_data', None)
-    if login_data is None:
-        return timedelta(seconds=-1e6)
-    login_ts = login_data.get('login_ts')
-    if login_ts is None:
-        return timedelta(seconds=-1e6)
-    date = login_ts.date()
-    time_on = obj.get('time_on')
-    expected_ts = datetime(year=date.year, month=date.month,
-                           day=date.day, hour=time_on.hour, minute=time_on.minute,
-                           second=time_on.second, tzinfo=login_ts.tzinfo)
-    return expected_ts - login_ts
-
-
 class LoginControlView(APIView):
     def get(self, request, *args, **kwargs):
         dt = request.GET.get('date', now().strftime('%Y-%m-%d'))
+
         shops = Shop.objects.filter(id__gt=0, schedule=True).order_by('sort')
-        shops_x = {}
-        for x in shops:
-            shops_x[x.id] = x
-        assign_x = {}
-        for x in ShopUserAssign.objects.filter(date=dt).select_related('user', 'shop'):
-            assign_x[x.shop_id] = x
-        login_x = {}
-        for x in AuthLog.objects.filter(login_ts__date=dt):
-            login_x[x.shop_id] = x
-        res = []
-        for x in shops:
-            d = {
-                'id': x.id,
-                'sort': x.sort,
-                'city_id': x.city_id,
-                'name': x.name,
-                'time_on': x.time_on,
-                'assigned': None,
-                'login_data': None
+
+        assignments = ShopUserAssign.objects.filter(date=dt).select_related('user')
+        auth_logs = AuthLog.objects.filter(login_ts__date=dt).select_related('user')
+
+        assign_x = {su.shop_id: su for su in assignments}
+        login_x = {log.shop_id: log for log in auth_logs}
+
+        serializer = ShopControlSerializer(
+            shops,
+            many=True,
+            context={
+                'assign_x': assign_x,
+                'login_x': login_x,
+                'request': request
             }
-            if x.id in login_x:
-                d['login_data'] = {
-                    'id': login_x[x.id].user.id,
-                    'username': login_x[x.id].user.username,
-                    'login_time': login_x[x.id].login_ts.strftime("%H:%M:%S"),
-                    'login_ts': login_x[x.id].login_ts,
-                    'logout_ts': login_x[x.id].logout_ts,
-                    'logout_time': login_x[x.id].logout_ts.strftime("%H:%M:%S")
-                    if login_x[x.id].logout_ts is not None else None,
-                }
-            if x.id in assign_x:
-                u = assign_x[x.id].user
-                if u is not None:
-                    d['assigned'] = {
-                        'id': u.id,
-                        'username': u.username,
-                        'phone': u.phone
-                    }
-            d['delta'] = get_delta(d)
-            res.append(d)
-        res.sort(key=get_delta)
+        )
+        res = sorted(serializer.data, key=lambda x: x['delta'])
         return Response(res)
 
 
@@ -984,7 +974,7 @@ class ShopListAPIView(APIView):
         errors = []
         for x in request.data:
             shop = Shop.objects.get(id=x['id'])
-            ser = ShopSerializer(data=x, instance=shop)
+            ser = ShopSerializer(data=x, instance=shop, partial=True)
             if ser.is_valid(raise_exception=False):
                 ser.save()
             else:
@@ -1050,24 +1040,30 @@ class UserListAPIView(APIView):
                 user_serializer.save()
 
                 shops = list(set(user_data.get('shops', [])))  # Удаляем дубликаты
+
+                existing_shops = set(UserShops.objects.filter(user=user).values_list('shop_id', flat=True))
                 if shops:
-                    existing_shops = set(UserShops.objects.filter(user=user).values_list('shop_id', flat=True))
                     new_shops = set(shops) - existing_shops
                     new_user_shops = [UserShops(user=user, shop_id=shop_id) for shop_id in new_shops]
                     UserShops.objects.bulk_create(new_user_shops, ignore_conflicts=True)
                     UserShops.objects.filter(user=user).exclude(shop_id__in=shops).delete()
+                else:
+                    # Если shops пуст, удаляем все связанные мастерские
+                    UserShops.objects.filter(user=user).delete()
+
                 updated_users.append(user_serializer.data)
 
             return Response({'ok': True, 'updated_users': updated_users})
 
         except User.DoesNotExist:
-            return Response({'error': f'Пользователь не найден {user.username}'}, status=404)
+            return Response({'error': f'Пользователь с ID {user_id} не найден'}, status=404)
         except ValueError as e:
             return Response({'error': str(e)}, status=400)
         except Exception as e:
             return Response({'error': f"Произошла ошибка: {str(e)}"}, status=500)
 
     def put(self, request, *args, **kwargs):
+        print(request.data)
         ser = UserCreateSerializer(data=request.data)
         if ser.is_valid():
             item = ser.save()

@@ -1,12 +1,24 @@
 <template>
-  <div class="container container-fluid">
-    <div class="row mb-3">
-      <div class="col-6 text-right">
+  <div class="container-fluid">
+    <div class="row">
 
-
+      <div class="mb-2">
+             <div class="list-group list-group-horizontal-sm">
+        <div class="d-inline-flex">
+          <div class="list-group-item p-1 ml-3">
+         <button class="btn btn-info btn-z" data-toggle="modal" data-target="#add-shop-modal">
+           +&nbsp;Добавить
+         </button></div>
+          <div class="list-group-item p-1 ml-3">
+        <button class="btn btn-info btn-z" @click="save()">
+          <i class="fa-solid fa-floppy-disk"></i>&nbsp;Сохранить
+        </button></div>
+        </div>
+        </div>
       </div>
+
+      <!--start модальное окно добавлениЯ мастерской-->
       <div class="col-6 text-right">
-        <button class="btn btn-info mr-3" data-toggle="modal" data-target="#add-shop-modal">+&nbsp;Добавить</button>
         <div class="modal fade" id="add-shop-modal" tabindex="-1" role="dialog" aria-labelledby="add-shop-modal-lbl" aria-hidden="true">
           <div class="modal-dialog" role="document">
             <div class="modal-content">
@@ -16,33 +28,39 @@
                   <span aria-hidden="true">&times;</span>
                 </button>
               </div>
-              <div class="modal-body text-left">
+
+              <div class="modal-body text-left" style="font-size: 14px">
                 <div class="form-group">
                   <label>Название</label>
                   <input type="text" class="form-control input-sm" v-model="newShop.name">
-
                 </div>
-                <div class="form-group mt-5 mb-5">
-                  <label>Выберите город</label>
-                  <select class="form-control input-sm" v-model="newShop.city">
+                <div class="">
+                  <div class="form-group">
+                  <label>Город</label>
+                  <select class="form-control input-sm" v-model="newShop.city_id" style="font-size: 14px">
                     <option></option>
                     <option v-for="c in cities" :key="c.id" v-text="c.name" :value="c.id"></option>
                   </select>
-                  <label>Новый город</label>
+                </div>
+                  <div class="form-group ">
+                  <label>Создать город</label>
                   <input type="text" class="form-control input-sm" v-model="newShop.new_city">
                 </div>
-                <div class="form-group">
+                </div>
+                <div class="">
+                  <div class="form-group">
                   <label>Телефон для SMS</label>
                   <input type="text" class="form-control input-sm" v-model="newShop.phone">
                 </div>
-                <div class="form-group">
+                  <div class="form-group">
                   <label>Время открытия</label>
                   <input class="form-control input-sm" type="time" v-model="newShop.time_on">
                 </div>
                 <div class="form-group">
                   <label>Время закрытия</label>
-                  <input class="form-control" type="time input-sm" v-model="newShop.time_off">
+                  <input class="form-control input-sm" type="time" v-model="newShop.time_off">
                 </div>
+              </div>
               </div>
               <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-dismiss="modal">Закрыть</button>
@@ -51,43 +69,81 @@
             </div>
           </div>
         </div>
-        <button class="btn btn-primary" @click="save()">
-          <i class="fa-solid fa-floppy-disk"></i>&nbsp;Сохранить</button>
       </div>
+      <!--end модальное окно добавления мастерской-->
     </div>
-    <div class="row">
-      <div class="col-12">
-        <table class="table table-responsive table-sm">
+
+    <div class="">
+      <div>
+        <table class="table table-sm table-responsive" id="main_table">
           <thead>
           <tr>
             <th>#</th>
             <th>Мастерская</th>
+            <th>Город</th>
             <th>Время открытия</th>
             <th>Время закрытия</th>
             <th>Телефон для SMS</th>
+            <th>График работы</th>
           </tr>
           </thead>
-          <tbody>
-          <tr v-for="shop in realShops" :key="shop.id">
+          <tbody class="">
+          <tr v-for="shop in realShops"
+              :key="shop.id">
             <td class="form-group">
-              <input class="form-control input-sm" size="3" v-model="shop.sort">
-            </td>
-            <td class="form-group" >
-              <input class="form-control input-sm" v-model="shop.name" style="min-width: 40rem">
-            </td>
-            <td class="form-group">
-              <input class="form-control input-sm" type="time" v-model="shop.time_on">
+              <input class="form-control input-small input-sm"
+                     v-model="shop.sort"
+                     name="sort"
+                     size="2">
             </td>
             <td class="form-group">
-              <input class="form-control input-sm" type="time" v-model="shop.time_off">
+              <input class="form-control input-small input-sm"
+                     v-model="shop.name"
+                     name="name"
+                     style="min-width: 25rem">
             </td>
-            <td class="form-group input-sm">
-              <input v-model="shop.phone" type="text"
-                     class="form-control input-sm" required >
+            <td class="form-group">
+            <select class="form-control input-small input-sm"
+                    v-model="shop.city_id"
+                    style="width: 100%">
+                    <option></option>
+                    <option v-for="c in cities"
+                            :key="c.id"
+                            :value="c.id"
+                            v-text="c.name">
+
+                    </option>
+            </select>
+            </td>
+            <td class="form-group">
+              <input class="form-control input-small input-sm"
+                     type="time"
+                     name="time_on"
+                     v-model="shop.time_on">
+            </td>
+            <td class="form-group">
+              <input class="form-control input-small input-sm"
+                     type="time"
+                     name="time_off"
+                     v-model="shop.time_off">
+            </td>
+            <td class="form-group">
+              <input v-model="shop.phone"
+                     size="5"
+                     name="phone"
+                     type="text"
+                     class="form-control input-small input-sm"
+                     required >
               <div class="text-danger small"
                    v-if="shop.errors && shop.errors.phone !== undefined" >{{shop.errors.phone[0]}}</div>
             </td>
 
+            <td class="form-group">
+              <input class=""
+                     name="schedule"
+                     type="checkbox"
+                     v-model="shop.schedule">
+            </td>
           </tr>
           </tbody>
         </table>
@@ -118,7 +174,7 @@ export default {
       cities: JSON.parse(document.getElementById('cities').innerText),
       newShop: {
         name: null,
-        city: null,
+        city_id: null,
         phone: null,
         time_on: null,
         time_off: null,
@@ -145,10 +201,10 @@ export default {
     },
     save() {
       let self = this;
-      axios.post('/api/shops/', self.shops).then(function (resp) {
+      axios.post('/api/shops/',this.shops).then(function (resp) {
         console.log(resp.data)
         self.init()
-        alert('Мастерская сохранена')
+        self.$awn.success('Мастерская сохранена')
       }).catch(function (err) {
         console.log(err.response.data)
         err.response.data.forEach(function (e) {
@@ -163,7 +219,7 @@ export default {
         console.log(resp)
         self.newShop = {
         name: null,
-        city: null,
+        city_id: null,
         phone: null,
         time_on: null,
         time_off: null,
@@ -191,22 +247,45 @@ export default {
 </script>
 
 <style>
-.input-sm {
-  font-size: 0.8rem;
+
+table td, table th {
+            height: 10px; /* Установка высоты ячейки */
+}
+
+select, option {
+  text-align: left;
+}
+
+.input-small {
   line-height: 1.2rem;
-  height: calc(1.5em + 0.35rem + 2px);
-  padding: 0.275rem 0.75rem;
+  height: calc(1.5em + 0.15rem + 2px);
+  padding: 0 0;
+
 }
-.table-sm td.form-group {
-  padding-bottom: 0;
-}
-.input-sm {
+
+.table input, .table select {
+  max-height: 22px;
+  border-radius: 0;
+  border: None;
   font-size: 0.8rem;
-  line-height: 1.2rem;
-  height: calc(1.5em + 0.35rem + 2px);
-  padding: 0.275rem 0.75rem;
 }
-.table-sm input {
-  color: #212529;
+
+h4 {
+  font-size: 1.5rem;
 }
+
+.list-group-item {
+  border: 0;
+  font-size: 0.4rem;
+}
+
+.modal-content {
+  width: 55%;
+}
+
+i:hover {
+  transform: scale(1.16);
+}
+
+
 </style>
