@@ -32,6 +32,7 @@
               </label>
             </div>
           </div>
+
           <div class="list-group-item p-1 ml-3">
             <div class="text-right" v-if="user.gids.indexOf(1)!==-1">
               <button class=" btn btn-info btn-z d-inline-flex" @click="save()"><i
@@ -41,7 +42,6 @@
           </div>
         </div>
       </div>
-
 
     </div>
     <div class="row" style="display: none" v-if="showCities">
@@ -72,8 +72,7 @@
             <th class="align-content-center">№</th>
             <th class="align-content-center">Сотрудник/Мастерская</th>
             <th v-for="(x, idx) in schedule.dates"
-                :key="idx"
-            >
+                :key="idx">
               <div v-text="x.text" :class="(x.dow === 0 || x.dow === 6)?'rest':''"></div>
               <button class="btn btn-sm btn-block btn-primary"
                       v-if="assignedShops[x.string].doubles.length > 0"
@@ -290,8 +289,8 @@ export default {
       })
       await axios.post(self.apiURL(), postData).then(function (resp) {
         console.log(resp)
-        self.message = resp.data.message
         NProgress.done();
+        self.message = resp.data.message
         self.$awn.success(self.message);
         self.schedule = resp.data
         // self.getSchedule(false);
@@ -326,77 +325,74 @@ export default {
 
   },
 
-  computed: {
-    assignedShops() {
-      const res = {};
-      const self = this;
+computed: {
+  assignedShops() {
+    let res = {}
+    let self = this
+    self.schedule.dates.forEach(function (d) {
+      res[d.string] = {
+        shopByUser: {},
+        userByShop: {},
+        unassigned: [],
+        doubles: [],
+        assigned: []
+      }
+    })
 
-      self.schedule.dates.forEach(d => {
-        res[d.string] = {
-          shopByUser: {},
-          userByShop: {},
-          unassigned: [],
-          doubles: [],
-          assigned: []
-        };
-      });
+    // Получаем список магазинов с доступными пользователями
+    const filteredShops = Object.keys(self.schedule.shop_x).filter(sid => {
+      const shop = self.schedule.shop_x[sid]
+      return self.availableUsers(shop).length > 0
+    })
 
-      self.schedule.users.forEach(u => {
-        if (!u.assign) return;
+    self.schedule.users.forEach(function (u) {
+      if (!u.assign) return
+      u.assign.forEach(function (a) {
+        if (!res[a.date]) return
+        if (res[a.date].shopByUser[u.id] === undefined && a.shop_id !== null && a.shop_id > 0) {
+          res[a.date].shopByUser[u.id] = []
+        }
+        if (a.shop_id !== null && a.shop_id > 0) {
+          res[a.date].shopByUser[u.id].push(a.shop_id)
+        }
+        if (res[a.date].userByShop[a.shop_id] === undefined && a.shop_id !== null && a.shop_id > 0) {
+          res[a.date].userByShop[a.shop_id] = []
+        }
+        if (a.shop_id !== null && a.shop_id > 0) {
+          res[a.date].userByShop[a.shop_id].push(u.id)
+        }
+      })
+    })
 
-        u.assign.forEach(a => {
-          if (!res[a.date]) return;
-
-          if (res[a.date].shopByUser[u.id] === undefined && a.shop_id > 0) {
-            res[a.date].shopByUser[u.id] = [];
+    Object.keys(res).forEach(function (k) {
+      Object.keys(res[k].userByShop).forEach(function (sk) {
+        if (self.schedule.shop_x[sk] === undefined) return
+        if (res[k].userByShop[sk].length > 1) {
+          let _r = {
+            shop: self.schedule.shop_x[sk],
+            users: []
           }
-          if (a.shop_id > 0) {
-            res[a.date].shopByUser[u.id].push(a.shop_id);
-          }
+          res[k].userByShop[sk].forEach(function(uid) {
+            if (self.schedule.users_x[uid] === undefined) return
+            _r.users.push(self.schedule.users_x[uid])
+          })
+          res[k].doubles.push(_r)
+        }
+      })
 
-          if (res[a.date].userByShop[a.shop_id] === undefined && a.shop_id > 0) {
-            res[a.date].userByShop[a.shop_id] = [];
-          }
-          if (a.shop_id > 0) {
-            res[a.date].userByShop[a.shop_id].push(u.id);
-          }
-        });
-      });
+      let shops = Object.keys(res[k].userByShop)
+      // Используем отфильтрованные магазины вместо всех
+      let unassignedSIDs = _.difference(filteredShops, shops)
 
-      Object.keys(res).forEach(k => {
-        Object.keys(res[k].userByShop).forEach(sk => {
-          if (self.schedule.shop_x[sk] === undefined) return;
+      unassignedSIDs.forEach(function (s) {
+        res[k].unassigned.push(self.schedule.shop_x[s])
+      })
+      res[k].assigned = shops
+    })
 
-          if (res[k].userByShop[sk].length > 1) {
-            const _r = {
-              shop: self.schedule.shop_x[sk],
-              users: []
-            };
-            res[k].userByShop[sk].forEach(uid => {
-              if (self.schedule.users_x[uid] !== undefined) {
-                _r.users.push(self.schedule.users_x[uid]);
-              }
-            });
-            res[k].doubles.push(_r);
-          }
-        });
-
-        const shops = Object.keys(res[k].userByShop);
-        const allShops = Object.keys(self.schedule.shop_x);
-        const unassignedSIDs = _.difference(allShops, shops);
-
-        unassignedSIDs.forEach(s => {
-          if (self.schedule.shop_x[s] !== undefined) {
-            res[k].unassigned.push(self.schedule.shop_x[s]);
-          }
-        });
-
-        res[k].assigned = shops;
-      });
-
-      return res;
-    },
+    return res
   }
+}
 }
 </script>
 

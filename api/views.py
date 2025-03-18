@@ -20,7 +20,7 @@ from urllib3 import request
 from app.serializers import ProductSerializer, ShopSerializer, OrgClientSerializer, OrderSerializer, \
     ProductAcceptSerializer, WasteSerializer, \
     ProductRequestDocumentSerializer, UserSerializer, ProductCreateSerializer, UserCreateSerializer, \
-    UserUpdateSerializer, KeyTypeEditSerializer, CitySerializer, PositionSerializer
+    UserUpdateSerializer, KeyTypeEditSerializer, CitySerializer, PositionSerializer, ShopControlSerializer
 from app.models import Product, Order, ShopUserAssign, Shop, User, UserShops, City, OrgClient, \
     ProductRequest, ProductRequestItem, Waste, ShopStock, ProductAccept, ProductRequestDocument, \
     KeyType, AuthLog, CARD, BANK, CACHE, Position, SupplierOrder, Supplier
@@ -517,26 +517,36 @@ class WorkScheduleView(APIView):
         rows = []
         date_from, date_to = self._date_range(request)
         to_del = []
+
         for x in request.data:
             if x['shop_id'] is None:
                 to_del.append(Q(user_id=x['user_id'], date=x['date']))
             else:
                 rows.append(x)
-        to_del = list(set(to_del))
-        _qs = ShopUserAssign.objects.filter(reduce(or_, to_del))
-        print(_qs.query)
-        _qs.delete()
-        values = []
-        for x in rows:
-            values += list(x.values())
-        print(values)
-        sql = 'INSERT INTO app_shopuserassign (shop_id, date, user_id) VALUES {} ' \
-              'ON CONFLICT (shop_id, date, user_id) DO UPDATE SET shop_id=EXCLUDED.shop_id'
-        fmt = ', '.join(['(%s, %s, %s)'] * len(rows))
-        sql = sql.format(fmt)
-        cur = connection.cursor()
-        cur.execute(sql, values)
-        cur.close()
+
+        if to_del:
+            to_del = list(set(to_del))
+            _qs = ShopUserAssign.objects.filter(reduce(or_, to_del))
+            _qs.delete()
+
+
+        objects_to_create = [
+            ShopUserAssign(
+                shop_id=x['shop_id'],
+                date=x['date'],
+                user_id=x['user_id']
+            )
+            for x in rows
+        ]
+
+        with transaction.atomic():
+            ShopUserAssign.objects.bulk_create(
+                objects_to_create,
+                update_conflicts=True,
+                update_fields=['shop_id'],
+                unique_fields=['shop_id', 'date', 'user_id']
+            )
+
         self._message = 'Изменения сохранены'
         return self.get(request, *args, **kwargs)
 
@@ -911,66 +921,28 @@ class ProductAcceptAPIView(APIView):
         return Response({'result': 'Ok'})
 
 
-def get_delta(obj):
-    login_data = obj.get('login_data', None)
-    if login_data is None:
-        return timedelta(seconds=-1e6)
-    login_ts = login_data.get('login_ts')
-    if login_ts is None:
-        return timedelta(seconds=-1e6)
-    date = login_ts.date()
-    time_on = obj.get('time_on')
-    expected_ts = datetime(year=date.year, month=date.month,
-                           day=date.day, hour=time_on.hour, minute=time_on.minute,
-                           second=time_on.second, tzinfo=login_ts.tzinfo)
-    return expected_ts - login_ts
-
-
 class LoginControlView(APIView):
     def get(self, request, *args, **kwargs):
         dt = request.GET.get('date', now().strftime('%Y-%m-%d'))
+
         shops = Shop.objects.filter(id__gt=0, schedule=True).order_by('sort')
-        shops_x = {}
-        for x in shops:
-            shops_x[x.id] = x
-        assign_x = {}
-        for x in ShopUserAssign.objects.filter(date=dt).select_related('user', 'shop'):
-            assign_x[x.shop_id] = x
-        login_x = {}
-        for x in AuthLog.objects.filter(login_ts__date=dt):
-            login_x[x.shop_id] = x
-        res = []
-        for x in shops:
-            d = {
-                'id': x.id,
-                'sort': x.sort,
-                'city_id': x.city_id,
-                'name': x.name,
-                'time_on': x.time_on,
-                'assigned': None,
-                'login_data': None
+
+        assignments = ShopUserAssign.objects.filter(date=dt).select_related('user')
+        auth_logs = AuthLog.objects.filter(login_ts__date=dt).select_related('user')
+
+        assign_x = {su.shop_id: su for su in assignments}
+        login_x = {log.shop_id: log for log in auth_logs}
+
+        serializer = ShopControlSerializer(
+            shops,
+            many=True,
+            context={
+                'assign_x': assign_x,
+                'login_x': login_x,
+                'request': request
             }
-            if x.id in login_x:
-                d['login_data'] = {
-                    'id': login_x[x.id].user.id,
-                    'username': login_x[x.id].user.username,
-                    'login_time': login_x[x.id].login_ts.strftime("%H:%M:%S"),
-                    'login_ts': login_x[x.id].login_ts,
-                    'logout_ts': login_x[x.id].logout_ts,
-                    'logout_time': login_x[x.id].logout_ts.strftime("%H:%M:%S")
-                    if login_x[x.id].logout_ts is not None else None,
-                }
-            if x.id in assign_x:
-                u = assign_x[x.id].user
-                if u is not None:
-                    d['assigned'] = {
-                        'id': u.id,
-                        'username': u.username,
-                        'phone': u.phone
-                    }
-            d['delta'] = get_delta(d)
-            res.append(d)
-        res.sort(key=get_delta)
+        )
+        res = sorted(serializer.data, key=lambda x: x['delta'])
         return Response(res)
 
 
@@ -1027,10 +999,6 @@ class UserListAPIView(APIView):
         ser = UserSerializer(qs, many=True)
         return Response(ser.data)
 
-    import logging
-
-    logger = logging.getLogger(__name__)
-
     @transaction.atomic
     def post(self, request, *args, **kwargs):
         data = request.data
@@ -1077,6 +1045,7 @@ class UserListAPIView(APIView):
             return Response({'error': f"Произошла ошибка: {str(e)}"}, status=500)
 
     def put(self, request, *args, **kwargs):
+        print(request.data)
         ser = UserCreateSerializer(data=request.data)
         if ser.is_valid():
             item = ser.save()

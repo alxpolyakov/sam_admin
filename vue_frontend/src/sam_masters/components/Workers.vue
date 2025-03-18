@@ -1,7 +1,7 @@
 <template>
   <div class="container-fluid">
     <div class="row">
-      <div class="col-12">
+      <div class="">
         <div class="nav-container">
           <ul class="nav nav-tabs">
             <li class="nav-item badge">
@@ -250,8 +250,9 @@
                 </td>
                 <td class="" data-field="is_active">
                   <div class="form-check">
-                    <input class="form-check-input"
+                    <input class=""
                            name="is_active"
+                           size="3"
                            autocomplete="off"
                            v-model="u.is_active"
                            type="checkbox">
@@ -259,7 +260,8 @@
                 </td>
                 <td class="" data-field="show_report">
                   <div class="form-check">
-                    <input class="form-check-input"
+                    <input class=""
+                           size="3"
                            autocomplete="off"
                            v-model="u.show_report"
                            name="show_report"

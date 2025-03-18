@@ -1,11 +1,11 @@
 from rest_framework import serializers
 from .models import KeyType, Product, Shop, ShopStock, OrgClient, \
     ProductRequest, ProductRequestItem, Order, User, ProductAccept, Waste, \
-    ProductRequestDocument, Position, City, SupplierOrder, Supplier, ShopUserAssign
+    ProductRequestDocument, Position, City, SupplierOrder, Supplier, ShopUserAssign, AuthLog
 from django.db.models import Count, Q, F, Sum
 from decimal import Decimal
 from django.utils.timezone import now
-from datetime import timedelta
+from datetime import timedelta, datetime
 
 
 class ProductCreateSerializer(serializers.ModelSerializer):
@@ -29,7 +29,7 @@ class UserCreateSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
         fields = [
-            'id', 'username', 'phone', 'city'
+            'id', 'username', 'phone', 'city',
         ]
 
 
@@ -113,7 +113,7 @@ class ShopSerializer(serializers.ModelSerializer):
     class Meta:
         model = Shop
         fields = ['id', 'name', 'phone', 'time_on', 'time_off', 'city_id', 'sort', 'city_name',
-                  'show_report', 'is_capital']
+                  'show_report', 'is_capital', 'schedule']
 
 
 class WasteSerializer(serializers.ModelSerializer):
@@ -211,10 +211,99 @@ class ProductsRequestSerializer(serializers.ModelSerializer):
 
 
 class ShopUserAssignSerializer(serializers.ModelSerializer):
+    user = serializers.SerializerMethodField()
+
+    def get_user(self, obj):
+        return {
+            'id': obj.user.id,
+            'username': obj.user.username,
+            'phone': obj.user.phone
+        }
+
     class Meta:
         model = ShopUserAssign
-        fields = ['user_id', 'shop_id', 'date']
+        fields = ['user_id', 'shop_id', 'date', 'user']
 
+class AuthLogSerializer(serializers.ModelSerializer):
+    user = serializers.SerializerMethodField()
+    login_time = serializers.SerializerMethodField()
+    logout_time = serializers.SerializerMethodField()
+
+    def get_user(self, obj):
+        return {
+            'id': obj.user.id,
+            'username': obj.user.username
+        }
+
+    def get_login_time(self, obj):
+        return obj.login_ts.strftime("%H:%M:%S") if obj.login_ts else None
+
+    def get_logout_time(self, obj):
+        return obj.logout_ts.strftime("%H:%M:%S") if obj.logout_ts else None
+
+    class Meta:
+        model = AuthLog
+        fields = ['user', 'login_ts', 'logout_ts', 'login_time', 'logout_time']
+
+
+def get_delta(obj: dict):
+    login_data = obj.get('login_data', None)
+    if login_data is None:
+        return timedelta(seconds=-1e6)
+    login_ts = login_data.get('login_ts')
+    if login_ts is None:
+        return timedelta(seconds=-1e6)
+    date = login_ts.date()
+    time_on = obj.get('time_on')
+    expected_ts = datetime(year=date.year, month=date.month,
+                           day=date.day, hour=time_on.hour, minute=time_on.minute,
+                           second=time_on.second, tzinfo=login_ts.tzinfo)
+    return expected_ts - login_ts
+
+
+class ShopControlSerializer(serializers.ModelSerializer):
+    assigned = serializers.SerializerMethodField()
+    login_data = serializers.SerializerMethodField()
+    delta = serializers.SerializerMethodField()
+    is_capital = serializers.SerializerMethodField()
+
+    def get_is_capital(self, obj):
+        try:
+            return obj.city.is_capital
+        except AttributeError:
+            return
+
+    def get_assigned(self, obj):
+        assign_x = self.context.get('assign_x', {})
+        assignment = assign_x.get(obj.id)
+        if assignment:
+            return ShopUserAssignSerializer(assignment).data['user']
+        return None
+
+    def get_login_data(self, obj):
+        login_x = self.context.get('login_x', {})
+        auth_log = login_x.get(obj.id)
+        if auth_log:
+            return AuthLogSerializer(auth_log).data
+        return None
+
+    def get_delta(self, obj):
+        assigned = self.get_assigned(obj)
+        login_data = self.get_login_data(obj)
+        d = {
+            'id': obj.id,
+            'sort': obj.sort,
+            'city_id': obj.city_id,
+            'name': obj.name,
+            'time_on': obj.time_on,
+            'assigned': assigned,
+            'login_data': login_data
+        }
+        return get_delta(d)
+
+    class Meta:
+        model = Shop
+        fields = ['id', 'sort', 'city_id', 'name', 'time_on', 'assigned', 'login_data', 'delta', 'is_capital']
 
 class UserSerializer(serializers.ModelSerializer):
     gids = serializers.SerializerMethodField('get_gids')
