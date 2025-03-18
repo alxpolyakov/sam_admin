@@ -90,7 +90,7 @@
     </div>
 
     <div class="row">
-      <div class="col-12 tbl-scroll mt-2 table-responsive">
+      <div class="tbl-scroll mt-2 table-responsive">
         <table class="table table-striped table-sm"
                v-if="Object.keys(schedule).length">
           <thead>
@@ -178,8 +178,10 @@
           </thead>
           <tbody v-if="showRows">
           <tr v-for="(x, num) in schedule.users" :key="x.id" :class="(user.id === x.id)?'currentUser':''">
-            <td v-text="num+1"></td>
-            <td v-text="x.username"></td>
+            <td v-text="num+1" class="sticky-first-col" style="width: 20px"></td>
+            <td class="sticky-second-col">
+              <TruncatedText :fullString="x.username" :maxLength="14"/>
+            </td>
             <td v-for="(r, _i) in x.assign" :key="_i">
               <div class="form-group mb-0">
                 <select v-model="r.shop_id"
@@ -218,6 +220,7 @@
 <script>
 import NProgress from 'nprogress';
 import 'nprogress/nprogress.css';
+import TruncatedText from "../components/snippets/TruncaterdText.vue";
 
 const axios = require('axios')
 axios.defaults.xsrfHeaderName = "X-CSRFToken";
@@ -236,6 +239,9 @@ prevMonday.setDate(prevMonday.getDate() - (prevMonday.getDay() + 6) % 7);
 
 export default {
   name: 'WorkSchedule',
+  components: {
+    TruncatedText,
+  },
   data() {
     return {
       dateFrom: moment(prevMonday).format('YYYY-MM-DD'),
@@ -436,7 +442,9 @@ export default {
 <style scoped>
 .tbl-scroll {
   max-width: 100%;
-  overflow-x: visible;
+  overflow-x: auto; /* Восстанавливаем горизонтальную прокрутку */
+  overflow-y: auto; /* Добавляем вертикальную прокрутку */
+  max-height: 80vh; /* Ограничиваем высоту таблицы */
 }
 
 .rest {
@@ -451,9 +459,6 @@ option.busy {
   background-color: #721c24;
 }
 
-.table td, .table th {
-  padding-right: 10px;
-}
 
 select {
   font-size: 12px;
@@ -469,5 +474,29 @@ select {
   background: #f3e8b3;
   color: #a4a4a4;
   font-size: 11px;
+}
+
+/* Фиксация первой колонки */
+.sticky-first-col {
+  position: sticky;
+  left: 1px;
+  background-color: white; /* Цвет фона, чтобы текст не просвечивал */
+  z-index: 1;
+}
+
+/* Фиксация второй колонки */
+.sticky-second-col {
+  position: sticky;
+  left: 21px; /* Ширина первой колонки */
+  background-color: white; /* Цвет фона, чтобы текст не просвечивал */
+  z-index: 1;
+}
+
+/* Фиксация верхнего ряда */
+.table thead th {
+  position: sticky;
+  top: 1px;
+  background-color: white; /* Цвет фона, чтобы текст не просвечивал */
+  z-index: 2;
 }
 </style>
