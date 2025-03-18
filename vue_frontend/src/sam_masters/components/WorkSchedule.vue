@@ -1,14 +1,19 @@
 <template>
   <div class="container-fluid">
     <div class="row">
-
       <div class="list-group list-group-horizontal-sm">
         <div class="d-inline-flex">
           <div class="list-group-item p-1 ml-3">
-            <input type="date" class="form-control input-sm" v-model="dateFrom">
+            <input type="date"
+                   name="date_from"
+                   class="form-control input-sm"
+                   v-model="dateFrom">
           </div>
           <div class="list-group-item p-1 ml-0">
-            <input type="date" class="form-control input-sm" v-model="dateTo">
+            <input type="date"
+                   class="form-control input-sm"
+                   name="date_to"
+                   v-model="dateTo">
           </div>
           <div class="list-group-item p-1 ml-0">
             <button class="btn btn-info btn-z" style="" @click="getSchedule(true)">
@@ -17,20 +22,38 @@
           </div>
         </div>
         <div class="d-inline-flex">
-
-          <div class="list-group-item p-1 ml-3">
-            <div class="btn-group btn-group-toggle" data-toggle="buttons">
-              <label class="btn btn-outline-info btn-z" @click="minskOrRegion = 1" for="minskOrRegion1">
-                Минск
-                <input type="radio" v-model="minskOrRegion" :value="1"
-                       :name="'minskOrRegion'" id="minskOrRegion1">
-              </label>
-              <label class="btn btn-outline-info btn-z" @click="minskOrRegion = 0" for="minskOrRegion2">
-                Регионы
-                <input type="radio" v-model="minskOrRegion" :value="0" id="minskOrRegion2"
-                       :name="'minskOrRegion'">
-              </label>
+          <div class="d-inline-flex">
+            <div class="list-group-item p-1 ml-3">
+              <div class="btn-group btn-group-toggle" data-toggle="buttons">
+                <label class="btn btn-outline-info btn-z" @click="minskOrRegion = 1" for="minskOrRegion1">
+                  Минск
+                  <input type="radio"
+                         v-model="minskOrRegion"
+                         :value="1"
+                         :name="'minskOrRegion'"
+                         id="minskOrRegion1">
+                </label>
+                <label class="btn btn-outline-info btn-z" @click="minskOrRegion = 0" for="minskOrRegion2">
+                  Регионы
+                  <input type="radio"
+                         v-model="minskOrRegion"
+                         :value="0"
+                         id="minskOrRegion2"
+                         :name="'minskOrRegion'">
+                </label>
+              </div>
             </div>
+          </div>
+
+          <!-- Выпадающий список с городами -->
+          <div class="list-group-item p-1 ml-0" v-if="minskOrRegion === 0">
+            <select class="form-control form-control-sm"
+                    v-model="selectedCity"
+                    name="selected_city"
+                    @change="getSchedule(true)">
+              <option value="">Все регионы</option>
+              <option v-for="city in cities" :key="city.id" :value="city.id">{{ city.name }}</option>
+            </select>
           </div>
 
           <div class="list-group-item p-1 ml-3">
@@ -42,13 +65,16 @@
           </div>
         </div>
       </div>
-
     </div>
     <div class="row" style="display: none" v-if="showCities">
       <div class="col-12 form-group">
         <div class="form-check form-check-inline" v-for="x in cities" :key="x.id">
           <input class="form-check-input"
-                 type="checkbox" :id="'city-'+x.id" :value="x.id" v-model="x.active"
+                 type="checkbox"
+                 name="city"
+                 :id="'city-'+x.id"
+                 :value="x.id"
+                 v-model="x.active"
                  @change="getSchedule()"
           >
           <label class="form-check-label" :for="'city-'+x.id">{{ x.name }}</label>
@@ -64,8 +90,8 @@
     </div>
 
     <div class="row">
-      <div class="col-12 tbl-scroll mt-2">
-        <table class="table table-striped table-condensed table-sm table-responsive"
+      <div class="col-12 tbl-scroll mt-2 table-responsive">
+        <table class="table table-striped table-sm"
                v-if="Object.keys(schedule).length">
           <thead>
           <tr>
@@ -156,7 +182,9 @@
             <td v-text="x.username"></td>
             <td v-for="(r, _i) in x.assign" :key="_i">
               <div class="form-group mb-0">
-                <select v-model="r.shop_id" class="form-control form-control-sm"
+                <select v-model="r.shop_id"
+                        name="shop_id"
+                        class="form-control form-control-sm"
                         v-if="user.gids.indexOf(1) !== -1">
                   <option :value="null"></option>
                   <option v-for="(s, _j) in shop_options(x.shops)"
@@ -184,9 +212,7 @@
         </table>
       </div>
     </div>
-
   </div>
-
 </template>
 
 <script>
@@ -222,7 +248,8 @@ export default {
       message: null,
       user: JSON.parse(document.getElementById('userData').innerText),
       showCities: true,
-      activeCities: [1]
+      activeCities: [1],
+      selectedCity: ''
 
     }
   },
@@ -231,10 +258,9 @@ export default {
 
   },
   watch: {
-    minskOrRegion(newVal) {
-      this.is_capital = newVal > 0;
-      console.log(this.is_capital);
-      this.getSchedule(true)
+    minskOrRegion() {
+      // При переключении просто обновляем данные, не сбрасывая selectedCity
+      this.getSchedule(true);
     }
   },
 
@@ -303,18 +329,28 @@ export default {
     },
 
     apiURL() {
-      let cities = []
-      this.cities.forEach(function (c) {
-        if (c.active) {
-          cities.push(c.id)
-        }
-      })
-      cities = cities.join(',')
-      let dateTo = moment(this.dateTo).format('YYYY-MM-DD')
-      let dateFrom = moment(this.dateFrom).format('YYYY-MM-DD')
-      return `/api/work-schedule/?dateFrom=${dateFrom}&dateTo=${dateTo}&is_capital=${this.is_capital}`
-    },
+      let dateTo = moment(this.dateTo).format('YYYY-MM-DD');
+      let dateFrom = moment(this.dateFrom).format('YYYY-MM-DD');
 
+      // Начинаем формировать URL с обязательных параметров
+      let url = `/api/work-schedule/?dateFrom=${dateFrom}&dateTo=${dateTo}`;
+
+      if (this.minskOrRegion === 1) {
+        // Если выбран Минск, добавляем is_capital=true и игнорируем city_id
+        url += `&is_capital=true`;
+      } else {
+        // Если выбран режим "Регионы"
+        if (this.selectedCity) {
+          // Если выбран город, добавляем city_id и исключаем is_capital
+          url += `&city_id=${this.selectedCity}`;
+        } else {
+          // Если город не выбран, добавляем is_capital=false
+          url += `&is_capital=false`;
+        }
+      }
+
+      return url;
+    },
     availableUsers(shop) {
       let res = []
       this.schedule.users.forEach(function (u) {
@@ -324,7 +360,6 @@ export default {
       })
       return res
     }
-
   },
 
   computed: {
