@@ -221,7 +221,6 @@
             </div>
             <div class="modal-footer">
               <button type="button" class="btn btn-secondary" @click="closeModal">Закрыть</button>
-              <button type="button" class="btn btn-primary" @click="addUser">Добавить</button>
             </div>
           </div>
         </div>
