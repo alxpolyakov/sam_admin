@@ -536,20 +536,34 @@ class WorkScheduleView(APIView):
         date_from, date_to = self._date_range(request)
         to_del = []
 
+        # Удаляем записи, где shop_id равен None
         for x in rows:
             if x['shop_id'] is None:
                 to_del.append(Q(user_id=x['user_id'], date=x['date']))
-            else:
-                ShopUserAssign.objects.update_or_create(
-                    user_id=x['user_id'],
-                    date=x['date'],
-                    defaults={'shop_id': x['shop_id']}
-                )
 
         if to_del:
             to_del = list(set(to_del))
             _qs = ShopUserAssign.objects.filter(reduce(or_, to_del))
             _qs.delete()
+
+        objects_to_create = []
+        for x in rows:
+            if x['shop_id'] is not None:
+                objects_to_create.append(
+                    ShopUserAssign(
+                        user_id=x['user_id'],
+                        shop_id=x['shop_id'],
+                        date=x['date']
+                    )
+                )
+
+        with transaction.atomic():
+            ShopUserAssign.objects.bulk_create(
+                objects_to_create,
+                update_conflicts=True,
+                update_fields=['shop_id'],
+                unique_fields=['user_id', 'date', 'shop_id']
+            )
 
         self._message = 'Изменения сохранены'
         return self.get(request, *args, **kwargs)

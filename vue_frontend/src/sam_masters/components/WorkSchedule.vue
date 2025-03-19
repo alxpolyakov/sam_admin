@@ -5,27 +5,60 @@
         <div class="d-inline-flex">
           <div class="list-group-item p-1 ml-3">
             <input type="date"
+                   title="Начальная дата"
                    name="date_from"
                    class="form-control input-sm"
                    v-model="dateFrom">
           </div>
+
           <div class="list-group-item p-1 ml-0">
             <input type="date"
+                   title="Конечная дата"
                    class="form-control input-sm"
                    name="date_to"
                    v-model="dateTo">
           </div>
+
           <div class="list-group-item p-1 ml-0">
-            <button class="btn btn-info btn-z" style="" @click="getSchedule(true)">
+            <button class="btn btn-info btn-z"
+                    title="Обновить данные"
+                    style=""
+                    @click="getSchedule(true)">
               <i class="fa fa-refresh align-content-center" aria-hidden="true"></i>
             </button>
           </div>
+
+          <!--start Кнопки для переключения недель -->
+          <div class="d-inline-flex">
+            <div class="list-group-item p-1 ml-0">
+              <button class="btn btn-info btn-z"
+                      title="Назад на неделю"
+                      @click="changeWeek(-1)">
+                <i class="fa fa-arrow-left" aria-hidden="true"></i>
+              </button>
+               </div>
+             <div class="list-group-item p-1 ml-0">
+              <button class="btn btn-info btn-z"
+                      title="Вперед на неделю"
+                      @click="changeWeek(1)">
+                <i class="fa fa-arrow-right" aria-hidden="true"></i>
+              </button>
+               </div>
+
+          </div>
+            <!--end Кнопки для переключения недель -->
+
         </div>
+
         <div class="d-inline-flex">
           <div class="d-inline-flex">
+
             <div class="list-group-item p-1 ml-3">
               <div class="btn-group btn-group-toggle" data-toggle="buttons">
-                <label class="btn btn-outline-info btn-z" @click="minskOrRegion = 1" for="minskOrRegion1">
+                <label class="btn btn-outline-info btn-z"
+                       @click="minskOrRegion = 1"
+                       for="minskOrRegion1"
+                       title="Только Минск">
                   Минск
                   <input type="radio"
                          v-model="minskOrRegion"
@@ -33,7 +66,10 @@
                          :name="'minskOrRegion'"
                          id="minskOrRegion1">
                 </label>
-                <label class="btn btn-outline-info btn-z" @click="minskOrRegion = 0" for="minskOrRegion2">
+                <label class="btn btn-outline-info btn-z"
+                       @click="minskOrRegion = 0"
+                       title="Только регионы"
+                       for="minskOrRegion2">
                   Регионы
                   <input type="radio"
                          v-model="minskOrRegion"
@@ -48,6 +84,7 @@
           <!-- Выпадающий список с городами -->
           <div class="list-group-item p-1 ml-0" v-if="minskOrRegion === 0">
             <select class="form-control form-control-sm"
+                    title="Все города, кроме Минска"
                     v-model="selectedCity"
                     name="selected_city"
                     @change="getSchedule(true)">
@@ -64,8 +101,11 @@
 
           <div class="list-group-item p-1 ml-3">
             <div class="text-right" v-if="user.gids.indexOf(1)!==-1">
-              <button class=" btn btn-info btn-z d-inline-flex" @click="save()"><i
-                  class="fa-solid fa-floppy-disk align-content-center"></i>&nbsp;Сохранить
+              <button class=" btn btn-info btn-z d-inline-flex"
+                      title="Сохранить все изменения"
+                      @click="save()">
+                <i class="fa-solid fa-floppy-disk align-content-center"></i>
+                &nbsp;Сохранить
               </button>
             </div>
           </div>
@@ -219,7 +259,7 @@
         </div>
       </div>
     </div>
-  </div>
+    </div>
 </template>
 
 <script>
@@ -307,6 +347,13 @@ export default {
     });
     return changes;
   },
+
+      changeWeek(direction) {
+    this.dateFrom = moment(this.dateFrom).add(7 * direction, 'days').format('YYYY-MM-DD');
+    this.dateTo = moment(this.dateTo).add(7 * direction, 'days').format('YYYY-MM-DD');
+    this.getSchedule(true); // Перезагружаем расписание
+  },
+
     formatSort(n) {
       return n
     },
@@ -503,7 +550,7 @@ td select {
 /* Фиксация второй колонки */
 .sticky-second-col {
   position: sticky;
-  left: 21px; /* Ширина первой колонки */
+  left: 22px; /* Ширина первой колонки */
   background-color: white; /* Цвет фона, чтобы текст не просвечивал */
   z-index: 1;
 }
