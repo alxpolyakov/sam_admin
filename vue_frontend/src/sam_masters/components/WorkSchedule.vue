@@ -100,10 +100,12 @@
             <th v-for="(x, idx) in schedule.dates"
                 :key="idx">
               <div v-text="x.text" :class="(x.dow === 0 || x.dow === 6)?'rest':''"></div>
+
               <button class="btn btn-sm btn-block btn-primary"
                       v-if="assignedShops[x.string].doubles.length > 0"
                       data-toggle="modal" :data-target="'#status-modal-'+idx">Дубли
               </button>
+
               <button
                   style="font-size: 13px"
                   class="btn btn-sm btn-danger btn-block text-left"
@@ -112,6 +114,8 @@
                   v-if="assignedShops[x.string].unassigned.length > 0">
                 Не назначено({{ assignedShops[x.string].unassigned.length }})
               </button>
+
+              <!--start модальное окно не выбранных мастерских-->
               <div class="modal fade" :id="'unassigned-modal-'+idx" tabindex="-1" role="dialog"
                    :aria-labelledby="'unassigned-modal-lbl-'+idx" aria-hidden="true">
                 <div class="modal-dialog" role="document">
@@ -140,8 +144,10 @@
                     </div>
                   </div>
                 </div>
-
               </div>
+              <!--end модальное окно не выбранных мастерских-->
+
+              <!--start модальное окно дублирующих мастерских-->
               <div class="modal fade" :id="'status-modal-'+idx" tabindex="-1" role="dialog"
                    :aria-labelledby="'status-modal-lbl-'+idx" aria-hidden="true">
                 <div class="modal-dialog" role="document">
@@ -173,6 +179,8 @@
                   </div>
                 </div>
               </div>
+              <!--end модальное окно дублирующих мастерских-->
+
             </th>
           </tr>
           </thead>
@@ -481,22 +489,22 @@ select {
   position: sticky;
   left: 1px;
   background-color: white; /* Цвет фона, чтобы текст не просвечивал */
-  z-index: 1;
+  z-index: 2;
 }
 
 /* Фиксация второй колонки */
 .sticky-second-col {
-  position: sticky;
+  position: static;
   left: 21px; /* Ширина первой колонки */
   background-color: white; /* Цвет фона, чтобы текст не просвечивал */
-  z-index: 1;
+  z-index: 2;
 }
 
 /* Фиксация верхнего ряда */
 .table thead th {
-  position: sticky;
+  position: static;
   top: 1px;
   background-color: white; /* Цвет фона, чтобы текст не просвечивал */
-  z-index: 2;
+  z-index: 1;
 }
 </style>
