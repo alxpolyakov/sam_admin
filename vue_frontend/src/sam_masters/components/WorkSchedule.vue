@@ -249,6 +249,8 @@ export default {
   },
   data() {
     return {
+      originalSchedule: {}, // Храним исходные данные
+      hasChanges: false, // Флаг наличия изменений
       dateFrom: moment(prevMonday).format('YYYY-MM-DD'),
       dateTo: moment(prevMonday).add(6, 'days').format('YYYY-MM-DD'),
       schedule: {},
@@ -274,20 +276,37 @@ export default {
   },
   methods: {
     async getSchedule(reset) {
-      NProgress.start();
-      let self = this;
-      if (reset) {
-        this.message = null;
-      }
-      self.showRows = false
-      await axios.get(self.apiURL()).then(function (resp) {
-        self.schedule = resp.data
-        NProgress.done();
-        self.showRows = true
-      }).catch(function (err) {
-        console.log(err);
+    NProgress.start();
+    let self = this;
+    if (reset) {
+      this.message = null;
+    }
+    self.showRows = false;
+    await axios.get(self.apiURL()).then(function (resp) {
+      self.schedule = resp.data;
+      self.originalSchedule = JSON.parse(JSON.stringify(resp.data)); // Сохраняем исходные данные
+      NProgress.done();
+      self.showRows = true;
+    }).catch(function (err) {
+      console.log(err);
+    });
+  },
+     getChanges() {
+    let changes = [];
+    this.schedule.users.forEach((user, userIndex) => {
+      user.assign.forEach((assign, assignIndex) => {
+        let originalAssign = this.originalSchedule.users[userIndex].assign[assignIndex];
+        if (assign.shop_id !== originalAssign.shop_id) {
+          changes.push({
+            user_id: user.id,
+            date: assign.date,
+            shop_id: assign.shop_id
+          });
+        }
       });
-    },
+    });
+    return changes;
+  },
     formatSort(n) {
       return n
     },
@@ -310,24 +329,24 @@ export default {
       return options.sort(cmp)
     },
     async save() {
-      NProgress.start();
-      let postData = []
-      let self = this
-      self.schedule.users.forEach(function (user) {
-        user.assign.forEach(function (assign) {
-          postData.push(assign)
-        })
-      })
-      await axios.post(self.apiURL(), postData).then(function (resp) {
-        console.log(resp)
-        NProgress.done();
-        self.message = resp.data.message
-        self.$awn.success(self.message);
-        self.schedule = resp.data
-      }).catch(function (err) {
-        console.log(err)
-      })
-    },
+    let self = this;
+    let changes = this.getChanges(); // Получаем изменения
+    if (changes.length === 0) {
+      this.$awn.info("Нет изменений для сохранения");
+      return;
+    }
+    NProgress.start();
+    await axios.post(self.apiURL(), changes).then(function (resp) {
+      console.log(resp);
+      NProgress.done();
+      self.message = resp.data.message;
+      self.$awn.success(self.message);
+      self.schedule = resp.data;
+      self.originalSchedule = JSON.parse(JSON.stringify(resp.data)); // Обновляем исходные данные
+    }).catch(function (err) {
+      console.log(err);
+    });
+  },
     apiURL() {
       let dateTo = moment(this.dateTo).format('YYYY-MM-DD');
       let dateFrom = moment(this.dateFrom).format('YYYY-MM-DD');
