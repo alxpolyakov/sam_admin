@@ -471,7 +471,7 @@ class WorkScheduleView(APIView):
     def get(self, request, *args, **kwargs):
         # Получаем параметры из запроса
         is_capital = request.GET.get('is_capital', None)
-        city_id = request.GET.get('city_id', None)  # Новый параметр для фильтрации по городу
+        city_id = request.GET.get('city_id', None)
 
         # Преобразуем is_capital в булево значение
         if is_capital is not None and is_capital != '':
@@ -523,7 +523,6 @@ class WorkScheduleView(APIView):
             'shop_x': {shop.id: {'id': shop.id, 'name': shop.name, 'sort': shop.sort} for shop in shops if
                        shop.schedule},
             'shops': shop_serializer.data,
-            'schedule': [],
             'dates': dates,
             'users': user_serializer.data,
             'users_x': {user['id']: user for user in user_serializer.data},
@@ -533,36 +532,37 @@ class WorkScheduleView(APIView):
         return Response(res)
 
     def post(self, request, *args, **kwargs):
-        rows = []
+        rows = request.data
         date_from, date_to = self._date_range(request)
         to_del = []
 
-        for x in request.data:
+        # Удаляем записи, где shop_id равен None
+        for x in rows:
             if x['shop_id'] is None:
                 to_del.append(Q(user_id=x['user_id'], date=x['date']))
-            else:
-                rows.append(x)
 
         if to_del:
             to_del = list(set(to_del))
             _qs = ShopUserAssign.objects.filter(reduce(or_, to_del))
             _qs.delete()
 
-        objects_to_create = [
-            ShopUserAssign(
-                shop_id=x['shop_id'],
-                date=x['date'],
-                user_id=x['user_id']
-            )
-            for x in rows
-        ]
+        objects_to_create = []
+        for x in rows:
+            if x['shop_id'] is not None:
+                objects_to_create.append(
+                    ShopUserAssign(
+                        user_id=x['user_id'],
+                        shop_id=x['shop_id'],
+                        date=x['date']
+                    )
+                )
 
         with transaction.atomic():
             ShopUserAssign.objects.bulk_create(
                 objects_to_create,
                 update_conflicts=True,
                 update_fields=['shop_id'],
-                unique_fields=['shop_id', 'date', 'user_id']
+                unique_fields=['user_id', 'date', 'shop_id']
             )
 
         self._message = 'Изменения сохранены'

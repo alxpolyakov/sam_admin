@@ -1,31 +1,64 @@
 <template>
   <div class="container-fluid">
-    <div class="row">
+    <div class="">
       <div class="list-group list-group-horizontal-sm">
         <div class="d-inline-flex">
           <div class="list-group-item p-1 ml-3">
             <input type="date"
+                   title="Начальная дата"
                    name="date_from"
                    class="form-control input-sm"
                    v-model="dateFrom">
           </div>
+
           <div class="list-group-item p-1 ml-0">
             <input type="date"
+                   title="Конечная дата"
                    class="form-control input-sm"
                    name="date_to"
                    v-model="dateTo">
           </div>
+
           <div class="list-group-item p-1 ml-0">
-            <button class="btn btn-info btn-z" style="" @click="getSchedule(true)">
+            <button class="btn btn-info btn-z"
+                    title="Обновить данные"
+                    style=""
+                    @click="getSchedule(true)">
               <i class="fa fa-refresh align-content-center" aria-hidden="true"></i>
             </button>
           </div>
+
+          <!--start Кнопки для переключения недель -->
+          <div class="d-inline-flex">
+            <div class="list-group-item p-1 ml-0">
+              <button class="btn btn-info btn-z"
+                      title="Назад на неделю"
+                      @click="changeWeek(-1)">
+                <i class="fa fa-arrow-left" aria-hidden="true"></i>
+              </button>
+               </div>
+             <div class="list-group-item p-1 ml-0">
+              <button class="btn btn-info btn-z"
+                      title="Вперед на неделю"
+                      @click="changeWeek(1)">
+                <i class="fa fa-arrow-right" aria-hidden="true"></i>
+              </button>
+               </div>
+
+          </div>
+            <!--end Кнопки для переключения недель -->
+
         </div>
+
         <div class="d-inline-flex">
           <div class="d-inline-flex">
+
             <div class="list-group-item p-1 ml-3">
               <div class="btn-group btn-group-toggle" data-toggle="buttons">
-                <label class="btn btn-outline-info btn-z" @click="minskOrRegion = 1" for="minskOrRegion1">
+                <label class="btn btn-outline-info btn-z"
+                       @click="minskOrRegion = 1"
+                       for="minskOrRegion1"
+                       title="Только Минск">
                   Минск
                   <input type="radio"
                          v-model="minskOrRegion"
@@ -33,7 +66,10 @@
                          :name="'minskOrRegion'"
                          id="minskOrRegion1">
                 </label>
-                <label class="btn btn-outline-info btn-z" @click="minskOrRegion = 0" for="minskOrRegion2">
+                <label class="btn btn-outline-info btn-z"
+                       @click="minskOrRegion = 0"
+                       title="Только регионы"
+                       for="minskOrRegion2">
                   Регионы
                   <input type="radio"
                          v-model="minskOrRegion"
@@ -48,25 +84,35 @@
           <!-- Выпадающий список с городами -->
           <div class="list-group-item p-1 ml-0" v-if="minskOrRegion === 0">
             <select class="form-control form-control-sm"
+                    title="Все города, кроме Минска"
                     v-model="selectedCity"
                     name="selected_city"
                     @change="getSchedule(true)">
               <option value="">Все регионы</option>
-              <option v-for="city in cities" :key="city.id" :value="city.id">{{ city.name }}</option>
+
+              <option v-for="city in cities.filter(c => !c.is_capital)"
+                      :key="city.id"
+                      :value="city.id">
+                {{ city.name }}
+
+              </option>
             </select>
           </div>
 
           <div class="list-group-item p-1 ml-3">
             <div class="text-right" v-if="user.gids.indexOf(1)!==-1">
-              <button class=" btn btn-info btn-z d-inline-flex" @click="save()"><i
-                  class="fa-solid fa-floppy-disk align-content-center"></i>&nbsp;Сохранить
+              <button class=" btn btn-info btn-z d-inline-flex"
+                      title="Сохранить все изменения"
+                      @click="save()">
+                <i class="fa-solid fa-floppy-disk align-content-center"></i>
+                &nbsp;Сохранить
               </button>
             </div>
           </div>
         </div>
       </div>
     </div>
-    <div class="row" style="display: none" v-if="showCities">
+    <div class="" style="display: none" v-if="showCities">
       <div class="col-12 form-group">
         <div class="form-check form-check-inline" v-for="x in cities" :key="x.id">
           <input class="form-check-input"
@@ -79,17 +125,10 @@
           >
           <label class="form-check-label" :for="'city-'+x.id">{{ x.name }}</label>
         </div>
-
       </div>
     </div>
 
-    <div class="row" v-if="message">
-      <div class="col-12">
-
-      </div>
-    </div>
-
-    <div class="row">
+    <div class="">
       <div class="tbl-scroll mt-2 table-responsive">
         <table class="table table-striped table-sm"
                v-if="Object.keys(schedule).length">
@@ -100,97 +139,27 @@
             <th v-for="(x, idx) in schedule.dates"
                 :key="idx">
               <div v-text="x.text" :class="(x.dow === 0 || x.dow === 6)?'rest':''"></div>
-
               <button class="btn btn-sm btn-block btn-primary"
                       v-if="assignedShops[x.string].doubles.length > 0"
-                      data-toggle="modal" :data-target="'#status-modal-'+idx">Дубли
+                      @click="openModal('status-modal-' + idx)">Дубли
               </button>
-
               <button
                   style="font-size: 13px"
                   class="btn btn-sm btn-danger btn-block text-left"
-                  data-toggle="modal"
-                  :data-target="'#unassigned-modal-'+idx"
+                  @click="openModal('unassigned-modal-' + idx)"
                   v-if="assignedShops[x.string].unassigned.length > 0">
                 Не назначено({{ assignedShops[x.string].unassigned.length }})
               </button>
-
-              <!--start модальное окно не выбранных мастерских-->
-              <div class="modal fade" :id="'unassigned-modal-'+idx" tabindex="-1" role="dialog"
-                   :aria-labelledby="'unassigned-modal-lbl-'+idx" aria-hidden="true">
-                <div class="modal-dialog" role="document">
-                  <div class="modal-content">
-                    <div class="modal-header">
-                      <h5 class="modal-title" :id="'#unassigned-modal-lbl-'+idx">Не назначено на {{ x.text }}</h5>
-                      <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                        <span aria-hidden="true">&times;</span>
-                      </button>
-                    </div>
-                    <div class="modal-body text-left">
-                      <ul>
-                        <li v-for="shop in assignedShops[x.string].unassigned" :key="shop.id">
-                          <a data-toggle="collapse" :href="'#collapse-' + idx + '-' + shop.id"
-                             role="button" aria-expanded="false"
-                             :aria-controls="'#collapse-' + idx + '-' + shop.id">
-                            {{ formatSort(shop.sort) }} - {{ shop.name }}
-                          </a>
-                          <div class="collapse" :id="'collapse-' + idx + '-' + shop.id">
-                            <div v-for="(user, ids) in availableUsers(shop)" :key="ids">{{ user.username }}<span
-                                v-if="ids<availableUsers(shop).length">, </span></div>
-                          </div>
-                        </li>
-                      </ul>
-
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <!--end модальное окно не выбранных мастерских-->
-
-              <!--start модальное окно дублирующих мастерских-->
-              <div class="modal fade" :id="'status-modal-'+idx" tabindex="-1" role="dialog"
-                   :aria-labelledby="'status-modal-lbl-'+idx" aria-hidden="true">
-                <div class="modal-dialog" role="document">
-                  <div class="modal-content">
-                    <div class="modal-header">
-                      <h5 class="modal-title" :id="'#status-modal-lbl-'+idx">Статус на {{ x.text }}</h5>
-                      <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                        <span aria-hidden="true">&times;</span>
-                      </button>
-                    </div>
-                    <div class="modal-body text-left">
-                      <div v-if="assignedShops[x.string].doubles.length > 0">
-                        <h5 class="text-danger">Дублирующиеся мастерские</h5>
-                        <ul>
-                          <li v-for="(d, dj) in assignedShops[x.string].doubles" :key="dj">
-                            <h6 v-text="d.shop.name"></h6>
-                            <div v-for="(du, duj) in d.users" :key="duj">
-                              {{ du.username }}
-
-                            </div>
-                          </li>
-                        </ul>
-                      </div>
-                    </div>
-                    <div class="modal-footer">
-                      <button type="button" class="btn btn-secondary" data-dismiss="modal">Закрыть</button>
-                      <button type="button" class="btn btn-primary" @click="addUser()">Добавить</button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <!--end модальное окно дублирующих мастерских-->
-
             </th>
           </tr>
           </thead>
           <tbody v-if="showRows">
           <tr v-for="(x, num) in schedule.users" :key="x.id" :class="(user.id === x.id)?'currentUser':''">
             <td v-text="num+1" class="sticky-first-col" style="width: 20px"></td>
-            <td class="sticky-second-col">
+            <td class="sticky-second-col" style="min-width: 120px">
               <TruncatedText :fullString="x.username" :maxLength="14"/>
             </td>
-            <td v-for="(r, _i) in x.assign" :key="_i">
+            <td v-for="(r, _i) in x.assign" :key="_i" style="min-width: 180px">
               <div class="form-group mb-0">
                 <select v-model="r.shop_id"
                         name="shop_id"
@@ -202,7 +171,6 @@
                           :value="s.id" v-text="formatSort(s.sort) + ' - ' + s.name"
                           :disabled="(assignedShops[r.date].assigned.indexOf(s.id+'') !== -1 && r.shop_id +'' !== s.id + '')"
                           :class="{ 'strikethrough': (assignedShops[r.date].assigned.indexOf(s.id+'') !== -1 && r.shop_id +'' !== s.id + '') }"
-
                   ></option>
                   <option :value="-3">Больничный</option>
                   <option :value="-1">Выходной</option>
@@ -222,7 +190,76 @@
         </table>
       </div>
     </div>
-  </div>
+
+    <!-- Модальные окна -->
+    <div v-for="(x, idx) in schedule.dates" :key="idx">
+      <!-- Модальное окно для дублей -->
+      <div class="modal"
+           :class="{ 'show': activeModal === 'status-modal-' + idx }"
+           @click.self="closeModal"
+           v-if="activeModal === 'status-modal-' + idx">
+        <div class="modal-dialog" role="document">
+          <div class="modal-content">
+            <div class="modal-header">
+              <h5 class="modal-title">Статус на {{ x.text }}</h5>
+              <button type="button" class="close" @click="closeModal">
+                <span aria-hidden="true">&times;</span>
+              </button>
+            </div>
+            <div class="modal-body text-left">
+              <div v-if="assignedShops[x.string].doubles.length > 0">
+                <h5 class="text-danger">Дублирующиеся мастерские</h5>
+                <ul>
+                  <li v-for="(d, dj) in assignedShops[x.string].doubles" :key="dj">
+                    <h6 v-text="d.shop.name"></h6>
+                    <div v-for="(du, duj) in d.users" :key="duj">
+                      {{ du.username }}
+                    </div>
+                  </li>
+                </ul>
+              </div>
+            </div>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-secondary" @click="closeModal">Закрыть</button>
+              <button type="button" class="btn btn-primary" @click="addUser">Добавить</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Модальное окно для не назначенных -->
+      <div class="modal"
+           :class="{ 'show': activeModal === 'unassigned-modal-' + idx }"
+           @click.self="closeModal"
+           v-if="activeModal === 'unassigned-modal-' + idx">
+        <div class="modal-dialog" role="document">
+          <div class="modal-content">
+            <div class="modal-header">
+              <h5 class="modal-title">Не назначено на {{ x.text }}</h5>
+              <button type="button" class="close" @click="closeModal">
+                <span aria-hidden="true">&times;</span>
+              </button>
+            </div>
+            <div class="modal-body text-left">
+              <ul>
+                <li v-for="shop in assignedShops[x.string].unassigned" :key="shop.id">
+                  <a data-toggle="collapse" :href="'#collapse-' + idx + '-' + shop.id"
+                     role="button" aria-expanded="false"
+                     :aria-controls="'#collapse-' + idx + '-' + shop.id">
+                    {{ formatSort(shop.sort) }} - {{ shop.name }}
+                  </a>
+                  <div class="collapse" :id="'collapse-' + idx + '-' + shop.id">
+                    <div v-for="(user, ids) in availableUsers(shop)" :key="ids">{{ user.username }}<span
+                        v-if="ids<availableUsers(shop).length">, </span></div>
+                  </div>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    </div>
 </template>
 
 <script>
@@ -252,6 +289,8 @@ export default {
   },
   data() {
     return {
+      originalSchedule: {}, // Храним исходные данные
+      hasChanges: false, // Флаг наличия изменений
       dateFrom: moment(prevMonday).format('YYYY-MM-DD'),
       dateTo: moment(prevMonday).add(6, 'days').format('YYYY-MM-DD'),
       schedule: {},
@@ -263,42 +302,61 @@ export default {
       user: JSON.parse(document.getElementById('userData').innerText),
       showCities: true,
       activeCities: [1],
-      selectedCity: ''
-
+      selectedCity: '',
+      activeModal: null, // Текущее активное модальное окно
     }
   },
   mounted() {
     this.getSchedule(true)
-
   },
   watch: {
     minskOrRegion() {
-      // При переключении просто обновляем данные, не сбрасывая selectedCity
       this.getSchedule(true);
     }
   },
-
   methods: {
     async getSchedule(reset) {
-      NProgress.start();
-      let self = this;
-      if (reset) {
-        this.message = null;
-      }
-      self.showRows = false
-      await axios.get(self.apiURL()).then(function (resp) {
-        self.schedule = resp.data
-        NProgress.done();
-        self.showRows = true
-      }).catch(function (err) {
-        console.log(err);
+    NProgress.start();
+    let self = this;
+    if (reset) {
+      this.message = null;
+    }
+    self.showRows = false;
+    await axios.get(self.apiURL()).then(function (resp) {
+      self.schedule = resp.data;
+      self.originalSchedule = JSON.parse(JSON.stringify(resp.data)); // Сохраняем исходные данные
+      NProgress.done();
+      self.showRows = true;
+    }).catch(function (err) {
+      console.log(err);
+    });
+  },
+     getChanges() {
+    let changes = [];
+    this.schedule.users.forEach((user, userIndex) => {
+      user.assign.forEach((assign, assignIndex) => {
+        let originalAssign = this.originalSchedule.users[userIndex].assign[assignIndex];
+        if (assign.shop_id !== originalAssign.shop_id) {
+          changes.push({
+            user_id: user.id,
+            date: assign.date,
+            shop_id: assign.shop_id
+          });
+        }
       });
-    },
+    });
+    return changes;
+  },
+
+      changeWeek(direction) {
+    this.dateFrom = moment(this.dateFrom).add(7 * direction, 'days').format('YYYY-MM-DD');
+    this.dateTo = moment(this.dateTo).add(7 * direction, 'days').format('YYYY-MM-DD');
+    this.getSchedule(true); // Перезагружаем расписание
+  },
 
     formatSort(n) {
       return n
     },
-
     shop_options(ids) {
       let options = []
       for (let c = 0; c < ids.length; c++) {
@@ -306,7 +364,6 @@ export default {
           options.push(this.schedule.shop_x[ids[c]])
         }
       }
-
       function cmp(a, b) {
         if (a.sort < b.sort) {
           return -1
@@ -316,53 +373,40 @@ export default {
         }
         return 0
       }
-
       return options.sort(cmp)
     },
-
     async save() {
-      NProgress.start();
-      let postData = []
-      let self = this
-      self.schedule.users.forEach(function (user) {
-        user.assign.forEach(function (assign) {
-          postData.push(assign)
-        })
-      })
-      await axios.post(self.apiURL(), postData).then(function (resp) {
-        console.log(resp)
-        NProgress.done();
-        self.message = resp.data.message
-        self.$awn.success(self.message);
-        self.schedule = resp.data
-        // self.getSchedule(false);
-
-      }).catch(function (err) {
-        console.log(err)
-      })
-    },
-
+    let self = this;
+    let changes = this.getChanges(); // Получаем изменения
+    if (changes.length === 0) {
+      this.$awn.info("Нет изменений для сохранения");
+      return;
+    }
+    NProgress.start();
+    await axios.post(self.apiURL(), changes).then(function (resp) {
+      console.log(resp);
+      NProgress.done();
+      self.message = resp.data.message;
+      self.$awn.success(self.message);
+      self.schedule = resp.data;
+      self.originalSchedule = JSON.parse(JSON.stringify(resp.data)); // Обновляем исходные данные
+    }).catch(function (err) {
+      console.log(err);
+    });
+  },
     apiURL() {
       let dateTo = moment(this.dateTo).format('YYYY-MM-DD');
       let dateFrom = moment(this.dateFrom).format('YYYY-MM-DD');
-
-      // Начинаем формировать URL с обязательных параметров
       let url = `/api/work-schedule/?dateFrom=${dateFrom}&dateTo=${dateTo}`;
-
       if (this.minskOrRegion === 1) {
-        // Если выбран Минск, добавляем is_capital=true и игнорируем city_id
         url += `&is_capital=true`;
       } else {
-        // Если выбран режим "Регионы"
         if (this.selectedCity) {
-          // Если выбран город, добавляем city_id и исключаем is_capital
           url += `&city_id=${this.selectedCity}`;
         } else {
-          // Если город не выбран, добавляем is_capital=false
           url += `&is_capital=false`;
         }
       }
-
       return url;
     },
     availableUsers(shop) {
@@ -373,9 +417,14 @@ export default {
         }
       })
       return res
+    },
+    openModal(modalId) {
+      this.activeModal = modalId;
+    },
+    closeModal() {
+      this.activeModal = null;
     }
   },
-
   computed: {
     assignedShops() {
       let res = {}
@@ -389,13 +438,10 @@ export default {
           assigned: []
         }
       })
-
-      // Получаем список магазинов с доступными пользователями
       const filteredShops = Object.keys(self.schedule.shop_x).filter(sid => {
         const shop = self.schedule.shop_x[sid]
         return self.availableUsers(shop).length > 0
       })
-
       self.schedule.users.forEach(function (u) {
         if (!u.assign) return
         u.assign.forEach(function (a) {
@@ -414,7 +460,6 @@ export default {
           }
         })
       })
-
       Object.keys(res).forEach(function (k) {
         Object.keys(res[k].userByShop).forEach(function (sk) {
           if (self.schedule.shop_x[sk] === undefined) return
@@ -430,17 +475,13 @@ export default {
             res[k].doubles.push(_r)
           }
         })
-
         let shops = Object.keys(res[k].userByShop)
-        // Используем отфильтрованные магазины вместо всех
         let unassignedSIDs = _.difference(filteredShops, shops)
-
         unassignedSIDs.forEach(function (s) {
           res[k].unassigned.push(self.schedule.shop_x[s])
         })
         res[k].assigned = shops
       })
-
       return res
     }
   }
@@ -448,11 +489,16 @@ export default {
 </script>
 
 <style scoped>
+
+table {
+  min-width: 1000px; /* Минимальная ширина таблицы */
+}
+
 .tbl-scroll {
-  max-width: 100%;
+  width: 100%;
   overflow-x: auto; /* Восстанавливаем горизонтальную прокрутку */
   overflow-y: auto; /* Добавляем вертикальную прокрутку */
-  max-height: 80vh; /* Ограничиваем высоту таблицы */
+  max-height: 75vh; /* Ограничиваем высоту таблицы */
 }
 
 .rest {
@@ -469,9 +515,18 @@ option.busy {
 
 
 select {
+  font-size: 13px;
+  padding: 0;
+  margin: 0;
+  border-radius: 5px;
+}
+
+td select {
   font-size: 12px;
   padding: 0;
   margin: 0;
+  border-radius: 0;
+  height: 20px;
 }
 
 .list-group-item {
@@ -489,22 +544,69 @@ select {
   position: sticky;
   left: 1px;
   background-color: white; /* Цвет фона, чтобы текст не просвечивал */
-  z-index: 2;
+  z-index: 1;
 }
 
 /* Фиксация второй колонки */
 .sticky-second-col {
-  position: static;
-  left: 21px; /* Ширина первой колонки */
+  position: sticky;
+  left: 22px; /* Ширина первой колонки */
   background-color: white; /* Цвет фона, чтобы текст не просвечивал */
-  z-index: 2;
+  z-index: 1;
 }
 
 /* Фиксация верхнего ряда */
 .table thead th {
-  position: static;
+  position: sticky;
   top: 1px;
   background-color: white; /* Цвет фона, чтобы текст не просвечивал */
-  z-index: 1;
+  z-index: 2;
+}
+
+.modal {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(0, 0, 0, 0.5);
+  z-index: 1050;
+}
+
+.modal.show {
+  display: block;
+}
+
+.modal-dialog {
+
+  position: relative;
+  top: 3%;
+  transform: translateY(-50%);
+  margin: 0 auto;
+  width: 80%;
+  max-width: 600px;
+}
+
+.modal-content {
+   max-height: 95vh;
+  overflow-y: auto;
+  background-color: white;
+  border-radius: 5px;
+  padding: 10px;
+  font-size: 13px;
+}
+
+.modal-header {
+  border-bottom: 1px solid #ddd;
+  padding-bottom: 5px;
+  margin-bottom: 5px;
+  z-index: 5;
+}
+
+.modal-footer {
+  border-top: 1px solid #ddd;
+  padding-top: 10px;
+  margin-top: 10px;
 }
 </style>
