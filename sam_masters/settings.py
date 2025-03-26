@@ -184,6 +184,7 @@ EMAIL_HOST_USER = 'info@usadba.by'
 EMAIL_PORT = 465
 EMAIL_USE_TLS = True
 
+MAILS = ['6715562@gmail.com', 'dmitriykozhuh@gmail.com', '']
 
 try:
     from .local_settings import *
