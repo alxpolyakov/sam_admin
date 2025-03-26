@@ -1590,8 +1590,11 @@ def generate_report(data, title, return_file=False):
     thin = Side(border_style="thin", color="000000")
     fill = PatternFill(fill_type='solid', start_color='00CCCCCC', end_color='00CCCCCC')
     border = Border(top=thin, left=thin, right=thin, bottom=thin)
-    for idx, r in enumerate(data['requests']):
-        print(r)
+    if isinstance(data, dict):
+        items = data['requests']
+    elif isinstance(data, list):
+        items = data
+    for idx, r in enumerate(items):
         if r['shop']['sort'] == 0:
             continue
         ws['A%s' % (n,)] = 'Заявка № %s. Мастерская %s %s ' % (r['id'], r['shop']['sort'], r['shop']['name'],)
@@ -1620,7 +1623,7 @@ def generate_report(data, title, return_file=False):
             n = next_50 + 1
         else:
             n += 2
-
+    print('here')
     tmp_file = NamedTemporaryFile()
     tmp_file.close()
     wb.save(tmp_file.name)
@@ -1640,6 +1643,7 @@ class StorageAdminView(APIView):
     date_to = None
     from_suppliers = None
     all = False
+    report_title = ''
 
     def get_queryset(self):
         if self.from_suppliers is None:
@@ -1711,13 +1715,17 @@ class StorageAdminView(APIView):
                     c += 1
                     r['items'].append(z)
             r['items'] = sorted(r['items'], key=lambda d: (d['item']['group_name'], d['item']['sku'],))
-        if 'excel' in request.GET and not self.all:
+        print('excel' in request.GET, self.report_title)
+        if 'excel' in request.GET and self.report_title == 'processed':
             data = {'requests': data, 'date_from': self.date_from, 'date_to': self.date_to}
             title = 'Отгруженные заявки со склада с %s по %s' % (self.date_from, self.date_to,)
             return generate_report(data, title)
-        elif 'excel' in request.GET and self.all:
+        elif 'excel' in request.GET and self.report_title == 'storage':
             data = {'requests': data, 'date_from': self.date_from, 'date_to': self.date_to}
-            title = 'Заявки с %s по %s' % (self.date_from, self.date_to,)
+            title = 'Заявки со склада с %s по %s' % (self.date_from, self.date_to,)
+            return generate_report(data, title)
+        elif 'excel' in request.GET and self.report_title == 'suppliers':
+            title = 'Заявки поставщикам с %s по %s' % (self.date_from, self.date_to,)
             return generate_report(data, title)
         return Response(data)
 

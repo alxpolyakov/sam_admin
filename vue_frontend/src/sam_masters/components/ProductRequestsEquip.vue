@@ -13,10 +13,10 @@
       </div>
       <div class="col-3 text-right">
         <a target="_blank" title="Скачать в эксель"
-           :href="`/api/storage-admin/all-requests/?dateFrom=${dateFrom}&dateTo=${dateTo}&excel=1` " class="btn btn-outline-secondary">
-          <i class="fa fa-download"></i></a>
+           :href="downloadURL" class="btn btn-secondary">
+          Скачать</a>
         &nbsp;
-        <button class="btn btn-secondary" @click="sendMail()">Отправить заявку</button>
+        <button v-if="fromSupplier" class="btn btn-secondary" @click="sendMail()">Отправить заявку</button>
       </div>
     </div>
     <div class="row">
@@ -46,7 +46,9 @@
                     <div class="row mb-1">
                       <div class="col-7 form-check" v-if="doc.supplier_orders.length===0">
                         <input type="checkbox" :value="doc.id" v-model="orderedDocs" class="form-check-input" :id="`ordered-doc-${doc.id}`">
-                        <label class="form-check-label" :for="`ordered-doc-${doc.id}`">Добавить в заявку для поставщика</label>
+                        <div v-if="fromSupplier">
+                          <label class="form-check-label" :for="`ordered-doc-${doc.id}`">Добавить в заявку для поставщика</label>
+                        </div>
                       </div>
                       <div class="col-7" v-if="doc.supplier_orders.length!==0">
                         <div v-for="o in doc.supplier_orders" :key="o.id" v-text="`Заявка №${o.id} от ${formatDate(o.ts)} поставщик ${o.supplier.name}`"></div>
@@ -131,7 +133,8 @@ export default {
       dateTo:  moment().format('YYYY-MM-DD'),
       sourceURL: null,
       orderedDocs: [],
-      fromSupplier: null
+      fromSupplier: null,
+      downloadURL: null
     }
   },
   mounted() {
@@ -164,12 +167,15 @@ export default {
       } else {
         if(self.fromSupplier){
           url = `/api/storage-admin/from-supplier/?dateFrom=${dateFrom}&dateTo=${dateTo}`
+          self.downloadURL = `/api/storage-admin/supplier-requests/?dateFrom=${dateFrom}&dateTo=${dateTo}&excel=1`
         } else {
-          console.log(self.fromSupplier)
           url = `/api/storage-admin/from-storage/?dateFrom=${dateFrom}&dateTo=${dateTo}`
+          self.downloadURL = `/api/storage-admin/storage-requests/?dateFrom=${dateFrom}&dateTo=${dateTo}&excel=1`
         }
+
       }
       axios.get(url).then(function (resp) {
+        self.orderedDocs = resp.data.documents
         resp.data.forEach(function (doc) {
           doc.product_requests.forEach(function (r) {
             r.items.forEach(function (item) {
