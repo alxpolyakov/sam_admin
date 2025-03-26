@@ -1662,25 +1662,21 @@ class StorageAdminView(APIView):
                             product_requests__items__is_sent_to_supplier=False,
                             product_requests__items__is_sent_from_storage=False
                         ).prefetch_related('product_requests', 'product_requests__items').distinct().order_by('-id')
-                        print(1665)
                     else:
                         raise NotImplemented("Приемка на склад")
             else:
                 qs = ProductRequestDocument.objects.filter(
                     ts__gte=self.date_from, ts__date__lte=self.date_to, product_requests__items__isnull=False
                     ).exclude(shop__order=0).distinct()
-                print(1671)
         else:
             qs = ProductRequestDocument.objects.filter(ts__gte=self.date_from, ts__date__lte=self.date_to,
                                                        product_requests__items__isnull=False)
-            print(1674)
             if self.from_suppliers:
                 qs = qs.filter(product_requests__items__item__stock_only=False)
             else:
-                qs = qs.filter(product_requests__items__item__stock_only=False)
+                qs = qs.filter(product_requests__items__item__stock_only=True)
             qs = qs.distinct()
         qs = qs.order_by('-ts')
-        print(sqlparse.format(str(qs.query), reindent=True))
         return qs
 
     def get(self, request, *args, **kwargs):
@@ -1689,7 +1685,6 @@ class StorageAdminView(APIView):
         self.date_to = request.GET.get('dateTo', now().date().strftime('%Y-%m-%d'))
         self.date_to = datetime.strptime(self.date_to, '%Y-%m-%d')
         self.all = kwargs.get('all', False)
-        print('new_only', self.new_only, 'to_storage', self.to_storage)
 
         # print(qs.query)
         store = Shop.objects.get(sort=0)

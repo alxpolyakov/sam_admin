@@ -119,7 +119,7 @@ export default {
   props: {
     newOnly: null,
     fromStorage: null,
-    fromSupplier: null
+    from_supplier: null
   },
 
   data() {
@@ -130,7 +130,8 @@ export default {
       dateFrom: moment().subtract(1, 'M').format('YYYY-MM-DD'),
       dateTo:  moment().format('YYYY-MM-DD'),
       sourceURL: null,
-      orderedDocs: []
+      orderedDocs: [],
+      fromSupplier: null
     }
   },
   mounted() {
@@ -145,7 +146,13 @@ export default {
   },
   methods: {
     initData(){
+
       let self = this;
+      if (self.from_supplier === 'false') {
+        self.fromSupplier = false
+      } else {
+        self.fromSupplier = true
+      }
       let url
       // self.dateFrom = new Date().getDate()
       let  dateFrom = moment(self.dateFrom).format('YYYY-MM-DD')
@@ -156,9 +163,10 @@ export default {
         }
       } else {
         if(self.fromSupplier){
-          url = `/api/storage-admin/from-storage/?dateFrom=${dateFrom}&dateTo=${dateTo}`
-        } else {
           url = `/api/storage-admin/from-supplier/?dateFrom=${dateFrom}&dateTo=${dateTo}`
+        } else {
+          console.log(self.fromSupplier)
+          url = `/api/storage-admin/from-storage/?dateFrom=${dateFrom}&dateTo=${dateTo}`
         }
       }
       axios.get(url).then(function (resp) {

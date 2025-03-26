@@ -63,7 +63,7 @@ urlpatterns = [
          RequestsEquipView.as_view(from_suppliers=True), name='supplier-requests-equip'),
 
     # комплектация со склада
-    path('storage-admin/requests-equip-storage/', RequestsEquipView.as_view(),
+    path('storage-admin/requests-equip-storage/', RequestsEquipView.as_view(from_suppliers=False),
          name='storage-requests-equip'),
 
     path('storage-admin/processed/', StorageAdminView.as_view(new_only=False, to_storage=False),
