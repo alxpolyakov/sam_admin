@@ -106,3 +106,35 @@ td.btn-group-xs {
 #accordionExample .card-header h6 {
   margin-bottom: 0;
 }
+
+.custom-select-shop option {
+    font-size: 14px;
+}
+
+.input-sm {
+    font-size: 0.8rem;
+    line-height: 1.2rem;
+    height: calc(1.5em + 0.35rem + 2px);
+    padding: 0 0;
+}
+
+.table-sm td.form-group {
+    padding-bottom: 0;
+}
+
+.table-sm input {
+    color: #212529;
+}
+
+.table td, .table th,
+.table-sm th, .table-sm td {
+    padding: 0.15rem;
+    font-size: 0.8rem;
+}
+
+.container {
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+}
+
+

@@ -1,11 +1,13 @@
+import base64
 import json
 from datetime import timedelta
 from django.db.models.functions import Coalesce
+from django.http import HttpResponse, JsonResponse
 from openpyxl import Workbook
 from openpyxl.utils import get_column_letter, column_index_from_string
 from openpyxl.styles.borders import Border, Side
 from openpyxl.worksheet.page import PageMargins
-from openpyxl.styles import Font
+from openpyxl.styles import Font, Alignment
 from tempfile import NamedTemporaryFile
 from django.http.response import FileResponse
 import os
@@ -13,17 +15,19 @@ from django.conf import settings
 from rest_framework.generics import ListAPIView
 from rest_framework.views import APIView
 from rest_framework.response import Response
+from urllib3 import request
+
 from app.serializers import ProductSerializer, ShopSerializer, OrgClientSerializer, OrderSerializer, \
     ProductAcceptSerializer, WasteSerializer, \
     ProductRequestDocumentSerializer, UserSerializer, ProductCreateSerializer, UserCreateSerializer, \
-    UserUpdateSerializer, KeyTypeEditSerializer, CitySerializer, PositionSerializer
+    UserUpdateSerializer, KeyTypeEditSerializer, CitySerializer, PositionSerializer, ShopControlSerializer
 from app.models import Product, Order, ShopUserAssign, Shop, User, UserShops, City, OrgClient, \
     ProductRequest, ProductRequestItem, Waste, ShopStock, ProductAccept, ProductRequestDocument, \
     KeyType, AuthLog, CARD, BANK, CACHE, Position, SupplierOrder, Supplier
 from django.utils.timezone import now
 from django.db.models import Sum, Q, F, Count
 from django.db.models.expressions import RawSQL, Subquery, OuterRef
-from django.db import connection
+from django.db import connection, transaction
 from decimal import Decimal
 from django.contrib.auth.models import Group
 from datetime import timedelta, datetime
@@ -133,7 +137,7 @@ class OrderView(APIView):
         )
 
         if product.service_id is None:
-            stock = ShopStock.objects.get(product=product, shop_id=shop_id)
+            stock = ShopStock.objects.get(product_id=product.id, shop_id=shop_id)
             try:
                 stock.in_stock -= int(data['quantity'])
             except ValueError:
@@ -186,7 +190,7 @@ class OrderView(APIView):
                 client=order.client,
                 total1=-order.price1*qty,
                 total2=-order.price2*qty,
-                worker_sub_total=-(order.price1*qty+order.price2*qty) * order.product.group.percent/100,
+                worker_sub_total=-(order.price1*qty+order.price2*qty) * order.product.worker_percent/100,
                 payment_type=order.payment_type
             )
             # order.quantity -= qty
@@ -232,9 +236,14 @@ class OrderView(APIView):
 
 
 class ReportView(APIView):
+    dateFrom = None
+    dateTo = None
+
     def get(self, request, *args, **kwargs):
-        date_from = request.GET.get('dateFrom', now().date())
-        date_to = request.GET.get('dateTo', now().date())
+        date_from = request.GET.get('dateFrom', datetime.now().date())
+        date_to = request.GET.get('dateTo', datetime.now().date())
+        self.dateTo = date_to
+        self.dateFrom = date_from
 
         qs = Order.objects.filter(
             ts__date__gte=date_from, ts__date__lte=date_to,
@@ -319,28 +328,169 @@ class ReportView(APIView):
                 'goodsTotal']
         for k in keys:
             res[k] = float(res[k])
+
+        if request.GET.get('export', None) == 'excel':
+            return self.export_to_excel(res)
         return Response(res)
+
+    def export_to_excel(self, report):
+        wb = Workbook()
+        ws = wb.active
+
+        # Заголовок отчета
+        title = f"Отчет по заказам с {self.dateFrom} по {self.dateTo}"
+        ws['A1'].value = title
+        ws['A1'].font = Font(bold=True, size=14)
+
+        # Заголовки столбцов
+        col_headers = ['№', 'Группа', 'Наименование', 'Вид оплаты', 'Кол-во', 'Цена-усл.', 'Сумма-усл.',
+                       'Цена-пр.', 'Сумма-пр.', 'З/П', 'Мастер', 'Мастерская', 'Дата', 'Время']
+        col_widths = [5, 35, 50, 15, 5, 8, 8, 8, 8, 7, 30, 45, 10, 10]
+
+        # Настройка ширины столбцов
+        for i, width in enumerate(col_widths, 1):
+            ws.column_dimensions[get_column_letter(i)].width = width
+
+        # Настройка отступов страницы
+        ws.page_margins = PageMargins(left=0.2, right=0.2, top=0.6, bottom=0.6, header=0.2, footer=0.3)
+
+        # Стили для заголовков
+        thin = Side(border_style="thin", color="000000")
+        fill = PatternFill(fill_type='solid', start_color='00CCCCCC', end_color='00CCCCCC')
+        border = Border(top=thin, left=thin, right=thin, bottom=thin)
+
+        # Запись заголовков
+        for col_num, header in enumerate(col_headers, 1):
+            cell = ws.cell(row=3, column=col_num, value=header)
+            cell.font = font_10
+            cell.fill = fill
+            cell.border = border
+
+        PT = {
+            "N": 'Наличные',
+            "B": 'Безналичный',
+            "K": 'Карточка',
+        }
+        # Запись данных
+        row_num = 4
+        for idx, item in enumerate(report['orders']):
+            waste = item['waste_qty']
+            print(waste)
+            waste_ = f'\nБрак: {waste}' if waste is not None and int(waste) > 0 else ''
+            back = item['back_qty']
+            print(back)
+            back_ = f'\nВозврат: {back}' if back is not None and int(back) > 0 else ''
+
+            ws.cell(row=row_num, column=1, value=idx + 1)
+            ws.cell(row=row_num, column=2, value=item['product']['group_name'])
+            ws.cell(row=row_num, column=3, value=item['name'])
+            ws.cell(row=row_num, column=4, value=PT.get(item['payment_type'], '') + waste_ + back_)
+            ws.cell(row=row_num, column=5, value=item['quantity'])
+            ws.cell(row=row_num, column=6, value=item['product']['price2'])
+            ws.cell(row=row_num, column=7, value=item['total2'])
+            ws.cell(row=row_num, column=8, value=item['product']['price1'])
+            ws.cell(row=row_num, column=9, value=item['total1'])
+            ws.cell(row=row_num, column=10, value=item['worker_sub_total'])
+            ws.cell(row=row_num, column=11, value=item['user']['username'])
+            ws.cell(row=row_num, column=12, value=item['shop']['name'])
+            ws.cell(row=row_num, column=13, value=item['ts'].split('T')[0])
+            ws.cell(row=row_num, column=14, value=item['ts'].split('T')[1].split('.')[0])
+
+            # Применение стилей к строке
+            for col_num in range(1, 15):
+                ws.cell(row=row_num, column=col_num).font = font_10
+                ws.cell(row=row_num, column=col_num).border = border
+                ws.cell(row=row_num, column=col_num).alignment = Alignment(vertical='top', wrap_text=True)
+
+            row_num += 1
+
+        # Добавление итоговых строк
+        row_num += 1  # Пропуск строки перед итогами
+
+        # Итоговые суммы
+        ws.cell(row=row_num, column=6, value="∑ нал").font = Font(bold=True)
+        ws.cell(row=row_num, column=7, value=report['cacheTotal2']).font = Font(bold=True)
+        ws.cell(row=row_num, column=8, value="∑ нал").font = Font(bold=True)
+        ws.cell(row=row_num, column=9, value=report['cacheTotal1']).font = Font(bold=True)
+        row_num += 1
+
+        ws.cell(row=row_num, column=6, value="∑ карта").font = Font(bold=True)
+        ws.cell(row=row_num, column=7, value=report['cardTotal2']).font = Font(bold=True)
+        ws.cell(row=row_num, column=8, value="∑ карта").font = Font(bold=True)
+        ws.cell(row=row_num, column=9, value=report['cardTotal1']).font = Font(bold=True)
+        row_num += 1
+
+        ws.cell(row=row_num, column=6, value="∑ безнал").font = Font(bold=True)
+        ws.cell(row=row_num, column=7, value=report['bankTotal2']).font = Font(bold=True)
+        ws.cell(row=row_num, column=8, value="∑ безнал").font = Font(bold=True)
+        ws.cell(row=row_num, column=9, value=report['bankTotal1']).font = Font(bold=True)
+        row_num += 1
+
+        ws.cell(row=row_num, column=6, value="Итого").font = Font(bold=True)
+        ws.cell(row=row_num, column=7, value=report['total2']).font = Font(bold=True)
+        ws.cell(row=row_num, column=8, value="Итого").font = Font(bold=True)
+        ws.cell(row=row_num, column=9, value=report['total1']).font = Font(bold=True)
+        ws.cell(row=row_num, column=10, value=report['workerTotal']).font = Font(bold=True)
+        row_num += 1
+
+        ws.cell(row=row_num, column=6, value="Всего").font = Font(bold=True)
+        ws.cell(row=row_num, column=7, value=report['total2'] + report['total1']).font = Font(bold=True)
+
+        # Сохранение файла во временный файл
+        with NamedTemporaryFile(delete=False, suffix='.xlsx') as tmp_file:
+            tmp_file_name = tmp_file.name
+            wb.save(tmp_file_name)
+
+        # Получение имени магазина для названия файла
+        shop_name = report['orders'][0]['shop']['name'] if report['orders'] else "Отчет"
+        current_date = datetime.now().strftime('%Y-%m-%d')
+        report_name = f"{shop_name}-{current_date}.xlsx"
+
+        # Открытие временного файла и создание FileResponse
+        fp = open(tmp_file_name, 'rb')
+        response = JsonResponse({
+            'filename': report_name,
+            'file': base64.b64encode(open(tmp_file_name, 'rb').read()).decode('utf-8'),
+        })
+
+        # Удаление временного файла после отправки
+        response['X-File-Delete'] = tmp_file_name
+
+        return response
 
 
 class WorkScheduleView(APIView):
     _message = None
+
     def _date_range(self, request):
         date_from = request.GET.get('dateFrom', now().date().strftime('%Y-%m-%d'))
         date_from = datetime.strptime(date_from, '%Y-%m-%d')
-        print(date_from)
         date_to = request.GET.get('dateTo', (now() + timedelta(days=7)).date().strftime('%Y-%m-%d'))
         date_to = datetime.strptime(date_to, '%Y-%m-%d')
         return date_from, date_to
 
-    def get(self,  request, *args, **kwargs):
+    def get(self, request, *args, **kwargs):
+        # Получаем параметры из запроса
+        is_capital = request.GET.get('is_capital', None)
+        city_id = request.GET.get('city_id', None)
+
+        # Преобразуем is_capital в булево значение
+        if is_capital is not None and is_capital != '':
+            is_capital = is_capital.lower() == 'true'
+
+        # Получаем диапазон дат
         date_from, date_to = self._date_range(request)
         current = date_from
-        all_cities = City.objects.values_list('id', flat=True)
-        all_cities = ','.join([str(_) for _ in all_cities])
-        cities = request.GET.get('cities', '')
-        cities = cities.split(',')
-        shops = Shop.objects.filter(city__in=cities, schedule=True).order_by('sort').exclude(id__lte=0)
-        # print(shops)
+
+        shops_query = Shop.objects.filter(schedule=True).order_by('sort').exclude(id__lte=0)
+        if is_capital is not None:
+            shops_query = shops_query.filter(city__is_capital=is_capital)
+        if city_id:
+            shops_query = shops_query.filter(city_id=city_id)
+
+        shops = shops_query.all()
+
+        # Формируем список дат
         dates = []
         while current <= date_to:
             _d = current.strftime('%d %b, %a')
@@ -352,87 +502,70 @@ class WorkScheduleView(APIView):
                 }
             )
             current += timedelta(days=1)
-        admin_groups = Group.objects.filter(id__in=[1])
-        cities_cnd = [Q(shops__city=c) for c in cities]
-        users = list(User.objects.filter(reduce(or_, cities_cnd)).exclude(
-            is_superuser=True).filter(
-            shops__city__in=cities, sort_schedule__isnull=False, is_active=True
-        ).distinct().order_by('username').values('id', 'username', 'phone'))
-        user_shops = {}
-        user_cities = {}
-        for x in UserShops.objects.filter(shop_id__gt=0):
-            if x.user_id not in user_shops:
-                user_shops[x.user_id] = []
-                user_cities[x.user_id] = []
-            user_shops[x.user_id].append(x.shop_id)
-            if x.shop.city_id not in user_cities[x.user_id]:
-                user_cities[x.user_id].append(x.shop.city_id)
 
-        qs = ShopUserAssign.objects.filter(date__gte=date_from, date__lte=date_to).order_by('date')
-        print(qs.values_list('date', flat=True))
-        shop_user_assign = {}
-        for x in qs:
-            if x.user_id not in shop_user_assign:
-                shop_user_assign[x.user_id] = []
-            shop_user_assign[x.user_id].append(x)
+        # Фильтруем пользователей
+        users_query = (User.objects
+                       .exclude(is_superuser=True)
+                       .filter(sort_schedule__isnull=False, is_active=True)
+                       .distinct()
+                       .order_by('username'))
 
-        users_x = {}
-        for x in users:
-            x['shops'] = []
-            x['cities'] = []
-            if x['id'] in user_shops:
-                x['shops'] = user_shops[x['id']]
-            x['cities'] = user_cities[x['id']]
-            x['assign'] = []
-            _assign = {}
-            qs = shop_user_assign.get(x['id'], [])
-            _assign = {}
-            assign = []
-            for z in qs:
-                _assign[z.date.strftime('%Y-%m-%d')] = z.shop_id
-            current = date_from + timedelta(days=0)
-            while current <= date_to:
-                _dt = current.strftime('%Y-%m-%d')
-                assign.append({'shop_id': _assign.get(_dt, None), 'date': _dt, 'user_id': x['id']})
-                current += timedelta(days=1)
-            x['assign'] = assign
-            users_x[x['id']] = x
+        if is_capital is not None:
+            users_query = users_query.filter(city__is_capital=is_capital)
+        if city_id:
+            users_query = users_query.filter(city_id=city_id)
 
-        shops_qs = Shop.objects.exclude(sort=68).exclude(schedule=False)
-        shops_ser = ShopSerializer(shops_qs, many=True)
+        users = users_query.all()
 
-        res = {'shop_x': {}, 'shops': shops_ser.data, 'schedule': [], 'dates': dates,
-               'users': users, 'users_x': users_x
-               }
-        for x in shops:
-            if x.schedule:
-                res['shop_x'][x.id] = {'id': x.id, 'name': x.name, 'sort': x.sort}
-        res['message'] = self._message
+        user_serializer = UserSerializer(users, many=True, context={'date_from': date_from, 'date_to': date_to})
+        shop_serializer = ShopSerializer(shops, many=True)
+
+        res = {
+            'shop_x': {shop.id: {'id': shop.id, 'name': shop.name, 'sort': shop.sort} for shop in shops if
+                       shop.schedule},
+            'shops': shop_serializer.data,
+            'dates': dates,
+            'users': user_serializer.data,
+            'users_x': {user['id']: user for user in user_serializer.data},
+            'message': self._message
+        }
+
         return Response(res)
 
     def post(self, request, *args, **kwargs):
-        rows = []
+        rows = request.data
         date_from, date_to = self._date_range(request)
         to_del = []
-        for x in request.data:
+
+        # Удаляем записи, где shop_id равен None
+        for x in rows:
             if x['shop_id'] is None:
                 to_del.append(Q(user_id=x['user_id'], date=x['date']))
-            else:
-                rows.append(x)
-        to_del = list(set(to_del))
-        _qs = ShopUserAssign.objects.filter(reduce(or_, to_del))
-        print(_qs.query)
-        _qs.delete()
-        values = []
+
+        if to_del:
+            to_del = list(set(to_del))
+            _qs = ShopUserAssign.objects.filter(reduce(or_, to_del))
+            _qs.delete()
+
+        objects_to_create = []
         for x in rows:
-            values += list(x.values())
-        sql = 'INSERT INTO app_shopuserassign (shop_id, date, user_id) VALUES {} ' \
-              'ON CONFLICT (user_id, date) DO UPDATE SET shop_id=EXCLUDED.shop_id'
-        fmt = ', '.join(['(%s, %s, %s)'] * len(rows))
-        sql = sql.format(fmt)
-        cur = connection.cursor()
-        cur.execute(sql, values)
-        cur.close()
+            if x['shop_id'] is not None:
+                objects_to_create.append(
+                    ShopUserAssign(
+                        user_id=x['user_id'],
+                        shop_id=x['shop_id'],
+                        date=x['date']
+                    )
+                )
+
+        with transaction.atomic():
+            ShopUserAssign.objects.bulk_create(
+                objects_to_create,
+                update_conflicts=True,
+                update_fields=['shop_id'],
+                unique_fields=['user_id', 'date', 'shop_id']
+            )
+
         self._message = 'Изменения сохранены'
         return self.get(request, *args, **kwargs)
 
@@ -495,18 +628,19 @@ class ProductSearchView(ListAPIView):
     permission_classes = []
 
     def get_queryset(self):
+        shop_id = self.request.session.get('shop_id')
         q = self.request.GET.get('q', '')
         if len(q) < 3:
             return []
-        qs = Product.objects.filter(
-            sku__icontains=q, is_active=True
-                                    ).select_related(
-            'group'
-        ).order_by('sku')
+        product_ids = ShopStock.objects.filter(shop_id=shop_id).values_list('product_id', flat=True).distinct()
+        qs = (Product.objects.filter(sku__icontains=q, is_active=True, id__in=product_ids)
+              .select_related('group')
+              .order_by('sku')
+              .distinct())
         if self.request.GET.get('type', None) in ['G', 'S']:
             qs = qs.filter(type=self.request.GET.get('type', None))
         if 'stock' in self.request.GET:
-            shop_id = self.request.session.get('shop_id')
+
             qs = qs.annotate(in_stock=RawSQL(
                 'SELECT st.in_stock FROM app_shopstock AS st '
                 'WHERE st.product_id=app_product.id AND st.shop_id=%s',
@@ -805,66 +939,28 @@ class ProductAcceptAPIView(APIView):
         return Response({'result': 'Ok'})
 
 
-def get_delta(obj):
-    login_data = obj.get('login_data', None)
-    if login_data is None:
-        return timedelta(seconds=-1e6)
-    login_ts = login_data.get('login_ts')
-    if login_ts is None:
-        return timedelta(seconds=-1e6)
-    date = login_ts.date()
-    time_on = obj.get('time_on')
-    expected_ts = datetime(year=date.year, month=date.month,
-                           day=date.day, hour=time_on.hour, minute=time_on.minute,
-                           second=time_on.second, tzinfo=login_ts.tzinfo)
-    return expected_ts - login_ts
-
-
 class LoginControlView(APIView):
     def get(self, request, *args, **kwargs):
         dt = request.GET.get('date', now().strftime('%Y-%m-%d'))
+
         shops = Shop.objects.filter(id__gt=0, schedule=True).order_by('sort')
-        shops_x = {}
-        for x in shops:
-            shops_x[x.id] = x
-        assign_x = {}
-        for x in ShopUserAssign.objects.filter(date=dt).select_related('user', 'shop'):
-            assign_x[x.shop_id] = x
-        login_x = {}
-        for x in AuthLog.objects.filter(login_ts__date=dt):
-            login_x[x.shop_id] = x
-        res = []
-        for x in shops:
-            d = {
-                'id': x.id,
-                'sort': x.sort,
-                'city_id': x.city_id,
-                'name': x.name,
-                'time_on': x.time_on,
-                'assigned': None,
-                'login_data': None
+
+        assignments = ShopUserAssign.objects.filter(date=dt).select_related('user')
+        auth_logs = AuthLog.objects.filter(login_ts__date=dt).select_related('user')
+
+        assign_x = {su.shop_id: su for su in assignments}
+        login_x = {log.shop_id: log for log in auth_logs}
+
+        serializer = ShopControlSerializer(
+            shops,
+            many=True,
+            context={
+                'assign_x': assign_x,
+                'login_x': login_x,
+                'request': request
             }
-            if x.id in login_x:
-                d['login_data'] = {
-                    'id': login_x[x.id].user.id,
-                    'username': login_x[x.id].user.username,
-                    'login_time': login_x[x.id].login_ts.strftime("%H:%M:%S"),
-                    'login_ts': login_x[x.id].login_ts,
-                    'logout_ts': login_x[x.id].logout_ts,
-                    'logout_time': login_x[x.id].logout_ts.strftime("%H:%M:%S")
-                    if login_x[x.id].logout_ts is not None else None,
-                }
-            if x.id in assign_x:
-                u = assign_x[x.id].user
-                if u is not None:
-                    d['assigned'] = {
-                        'id': u.id,
-                        'username': u.username,
-                        'phone': u.phone
-                    }
-            d['delta'] = get_delta(d)
-            res.append(d)
-        res.sort(key=get_delta)
+        )
+        res = sorted(serializer.data, key=lambda x: x['delta'])
         return Response(res)
 
 
@@ -878,7 +974,7 @@ class ShopListAPIView(APIView):
         errors = []
         for x in request.data:
             shop = Shop.objects.get(id=x['id'])
-            ser = ShopSerializer(data=x, instance=shop)
+            ser = ShopSerializer(data=x, instance=shop, partial=True)
             if ser.is_valid(raise_exception=False):
                 ser.save()
             else:
@@ -908,9 +1004,11 @@ class UserListAPIView(APIView):
             qs = qs.filter(sort_schedule__isnull=False)
         if request.GET.get('task', None) == 'schedule-config':
             qs = User.objects.exclude(is_superuser=True).order_by('sort_schedule', 'username')
-        if request.GET.get('cities', None) is not None and request.GET.get('cities', None) != '':
-            cities = request.GET.get('cities', None).split(',')
-            qs = qs.filter(shops__city_id__in=cities).distinct()
+        is_capital = request.GET.get('is_capital', None)
+        if is_capital is not None and is_capital != '':
+            is_capital = is_capital.lower() == 'true'
+            qs = qs.filter(Q(city__is_capital=is_capital) | Q(city_id__isnull=True)).distinct()
+
         filter_state = request.GET.get('state', None)
         if filter_state == '1':
             qs = qs.filter(is_active=True)
@@ -919,19 +1017,64 @@ class UserListAPIView(APIView):
         ser = UserSerializer(qs, many=True)
         return Response(ser.data)
 
-    def post(self, request, pk, *args, **kwargs):
-        user = User.objects.get(id=pk)
-        ser = UserUpdateSerializer(instance=user, data=request.data)
-        if ser.is_valid():
-            ser.save()
-            return Response({'success': True, 'id': ser.instance.id})
-        return Response(ser.errors, status=400)
+    @transaction.atomic
+    def post(self, request, *args, **kwargs):
+        data = request.data
+
+        if isinstance(data, dict):
+            data = [data]
+
+        try:
+            updated_users = []
+            for user_data in data:
+                user_id = user_data.get('id')
+                if not user_id:
+                    raise ValueError("Отсутствует ID пользователя")
+
+                user = User.objects.get(id=user_id)
+
+                user_serializer = UserSerializer(user, data=user_data, partial=True)
+                if not user_serializer.is_valid():
+                    raise ValueError(f"Ошибка валидации данных пользователя {user_id}: {user_serializer.errors}")
+
+                user_serializer.save()
+
+                shops = list(set(user_data.get('shops', [])))  # Удаляем дубликаты
+
+                existing_shops = set(UserShops.objects.filter(user=user).values_list('shop_id', flat=True))
+                if shops:
+                    new_shops = set(shops) - existing_shops
+                    new_user_shops = [UserShops(user=user, shop_id=shop_id) for shop_id in new_shops]
+                    UserShops.objects.bulk_create(new_user_shops, ignore_conflicts=True)
+                    UserShops.objects.filter(user=user).exclude(shop_id__in=shops).delete()
+                else:
+                    # Если shops пуст, удаляем все связанные мастерские
+                    UserShops.objects.filter(user=user).delete()
+
+                updated_users.append(user_serializer.data)
+
+            return Response({'ok': True, 'updated_users': updated_users})
+
+        except User.DoesNotExist:
+            return Response({'error': f'Пользователь с ID {user_id} не найден'}, status=404)
+        except ValueError as e:
+            return Response({'error': str(e)}, status=400)
+        except Exception as e:
+            return Response({'error': f"Произошла ошибка: {str(e)}"}, status=500)
 
     def put(self, request, *args, **kwargs):
         ser = UserCreateSerializer(data=request.data)
         if ser.is_valid():
             item = ser.save()
             return Response({'success': True, 'id': item.id})
+
+    def delete(self, request, pk, *args, **kwargs):
+        try:
+            user = User.objects.get(pk=pk)
+            user.delete()
+            return Response({'success': True}, status=204)
+        except User.DoesNotExist:
+            return Response({'error': 'User not found'}, status=404)
 
 
 class UserSortView(APIView):
@@ -1349,8 +1492,8 @@ class ReportShopsView(APIView):
                 ws.cell(1, i+1).border = rc_top_border
                 ws.cell(n, i+1) .border = rc_bottom_border
             else:
-                ws.cell(1, i+1).border = top_border
-                ws.cell(n, i+1).border = bottom_border
+                ws.cell(1, i + 1).border = top_border
+                ws.cell(n, i + 1).border = bottom_border
         for i in range(2, n):
             ws.cell(i, 1).border = left_border
             ws.cell(i, len(col_headers)).border = right_border
@@ -1363,7 +1506,8 @@ class ReportShopsView(APIView):
         tmp_file.close()
 
         wb.save(tmp_file.name)
-        report_name = 'Отчет по мастерским за %s-%s.xlsx' % (date_from.strftime('%Y.%m.%d'), date_to.strftime('%Y.%m.%d'))
+        report_name = 'Отчет по мастерским за %s-%s.xlsx' % (
+            date_from.strftime('%Y.%m.%d'), date_to.strftime('%Y.%m.%d'))
         # print(len(report_name))
         fp = open(tmp_file.name, 'rb')
         resp = FileResponse(fp, as_attachment=True, filename=report_name)
@@ -1546,6 +1690,26 @@ class CityView(ListAPIView):
     def get_queryset(self):
         return City.objects.order_by('ordering')
 
+    def put(self, request, *args, **kwargs):
+        ser = self.serializer_class(data=request.data)
+        if ser.is_valid():
+            ser.save()
+            return Response({'success': True})
+        return Response(ser.errors, status=400)
+
+    def delete(self, request, pk, *args, **kwargs):
+        item = City.objects.get(id=pk)
+        item.delete()
+        return Response({'success': True})
+
+    def post(self, request, pk, *args, **kwargs):
+        item = City.objects.get(id=pk)
+        ser = self.serializer_class(data=request.data, instance=item)
+        if ser.is_valid():
+            ser.save()
+            return Response({'success': True})
+        return Response(ser.errors, status=400)
+
 
 class PositionView(ListAPIView):
     serializer_class = PositionSerializer
@@ -1563,7 +1727,7 @@ class PositionView(ListAPIView):
 
     def post(self, request, pk,  *args, **kwargs):
         item = Position.objects.get(id=pk)
-        ser = PositionSerializer(date=request.data, instance=item)
+        ser = PositionSerializer(data=request.data, instance=item)
         if ser.is_valid():
             ser.save()
             return Response({'success': True})
@@ -1623,17 +1787,19 @@ def generate_report(data, title, return_file=False):
             n = next_50 + 1
         else:
             n += 2
-    print('here')
-    tmp_file = NamedTemporaryFile()
-    tmp_file.close()
-    wb.save(tmp_file.name)
+
+    with NamedTemporaryFile(delete=False, suffix='.xlsx') as tmp_file:
+        tmp_file_name = tmp_file.name
+        wb.save(tmp_file_name)
     if return_file:
-        return tmp_file
+        return tmp_file_name
+    fp = open(tmp_file_name, 'rb')
     report_name = '%s.xlsx' % (title,)
-    fp = open(tmp_file.name, 'rb')
-    resp = FileResponse(fp, as_attachment=True, filename=report_name)
-    os.remove(tmp_file.name)
-    return resp
+    response = FileResponse(fp, as_attachment=True, filename=report_name)
+    response['X-Accel-Redirect'] = f'/protected/{os.path.basename(tmp_file_name)}'
+    response['X-File-Delete'] = tmp_file_name
+
+    return response
 
 
 class StorageAdminView(APIView):
@@ -1805,7 +1971,7 @@ class SendDoxToSuppliers(APIView):
             col_widths = [5, 28, 36, 7, 24]
             for i, x in enumerate(col_widths):
                 ws.column_dimensions[get_column_letter(i + 1)].width = x
-                ws.cell(2, i+1).value = col_headers[i]
+                ws.cell(2, i + 1).value = col_headers[i]
             page_margins = PageMargins(left=0.2, right=0.2, top=0.6, bottom=0.6,
                                        header=0.2, footer=0.3)
             ws.page_margins = page_margins
@@ -1813,11 +1979,11 @@ class SendDoxToSuppliers(APIView):
             border = Border(top=thin, left=thin, right=thin, bottom=thin)
             n = 1
             for item in ordered_items.values():
-                ws.cell(n+2, 1).value = n
-                ws.cell(n+2, 2).value = item['product'].group.name
-                ws.cell(n+2, 3).value = item['product'].sku
-                ws.cell(n+2, 4).value = item['quantity']
-                ws.cell(n+2, 5).value = item['comment']
+                ws.cell(n + 2, 1).value = n
+                ws.cell(n + 2, 2).value = item['product'].group.name
+                ws.cell(n + 2, 3).value = item['product'].sku
+                ws.cell(n + 2, 4).value = item['quantity']
+                ws.cell(n + 2, 5).value = item['comment']
                 for _ in range(1, 6):
                     ws.cell(row=n+2, column=_).border = border
                 n += 1

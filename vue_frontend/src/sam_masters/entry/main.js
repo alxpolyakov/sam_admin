@@ -1,6 +1,7 @@
 import Vue from "vue/dist/vue.esm";
-
-import { BootstrapVue } from 'bootstrap-vue';
+import VueAWN from "vue-awesome-notifications"
+import {BootstrapVue} from 'bootstrap-vue';
+import NProgress from 'nprogress';
 
 const Workspace = () => import( /* webpackChunkName: "chunk-workspace" */ "../components/Workspace.vue");
 const JobReport = () => import( /* webpackChunkName: "chunk-job-report" */ "../components/JobReport.vue");
@@ -21,24 +22,54 @@ const ReportShops = () => import(/* webpackChunkName: "chunk-report-shops" */  '
 const ReportProductsBalance = () => import(/* webpackChunkName: "chunk-report-balance" */  '../components/ReportProductsBalance.vue');
 const StorageAdmin = () => import(/* webpackChunkName: "chunk-storage-admin" */  '../components/StorageAdmin.vue');
 const ProductRequestsEquip = () => import(/* webpackChunkName: "chunk-requests-equip" */'../components/ProductRequestsEquip.vue');
-const StorageRefillReport = () => import(/*  webpackChunkName: "chunk-storage-refill-report" */'../components/StorageRefillReport.vue')
+const StorageRefillReport = () => import(/*  webpackChunkName: "chunk-storage-refill-report" */'../components/StorageRefillReport.vue');
+const TruncatedText = () => import('../components/snippets/TruncaterdText.vue')
 // import './app.scss';
 
 // import 'bootstrap/dist/css/bootstrap.css';
 import 'bootstrap-vue/dist/bootstrap-vue.css';
 import './all.css';
+import 'vue-awesome-notifications/dist/styles/style.css';
 
 Vue.config.productionTip = false;
 Vue.config.devtool = true;
 
 // Mount top level components
 new Vue({
-  el: "#app",
-  components: {Workspace, WorkSchedule, ShopStock, Products,
-    ProductsRequest, ProductsAccept, JobReport,
-  ProductRequestAcceptList, ProductRequestReport,
-  LoginControl, ReportCard, Workers, Shops, ScheduleConfig,
-  ReportWorkers, ReportShops, ReportProductsBalance, StorageAdmin, ProductRequestsEquip,
-  StorageRefillReport}
+    el: "#app",
+    components: {
+        Workspace, WorkSchedule, ShopStock, Products,
+        ProductsRequest, ProductsAccept, JobReport,
+        ProductRequestAcceptList, ProductRequestReport,
+        LoginControl, ReportCard, Workers, Shops, ScheduleConfig,
+        ReportWorkers, ReportShops, ReportProductsBalance, StorageAdmin, ProductRequestsEquip,
+        StorageRefillReport, TruncatedText,
+    }
 });
 Vue.use(BootstrapVue);
+
+const awn_options = {
+    position: 'top-right',
+    animationDuration: 50,
+    durations: {
+        global: 2000,
+    },
+    maxNotifications: 2,
+    labels: {
+        success: '',
+        info: '',
+        warning: '',
+        error: ''
+    },
+};
+Vue.use(VueAWN, awn_options)
+
+NProgress.configure({
+    showSpinner: false, // Включаем вращающийся кружок
+    minimum: 0.5,      // Минимальный прогресс
+    easing: 'ease',    // Анимация
+    speed: 1000,        // Скорость анимации
+    trickle: true,     // Постепенное увеличение прогресса
+    trickleSpeed: 900, // Скорость увеличения прогресса
+});
+

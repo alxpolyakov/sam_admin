@@ -3,7 +3,7 @@
     <div class="row">
       <div class="col-auto mb-2"><h4>Рабочее место мастера</h4></div>
       <div class="col-2 mb-2 input-group">
-        <input type="date" class="form-control mr-2" v-model="dateFrom" >
+        <input type="date" class="form-control mr-2" v-model="dateFrom">
         <button class="btn btn-secondary btn-sm" @click="getReport()">Показать</button>
       </div>
     </div>
@@ -25,7 +25,7 @@
         ></button>
       </div>
       <div class="col-6 h500">
-        <button v-for="p in categoryProducts" v-text="p.sku"
+        <button v-for="p in categoryProducts" v-text="`${p.sku} [${p.shop_stock} шт]`"
                 class="btn btn-outline-secondary
               btn-sm mr-1 mt-1" :key="p.id" @click="addItem(p)"
         ></button>
@@ -80,10 +80,13 @@
             placeholder="Введите артикул заготовки"
             @input="searchProduct">
           <template slot="suggestion" slot-scope="{ data, htmlText }">
-            <div>
-              <span class="ml-4" v-html="htmlText"></span>
-              <small class="ml-4 gray" v-text="data.group_name"></small>
-            </div>
+
+
+            <small class="ml-4 gray small" v-text="`${data.shop_stock} шт`"></small>
+
+            <span class="ml-4" v-html="htmlText"></span>
+            <small class="ml-4 gray" v-text="data.group_name"></small>
+
           </template>
         </vue-bootstrap-autocomplete>
         <div class="row ">
@@ -94,7 +97,9 @@
                        :name="'priceType'"
                        class="form-check-input"
                        value="S">
-                Стандарт <span v-if="selectedProduct">{{ (parseFloat(selectedProduct.price1) + parseFloat(selectedProduct.price2)).toFixed(2) }}</span>
+                Стандарт <span v-if="selectedProduct">{{
+                  (parseFloat(selectedProduct.price1) + parseFloat(selectedProduct.price2)).toFixed(2)
+                }}</span>
               </label>
             </div>
             <div class="form-check-inline">
@@ -102,7 +107,9 @@
                 <input type="radio" v-model="order.priceType"
                        :name="'priceType'"
                        class="form-check-input" value="D">
-                Скидка <span v-if="selectedProduct">{{ (parseFloat(selectedProduct.price1_d) + parseFloat(selectedProduct.price2_d)).toFixed(2) }}</span>
+                Скидка <span v-if="selectedProduct">{{
+                  (parseFloat(selectedProduct.price1_d) + parseFloat(selectedProduct.price2_d)).toFixed(2)
+                }}</span>
               </label>
             </div>
             <div class="form-check-inline">
@@ -111,7 +118,9 @@
                        :name="'priceType'"
                        class="form-check-input" value="D2">
                 Скидка2 <span
-                  v-if="selectedProduct">{{ (parseFloat(selectedProduct.price1_d2) + parseFloat(selectedProduct.price2_d2)).toFixed(2) }}</span>
+                  v-if="selectedProduct">{{
+                  (parseFloat(selectedProduct.price1_d2) + parseFloat(selectedProduct.price2_d2)).toFixed(2)
+                }}</span>
               </label>
             </div>
           </div>
@@ -125,84 +134,88 @@
         <button class="btn btn-primary" @click="saveOrder()">Добавить</button>
       </div>
     </div>
-    <div class="row mt-3" >
+    <div class="row mt-3">
       <div class="col-12">
-        <table class="table table-striped table-sm">
+        <table class="table table-striped table-sm table-responsive" style="table-layout: auto; width: 100%;">
           <thead>
-            <tr>
-              <th>№</th>
-              <th></th>
-              <th @click="setSort('group_name')" class="sort">
-                Группа
-                <span v-if="sortBy === 'group_name'">
+          <tr>
+            <th>№</th>
+            <th></th>
+            <th @click="setSort('group_name')" class="sort">
+              Группа
+              <span v-if="sortBy === 'group_name'">
                   <i v-if="sortDir < 0" class="fa-solid fa-arrow-up"></i>
                   <i v-if="sortDir > 0" class="fa-solid fa-arrow-down"></i>
                 </span>
-              </th>
-              <th @click="setSort('sku')"  class="sort">
-                Наименование
-                <span v-if="sortBy === 'sku'">
+            </th>
+            <th @click="setSort('sku')" class="sort">
+              Наименование
+              <span v-if="sortBy === 'sku'">
                   <i v-if="sortDir < 0" class="fa-solid fa-arrow-up"></i>
                   <i v-if="sortDir > 0" class="fa-solid fa-arrow-down"></i>
                 </span>
-              </th>
-              <th>Секция</th>
-              <th>Вид оплаты</th>
-              <th>Кол-во</th>
-              <th>Цена</th>
-              <th>Сумма</th>
-              <th>З/п</th>
-              <th>Мастер</th>
-              <th @click="setSort('ts')" class="sort text-nowrap">Время
-                <span v-if="sortBy === 'ts'">
+            </th>
+            <th>Секция</th>
+            <th>Вид оплаты</th>
+            <th>Кол-во</th>
+            <th>Цена</th>
+            <th>Сумма</th>
+            <th>З/п</th>
+            <th>Мастер</th>
+            <th @click="setSort('ts')" class="sort text-nowrap">Время
+              <span v-if="sortBy === 'ts'">
                   <i v-if="sortDir < 0" class="fa-solid fa-arrow-up"></i>
                   <i v-if="sortDir > 0" class="fa-solid fa-arrow-down"></i>
                 </span>
-              </th>
-            </tr>
+            </th>
+          </tr>
           </thead>
-          <tbody v-if="report && report.orders.length > 0">
+          <tbody v-if="report && report.orders.length > 0" id="control-products">
           <tr v-for="(item, idx) in report.orders" :key="idx">
-            <td>{{ idx+1 }}</td>
-            <td class="btn-group-xs nowrap" style="white-space: nowrap;">
+            <td style="width: auto; white-space: nowrap;">{{ idx + 1 }}</td>
+            <td class="" style="width: auto; white-space: nowrap;">
 
-              <button class="btn btn-xs btn-danger" title="Удалить запись" v-if="is_today(item.ts)"
-                      @click="deleteOrder(item)">
-                <i class="fa-solid fa-trash"></i>
+              <button
+                  title="Удалить запись"
+                  v-if="is_today(item.ts)"
+                  @click="deleteOrder(item)"
+                  style="background-color: #dd1144"
+              >
+
+                <b>X</b>
               </button>
               <button
                   v-if="item.waste_qty+item.back_qty < item.quantity"
-                  class="btn btn-secondary btn-xs"
-                      title="Пометить как брак"
-                      @click="makeWaste(item)"
+                  style="background-color: #262626"
+                  title="Пометить как брак"
+                  @click="makeWaste(item)"
               >
-                <i class="fa fa-arrows-rotate"></i>
+                <b>Б</b>
               </button>
               <button
                   v-if="item.waste_qty+item.back_qty < item.quantity"
-                  class="btn btn-dark btn-xs"
-                      title="Пометить как возврат"
-                      @click="moneyBack(item)"
+                  style="background-color: #c69500"
+                  title="Пометить как возврат"
+                  @click="moneyBack(item)"
               >
-                <i class="fa fa-backward"></i>
+                <b>В</b>
               </button>
               <button
                   v-if="item.waste_qty+item.back_qty < item.quantity"
-                  class="btn btn-primary btn-sm btn-z"
-                      title="Заявка" @click="makeRequest(item)"
+                  title="Заявка"
+                  @click="makeRequest(item)"
+                  style="background-color: steelblue"
               >
-                <span>z</span>
+                <b>З</b>
               </button>
             </td>
             <td>{{ item.product.group_name }}</td>
             <td>
               {{ item.name }}
-              <div v-if="item.waste_qty > 0" class="text-danger">Брак: {{item.waste_qty}}шт</div>
-              <div v-if="item.back_qty > 0" class="text-danger">Возврат: {{item.back_qty}}шт</div>
             </td>
             <td>
-              <span v-if="item.product.type == 'G'">Продажа</span>
-              <span v-if="item.product.type == 'S' ">Услуги</span>
+              <span v-if="item.product.type === 'G'">Продажа</span>
+              <span v-if="item.product.type === 'S' ">Услуги</span>
             </td>
             <td>
               <span v-if="item.payment_type === 'N'">
@@ -214,33 +227,36 @@
               <span v-if="item.payment_type === 'K'">
                 Карточка
               </span>
+              <div v-if="item.waste_qty > 0" class="text-danger">Брак: {{ item.waste_qty }}шт</div>
+              <div v-if="item.back_qty > 0" class="text-danger">Возврат: {{ item.back_qty }}шт</div>
+
             </td>
             <td class="text-center">{{ item.quantity }}</td>
             <td class="price text-center" :class="'price-' +  item.price_type.toLowerCase()">
-              {{item.price.toFixed(2)}}
+              {{ item.price.toFixed(2) }}
             </td>
-            <td class="text-center">{{item.total.toFixed(2)}}</td>
-            <td class="text-center">{{item.worker_sub_total}}</td>
-            <td>{{item.user.username}}</td>
+            <td class="text-center">{{ item.total.toFixed(2) }}</td>
+            <td class="text-center">{{ item.worker_sub_total }}</td>
+            <td>{{ item.user.username }}</td>
             <td :title="formatDate(item.ts)">{{ formatDate(item.ts).split(' ')[1] }}</td>
           </tr>
           </tbody>
           <tbody v-if="report">
           <tr>
             <th colspan="5" class="text-right">Всего услуг</th>
-            <td>{{report.serviceTotal.toFixed(2)}}</td>
+            <td>{{ report.serviceTotal.toFixed(2) }}</td>
             <th colspan="2" class="text-right">Итого</th>
             <th colspan="" class="">{{ (report.total1 + report.total2).toFixed(2) }}</th>
 
-            <td colspan="">{{report.workerTotal.toFixed(2)}}</td>
+            <td colspan="">{{ report.workerTotal.toFixed(2) }}</td>
             <td colspan="2"></td>
           </tr>
           <tr>
-            <th colspan="5"  class="text-right">Всего продаж</th>
-            <td>{{report.goodsTotal.toFixed(2)}}</td>
+            <th colspan="5" class="text-right">Всего продаж</th>
+            <td>{{ report.goodsTotal.toFixed(2) }}</td>
             <th colspan="2" class="text-right">Итого нал</th>
             <td colspan="2" class="">{{ (report.cacheTotal1 + report.cacheTotal2).toFixed(2) }}</td>
-            <td colspan=""  ></td>
+            <td colspan=""></td>
             <td colspan="3"></td>
           </tr>
           <tr>
@@ -251,8 +267,8 @@
             <td colspan=""></td>
           </tr>
           <tr>
-            <th colspan="8"  class="text-right">Итого безнал</th>
-            <td colspan="2" class="">{{ (report.bankTotal1 + report.bankTotal2).toFixed(2)}}</td>
+            <th colspan="8" class="text-right">Итого безнал</th>
+            <td colspan="2" class="">{{ (report.bankTotal1 + report.bankTotal2).toFixed(2) }}</td>
             <td colspan=""></td>
             <td colspan=""></td>
           </tr>
@@ -268,7 +284,7 @@
 const categories = JSON.parse(document.getElementById('key-types').innerText)
 let _categories = []
 categories.forEach(function (c) {
-  if(!c.is_internal){
+  if (!c.is_internal) {
     _categories.push(c)
   }
 })
@@ -324,7 +340,7 @@ export default {
         {text: 'Заказ', value: true},
         {text: 'Отчет', value: false}
       ],
-      searchedProducts:[],
+      searchedProducts: [],
       productsQuery: null,
       selectedProduct: null,
       currentQty: 1,
@@ -348,7 +364,7 @@ export default {
           return a.product[this.sortBy] < b.product[this.sortBy] ? -1 : 1
         }
       } else {
-        if (dir>0) {
+        if (dir > 0) {
           return a.ts > b.ts ? -1 : 1
         } else {
           return a.ts > b.ts ? 1 : -1
@@ -356,8 +372,8 @@ export default {
       }
 
     },
-    setSort(key){
-      if(this.sortBy === key){
+    setSort(key) {
+      if (this.sortBy === key) {
         this.sortDir = -this.sortDir
       } else {
         this.sortBy = key
@@ -378,9 +394,9 @@ export default {
     formatDate(value) {
       return moment(value).format('DD.MM.YYYY kk:mm:ss')
     },
-    is_today(value){
+    is_today(value) {
       let now = moment().format('YYYY-MM-DD')
-      if(moment(value).format('YYYY-MM-DD') !== now){
+      if (moment(value).format('YYYY-MM-DD') !== now) {
         return false
       }
       return true
@@ -396,9 +412,9 @@ export default {
     removeItem: (idx) => {
       this.order.items.splice(idx, 1);
     },
-    deleteOrder: function(item){
+    deleteOrder: function (item) {
       let self = this
-      if(confirm('Удалить запись?')) {
+      if (confirm('Удалить запись?')) {
         axios.delete(`/api/order/${item.id}/`).then(function () {
           self.getReport()
         }).catch(function (err) {
@@ -406,10 +422,10 @@ export default {
         })
       }
     },
-    moneyBack(item){
+    moneyBack(item) {
       let self = this
       let qty = parseFloat(prompt('Введите количество для возврата:'))
-      if(qty <= item.quantity) {
+      if (qty <= item.quantity) {
         // alert('Позиция помечна как брак, не забудьте сдать бракованную заготовку.')
         axios.put(`/api/order/${item.id}/`, {back: qty}).then(function () {
           alert('Возврат проведен, не забудьте сдать заготовку.')
@@ -421,22 +437,22 @@ export default {
       let self = this
       let qty = prompt('Введите количество для брака:')
       axios.put(`/api/order/${item.id}/`, {waste: qty}).then(function () {
-          alert('Брак проведен, не забудьте сдать заготовку.')
-          self.getReport()
-        })
+        alert('Брак проведен, не забудьте сдать заготовку.')
+        self.getReport()
+      })
     },
-    makeRequest(item){
+    makeRequest(item) {
       let self = this
       let qty = prompt('Введите количество для заявки:')
       axios.put(`/api/order/${item.id}/`, {request: qty}).then(function () {
-          alert('Заявка принята.')
-          self.getReport()
-        })
+        alert('Заявка принята.')
+        self.getReport()
+      })
     },
     saveOrder: function () {
       let self = this;
       console.log(self.order.client, self.order.paymentType)
-      if (self.order.paymentType === 'B' && self.order.client === null){
+      if (self.order.paymentType === 'B' && self.order.client === null) {
         alert('При выборе безналичной оплаты обязательно заполнение поля "Организация"')
         return
       }
@@ -455,10 +471,16 @@ export default {
         self.productsQuery = null
         self.getReport()
       }).catch(function (error) {
+        console.log(error); // Log the full error for debugging
         if (error.response) {
-          if (error.response.data.errors.indexOf('items') !== -1) {
-            alert('Нулевое количества')
+          // Check if errors is defined and it's an array
+          if (error.response.data.errors && Array.isArray(error.response.data.errors) &&
+              error.response.data.errors.indexOf('items') !== -1) {
+            alert('Нулевое количества');
           }
+        } else {
+          // Handle other types of errors
+          alert('An неизвестная  ошибка occurred');
 
           // if (data.items !== undefined){
           //   alert('Пустой заказ')
@@ -499,11 +521,11 @@ export default {
     onClientSelect(result) {
       this.order.client = result
     },
-    delItem(idx){
+    delItem(idx) {
       console.log(idx)
       this.order.items.splice(idx, 1);
     },
-    onProductSelect(item){
+    onProductSelect(item) {
       console.log(arguments)
 
       // let default_type = this.priceTypes[0];
@@ -517,15 +539,15 @@ export default {
       this.selectedProduct = item
       this.order.item = item
     },
-    searchProduct: debounce(function(){
+    searchProduct: debounce(function () {
       let self = this
-      if(!self.productsQuery){
+      if (!self.productsQuery) {
         self.searchedProducts = []
       }
       const url = `/api/product-search/?q=${encodeURI(self.productsQuery)}&area=workspace`
       axios.get(url).then(function (resp) {
         self.searchedProducts = resp.data
-      }).catch(function (err){
+      }).catch(function (err) {
         console.log(err);
       })
 
@@ -533,7 +555,7 @@ export default {
   },
   computed: {
     orderTotal: function () {
-      if(!this.order) {
+      if (!this.order) {
         return [0, 0]
       }
       let total1 = 0;
@@ -543,13 +565,13 @@ export default {
       let item
       for (let c = 0; c < this.order.items.length; c++) {
         item = this.order.items[c]
-        if (item.priceType.value == 'S') {
+        if (item.priceType.value === 'S') {
           price1 = item.price1
           price2 = item.price2
-        } else if (item.priceType.value == 'D') {
+        } else if (item.priceType.value === 'D') {
           price1 = item.price1_d
           price2 = item.price2_d
-        } else if (item.priceType.value == 'D2') {
+        } else if (item.priceType.value === 'D2') {
           price1 = item.price1_d2
           price2 = item.price2_d2
         }
@@ -568,4 +590,30 @@ export default {
 .sort {
   cursor: pointer;
 }
+
+.product-search ul li {
+  font-size: 13px;
+}
+
+#control-products button {
+  display: inline-flex;
+  width: 1.3rem;
+  height: 1rem;
+  justify-content: center;
+  align-items: center;
+  color: #e5e5e5;
+  border: 0;
+  border-radius: 5px;
+  margin-left: 2px;
+}
+
+#control-products button:hover {
+  color: white;
+  transform: scale(1.16);
+}
+
+.table td, .table th {
+  padding-right: 10px;
+}
+
 </style>

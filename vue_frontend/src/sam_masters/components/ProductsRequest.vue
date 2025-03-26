@@ -50,30 +50,30 @@
           <div class="tab-pane fade" id="nav-sales" role="tabpanel"
                aria-labelledby="nav-sales-tab">
             <div class="col-12 h400">
-              <table class="table table-condensed">
+              <table class="table table-condensed table-sm table-responsive">
                 <thead>
-                  <tr>
-                    <th>№</th>
-                    <th>Группа</th>
-                    <th>Артикул</th>
-                    <th>Расход</th>
-                    <th>Остаток</th>
-                    <th>#</th>
-                  </tr>
+                <tr>
+                  <th>№</th>
+                  <th>Группа</th>
+                  <th>Артикул</th>
+                  <th>Расход</th>
+                  <th>Остаток</th>
+                  <th>#</th>
+                </tr>
                 </thead>
                 <tbody>
-                  <tr v-for="(x, idx) in lastSales" :key="x.id">
-                    <td>{{idx+1}}</td>
-                    <td v-text="x.group_name"></td>
-                    <td v-text="x.sku"></td>
-                    <td v-text="x.sold_qty"></td>
-                    <td v-text="x.in_stock"></td>
-                    <td>
-                      <button class="btn btn-secondary btn-sm" @click="addItem(x)">
-                        +
-                      </button>
-                    </td>
-                  </tr>
+                <tr v-for="(x, idx) in lastSales" :key="x.id">
+                  <td>{{ idx + 1 }}</td>
+                  <td v-text="x.group_name"></td>
+                  <td v-text="x.sku"></td>
+                  <td v-text="x.sold_qty"></td>
+                  <td v-text="x.in_stock"></td>
+                  <td>
+                    <button class="btn btn-secondary btn-sm" @click="addItem(x)">
+                      +
+                    </button>
+                  </td>
+                </tr>
                 </tbody>
 
               </table>
@@ -85,7 +85,7 @@
       </div>
     </div>
     <div class="row">
-      <h5 class="text-danger">Заявка будет отправлена {{nextSunday()}} в 19:15</h5>
+      <h5 class="text-danger">Заявка будет отправлена {{ nextSunday() }} в 19:15</h5>
     </div>
     <div class="row mb-5">
       <div class="col-12">
@@ -164,11 +164,9 @@ const axios = require('axios')
 axios.defaults.xsrfHeaderName = "X-CSRFToken";
 axios.defaults.xsrfCookieName = 'csrftoken';
 import VueBootstrapAutocomplete from '@vue-bootstrap-components/vue-bootstrap-autocomplete';
+
 const moment = require('moment');
 // import { HotTable, HotColumn } from '@handsontable/vue';
-
-
-
 
 
 // const priceTypes = [
@@ -189,9 +187,9 @@ function getNextSunday(date = new Date()) {
   const dateCopy = new Date(date.getTime());
 
   const nextSunday = new Date(
-    dateCopy.setDate(
-      dateCopy.getDate() + ((7 - dateCopy.getDay()) % 7 || 7),
-    ),
+      dateCopy.setDate(
+          dateCopy.getDate() + ((7 - dateCopy.getDay()) % 7 || 7),
+      ),
   );
 
   return nextSunday;
@@ -209,7 +207,7 @@ export default {
       request: initialRequest,
       showSelect: false,
       productsQuery: null,
-      searchedProducts:[],
+      searchedProducts: [],
 
 
     }
@@ -220,7 +218,7 @@ export default {
       this.request = current
     }
     let sales = JSON.parse(document.getElementById('last-sales').innerText)
-    if(sales){
+    if (sales) {
       this.lastSales = sales
     }
   },
@@ -252,15 +250,15 @@ export default {
       this.request.items.push({qty: 1, item: item, comment: null})
       this.productsQuery = null
     },
-    searchProduct: debounce(function(){
+    searchProduct: debounce(function () {
       let self = this
-      if(!self.productsQuery){
+      if (!self.productsQuery) {
         self.searchedProducts = []
       }
       const url = `/api/product-search/?q=${encodeURI(self.productsQuery)}&area=workspace`
       axios.get(url).then(function (resp) {
         self.searchedProducts = resp.data
-      }).catch(function (err){
+      }).catch(function (err) {
         console.log(err);
       })
 
@@ -274,13 +272,13 @@ export default {
           id: null,
           ts: null,
           items: []
-          }
+        }
         window.location = '/product-request-report/'
       }).catch(function (err) {
         console.log(err)
       })
     },
-    nextSunday(){
+    nextSunday() {
       return moment(getNextSunday()).format('DD.MM.YYYY')
     }
   },
@@ -295,20 +293,34 @@ export default {
   height: 400px;
   overflow-y: scroll;
 }
+
 .btn-sm {
   padding: 0 0.2rem !important;
 }
+
 .btn-group-xs > .btn-xs {
   padding: 0.1rem 0.1rem !important;
 }
+
 .product-search .list-group-item {
   padding-top: 0 !important;
   padding-bottom: 0 !important;
 }
+
 .form-group.qty {
   max-width: 5%;
 }
+
 .qty input[type=number] {
   max-width: 5em;
 }
+
+.table td, .table th {
+  padding-right: 10px;
+}
+
+.table input {
+  height: 22px;
+}
+
 </style>

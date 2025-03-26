@@ -1,11 +1,16 @@
 <template>
   <div class="container">
-    <div class="row">
-      <div class="col mb-2">
+    <div class="row align-items-center">
+      <div class="col-auto">
         <div class="form-check">
           <input type="checkbox" class="form-check-input" name="show_stock" @change="send($event)">
           <label class="form-check-label">Показать нулевые остатки</label>
         </div>
+      </div>
+      <div class="col text-right">
+        <a class="btn btn-outline-secondary mb-3" :href="`/shop-stock/${shopID}/download/`">
+          <i class="fa fa-download"></i>
+        </a>
       </div>
     </div>
     <div class="row" v-if="user.gids.indexOf('1')!==-1">
@@ -19,7 +24,7 @@
       </div>
       <div class="col-1">
         <a
-           class="btn btn-success btn-block" title="Сохранить" :href="downloadURL">
+            class="btn btn-success btn-block" title="Сохранить" :href="downloadURL">
           <i class="fa fa-download" aria-hidden="true"></i>
 
         </a>
@@ -37,34 +42,34 @@
     </div>
     <div class="row" v-if="user.gids.indexOf('1')!==-1">
       <div class="col-12">
-          <hot-table :data="items" :settings="settings" ref="hotTableComponent"
-                     :rowHeaders="true"
-                     :colHeaders="true">
-            <hot-column title="Группа" data="group_name" ></hot-column>
-            <hot-column title="Артикул" data="sku" ></hot-column>
-            <hot-column title="Количество" data="in_stock" ></hot-column>
-          </hot-table>
+        <hot-table :data="items" :settings="settings" ref="hotTableComponent"
+                   :rowHeaders="true"
+                   :colHeaders="true">
+          <hot-column title="Группа" data="group_name"></hot-column>
+          <hot-column title="Артикул" data="sku"></hot-column>
+          <hot-column title="Количество" data="in_stock"></hot-column>
+        </hot-table>
 
       </div>
     </div>
     <div class="row" v-if="user.gids.indexOf('1')===-1">
       <div class="col-12">
-        <table class="table table-striped table-sm">
+        <table class="table table-striped table-sm table-responsive">
           <thead>
-            <tr>
-              <th>№</th>
-              <th>Группа</th>
-              <th>Артикул</th>
-              <th>Количество</th>
-            </tr>
+          <tr>
+            <th>№</th>
+            <th>Группа</th>
+            <th>Артикул</th>
+            <th>Количество</th>
+          </tr>
           </thead>
           <tbody>
-            <tr v-for="(x, i) in items" :key="i">
-              <td>{{i+1}}</td>
-              <td>{{x.group_name}}</td>
-              <td>{{x.sku}}</td>
-              <td>{{x.in_stock}}</td>
-            </tr>
+          <tr v-for="(x, i) in items" :key="i">
+            <td>{{ i + 1 }}</td>
+            <td>{{ x.group_name }}</td>
+            <td>{{ x.sku }}</td>
+            <td>{{ x.in_stock }}</td>
+          </tr>
           </tbody>
         </table>
       </div>
@@ -83,8 +88,8 @@ axios.defaults.xsrfCookieName = 'csrftoken';
 const currentShop = JSON.parse(document.getElementById('current-shop').innerText)
 const allShops = JSON.parse(document.getElementById('all-shops').innerText)
 
-import { HotTable, HotColumn } from '@handsontable/vue';
-import { registerAllModules } from 'handsontable/registry';
+import {HotTable, HotColumn} from '@handsontable/vue';
+import {registerAllModules} from 'handsontable/registry';
 import 'handsontable/dist/handsontable.full.css';
 
 import {
@@ -126,6 +131,7 @@ export default {
 
   },
   methods: {
+
     getStock() {
       let self = this
       self.message = null
@@ -167,13 +173,15 @@ export default {
     },
   },
   computed: {
-    downloadURL(){
-      return`${window.location.href}${this.shopID}/download/`
+    downloadURL() {
+      return `${window.location.href}${this.shopID}/download/`
     }
   }
 }
 </script>
 
 <style scoped>
-
+.table td, .table th {
+  padding-right: 10px;
+}
 </style>

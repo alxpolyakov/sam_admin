@@ -138,7 +138,8 @@ def stock_report(request, pk):
     ts = now()
     response = HttpResponse(content_type='application/vnd.ms-excel')
     filename = 'Остатки-%s-%s.xlsx' % (
-        shop.name, ts.strftime('%Y.%m.%d-%H:%m:%s'))
+        shop.name, ts.strftime('%Y.%m.%d-%H:%M:%S'))
+
     response['Content-Disposition'] = "attachment; filename*=utf-8''%s" \
                                       % (
                                           quote(filename, safe='/', encoding=None,
