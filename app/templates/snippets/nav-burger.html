@@ -58,16 +58,17 @@
             <li class="nav-item dropdown mr-4">
               <a class="nav-link dropdown-toggle" id="dropdown04" href="#" role="button" data-toggle="dropdown" aria-expanded="false">Склад</a>
               <div class="dropdown-menu" aria-labelledby="dropdown04">
-                <a class="dropdown-item" href="{% url 'product-requests-equip' %}">Комплектация заявок со склада</a>
-                <a class="dropdown-item" href="{% url 'product-requests-equip' %}">Заявки для поставщиков</a>
-                <a class="dropdown-item" href="{% url 'storage-invoices' %}">Отгруженные заявки со склада</a>
-                <a class="dropdown-item" href="{% url 'new-product-requests' %}">Нераспределенные заявки</a>
-                <a class="dropdown-item" href="{% url 'product-add' %}">Приход на склад</a>
-                <a class="dropdown-item" href="{% url 'order-request' %}">Заявка в мастерскую со склада</a>
-                <a class="dropdown-item" href="{% url 'request-from-stock' %}">Создать заявку на пополнение склада</a>
-                <a class="dropdown-item" href="{% url 'order-request-to-supplier' %}">Отчет по заявкам на пополнение склада</a>
-                <a class="dropdown-item" href="{% url 'request-statistics' %}">Статистика заявок</a>
-                <a class="dropdown-item" href="{% url 'stock-current' %}">Остатки</a>
+                  <a class="dropdown-item" href="{% url 'storage-requests-equip' %}">Комплектация заявок со склада</a>
+                  <a class="dropdown-item" href="{% url 'supplier-requests-equip' %}">Заявки поставщику</a>
+                  <a class="dropdown-item" href="{% url 'storage-invoices' %}">Отгруженные заявки со склада</a>
+                  <a class="dropdown-item" href="{% url 'new-product-requests' %}">Нераспределенные заявки</a>
+                  <a class="dropdown-item" href="{% url 'storage-refill-report' %}">Отчет по заявкам на пополнение склада</a>
+                  <a class="dropdown-item" href="{% url 'product-add' %}">Приход на склад</a>
+                  <a class="dropdown-item" href="{% url 'order-request' %}" >Заявка в мастерскую со склада</a>
+                  <a class="dropdown-item" href="{% url 'request-from-stock' %}">Создать заявку на пополнение склада</a>
+                  <a class="dropdown-item" href="{% url 'order-request-to-supplier' %}" >Отчет по заявкам на пополнение склада</a>
+                  <a class="dropdown-item" href="{% url 'request-statistics' %}">Статистика заявок</a>
+                  <a class="dropdown-item" href="{% url 'stock-current' %}" >Остатки</a>
               </div>
             </li>
           {% endif %}
