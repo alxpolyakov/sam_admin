@@ -648,7 +648,15 @@ class RequestFromStockView(RequestStatisticsView):
 
 
 class RequestsEquipView(TemplateView):
+    from_suppliers = False
     template_name = 'app/storage_admin_requests_equip.html'
+
+    def get_context_data(self, **kwargs):
+        # print(self.from_suppliers)
+        ctx = super().get_context_data(**kwargs)
+        ctx['from_suppliers_js'] = json.dumps(self.from_suppliers)
+        ctx['from_suppliers'] = self.from_suppliers
+        return ctx
 
 
 class SuppliersView(ListView):

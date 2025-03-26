@@ -44,6 +44,9 @@ urlpatterns = [
     path('position/', PositionView.as_view()),
     path('position/<pk>/', PositionView.as_view()),
     path('storage-admin/unprocessed/', StorageAdminView.as_view(new_only=True, all=False, to_storage=False)),
+    path('storage-admin/from-supplier/', StorageAdminView.as_view(from_suppliers=True), name='requests-equip-supplier'),
+    path('storage-admin/from-store/', StorageAdminView.as_view(from_suppliers=False), name='requests-equip-storage'),
+
     path('storage-admin/processed/', StorageAdminView.as_view(new_only=False, all=False, to_storage=False)),
     path('storage-admin/all-requests/', StorageAdminView.as_view(new_only=False, all=True, to_storage=False)),
     path('storage-admin/mail-suppliers/', SendDoxToSuppliers.as_view())

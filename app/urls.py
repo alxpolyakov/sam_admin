@@ -57,10 +57,15 @@ urlpatterns = [
     path('report-products-balance/', ProductsBalanceReport.as_view(), name='products-balance'),
     path('storage-admin/unprocessed/', StorageAdminView.as_view(new_only=True, to_storage=False),
          name='new-product-requests'),
-    path('storage-admin/requests-equip/', RequestsEquipView.as_view(),
+
+    # комплектация от поставщиков
+    path('storage-admin/requests-equip-suppliers/',
+         RequestsEquipView.as_view(from_suppliers=True), name='storage-requests-equip'),
+
+    # комплектация со склада
+    path('storage-admin/requests-equip-storage/', RequestsEquipView.as_view(),
          name='product-requests-equip'),
-    path('storage-admin/processed/', StorageAdminView.as_view(new_only=False, to_storage=False),
-         name='storage-invoices'),
+
     path('storage-admin/refill-report/',  StorageRefillReportView.as_view(),
          name='storage-refill-report')
 

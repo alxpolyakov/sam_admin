@@ -1638,7 +1638,50 @@ class StorageAdminView(APIView):
     to_storage = False
     date_from = None
     date_to = None
+    from_suppliers = None
     all = False
+
+    def get_queryset(self):
+        if self.from_suppliers is None:
+            if not self.all:
+                if not self.new_only:
+                    if not self.to_storage:
+                        qs = ProductRequestDocument.objects.filter(
+                            ts__gte=self.date_from, ts__date__lte=self.date_to, product_requests__items__isnull=False,
+                            is_sent=True).exclude(shop__order=0).distinct()
+                        print(1654)
+                    else:
+                        raise NotImplemented('')
+                else:
+                    today = now().today()
+                    sunday = today + timedelta((7 - today.weekday()) % 7)
+                    sunday = sunday.replace(hour=19, minute=15, second=0)
+
+                    if not self.to_storage:
+                        qs = ProductRequestDocument.objects.filter(
+                            product_requests__items__is_sent_to_supplier=False,
+                            product_requests__items__is_sent_from_storage=False
+                        ).prefetch_related('product_requests', 'product_requests__items').distinct().order_by('-id')
+                        print(1665)
+                    else:
+                        raise NotImplemented("Приемка на склад")
+            else:
+                qs = ProductRequestDocument.objects.filter(
+                    ts__gte=self.date_from, ts__date__lte=self.date_to, product_requests__items__isnull=False
+                    ).exclude(shop__order=0).distinct()
+                print(1671)
+        else:
+            qs = ProductRequestDocument.objects.filter(ts__gte=self.date_from, ts__date__lte=self.date_to,
+                                                       product_requests__items__isnull=False)
+            print(1674)
+            if self.from_suppliers:
+                qs = qs.filter(product_requests__items__item__stock_only=False)
+            else:
+                qs = qs.filter(product_requests__items__item__stock_only=False)
+            qs = qs.distinct()
+        qs = qs.order_by('-ts')
+        print(sqlparse.format(str(qs.query), reindent=True))
+        return qs
 
     def get(self, request, *args, **kwargs):
         self.date_from = request.GET.get('dateFrom', now().date().strftime('%Y-%m-%d'))
@@ -1647,34 +1690,14 @@ class StorageAdminView(APIView):
         self.date_to = datetime.strptime(self.date_to, '%Y-%m-%d')
         self.all = kwargs.get('all', False)
         print('new_only', self.new_only, 'to_storage', self.to_storage)
-        if not self.all:
-            if not self.new_only:
-                if not self.to_storage:
-                    qs = ProductRequestDocument.objects.filter(
-                        ts__gte=self.date_from, ts__date__lte=self.date_to, product_requests__items__isnull=False,
-                        is_sent=True).exclude(shop__order=0).distinct()
-                else:
-                    raise NotImplemented('')
-            else:
-                today = now().today()
-                sunday = today + timedelta((7 - today.weekday()) % 7)
-                sunday = sunday.replace(hour=19, minute=15, second=0)
 
-                if not self.to_storage:
-                    qs = ProductRequestDocument.objects.filter(
-                        ts__gte=sunday-timedelta(days=7), ts__lte=sunday
-                    ).prefetch_related('product_requests', 'product_requests__items').distinct().order_by('-id')
-                else:
-                    raise NotImplemented("Приемка на склад")
-        else:
-            qs = ProductRequestDocument.objects.filter(
-                ts__gte=self.date_from, ts__date__lte=self.date_to, product_requests__items__isnull=False
-                ).exclude(shop__order=0).distinct()
-        qs = qs.order_by('-ts')
         # print(qs.query)
         store = Shop.objects.get(sort=0)
+
+        qs = self.get_queryset()
         ser = ProductRequestDocumentSerializer(qs, many=True,
-                                               context={'request': request, 'shop_id': store.id}
+                                               context={'request': request, 'shop_id': store.id,
+                                                        'from_suppliers': self.from_suppliers}
                                                )
         data = json.loads(json.dumps(ser.data))
 

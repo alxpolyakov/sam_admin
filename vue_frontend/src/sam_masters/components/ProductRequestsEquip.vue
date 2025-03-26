@@ -119,7 +119,7 @@ export default {
   props: {
     newOnly: null,
     fromStorage: null,
-    fromSuppliers: null
+    fromSupplier: null
   },
 
   data() {
@@ -155,8 +155,10 @@ export default {
           url = '/api/storage-admin/unprocessed/'
         }
       } else {
-        if(!self.toStorage){
-          url = `/api/storage-admin/unprocessed/?dateFrom=${dateFrom}&dateTo=${dateTo}`
+        if(self.fromSupplier){
+          url = `/api/storage-admin/from-storage/?dateFrom=${dateFrom}&dateTo=${dateTo}`
+        } else {
+          url = `/api/storage-admin/from-supplier/?dateFrom=${dateFrom}&dateTo=${dateTo}`
         }
       }
       axios.get(url).then(function (resp) {
