@@ -60,11 +60,11 @@ urlpatterns = [
 
     # комплектация от поставщиков
     path('storage-admin/requests-equip-suppliers/',
-         RequestsEquipView.as_view(from_suppliers=True), name='storage-requests-equip'),
+         RequestsEquipView.as_view(from_suppliers=True), name='supplier-requests-equip'),
 
     # комплектация со склада
     path('storage-admin/requests-equip-storage/', RequestsEquipView.as_view(),
-         name='product-requests-equip'),
+         name='storage-requests-equip'),
 
     path('storage-admin/processed/', StorageAdminView.as_view(new_only=False, to_storage=False),
          name='storage-invoices'),

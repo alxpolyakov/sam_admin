@@ -183,8 +183,12 @@
                 >Склад</a>
                 <div class="dropdown-menu" aria-labelledby="dropdown04">
                   <div class="dropdown-item">
-                    <a href="{% url 'product-requests-equip' %}">Комплектация заявок со склада</a>
+                    <a href="{% url 'storage-requests-equip' %}">Комплектация заявок со склада</a>
                   </div>
+                  <div class="dropdown-item">
+                    <a href="{% url 'supplier-requests-equip' %}">Заявки поставщику</a>
+                  </div>
+
                   <div class="dropdown-item">
                     <a href="{% url 'storage-invoices' %}">Отгруженные заявки со склада</a>
                   </div>
