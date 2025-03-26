@@ -230,8 +230,9 @@ class Command(BaseCommand):
                 is_sent_to_shop=bool(r['SEND_FROM_SKALD']),
                 is_received=bool(r['OPRIHODOVONA']),
                 supplier_notified=True,
-                comment=r['COMENT']
-
+                comment=r['COMENT'],
+                is_sent_to_supplier=bool(r['SEND_TO_PASTOVSCHIK']),
+                is_sent_from_storage=bool(r['SEND_FROM_SKALD'])
             )
             items_data.append(list(_d.values()))
         print('INSERTING')
@@ -247,8 +248,10 @@ class Command(BaseCommand):
         print('REQUESTS READY', now()-self.start)
         sql = 'INSERT INTO app_productrequestitem (id, request_id, item_id, qty, is_sent_to_shop, ' \
               'is_received, ' \
-              'supplier_notified, comment) VALUES {}'
-        fmt = ', '.join(['(%s, %s, %s, %s, %s, %s, %s, %s)'] * len(items_data))
+              'supplier_notified, comment, is_sent_to_supplier, is_sent_from_storage) VALUES {} ' \
+              'ON CONFLICT(id) DO UPDATE SET is_sent_to_supplier=EXCLUDED.is_sent_to_supplier, ' \
+              'is_sent_from_storage=EXCLUDED.is_sent_from_storage'
+        fmt = ', '.join(['(%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)'] * len(items_data))
         sql = sql.format(fmt)
         values = []
         for x in items_data:

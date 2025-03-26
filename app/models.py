@@ -321,6 +321,8 @@ class ProductRequestItem(models.Model):
     is_received = models.BooleanField(default=False, verbose_name='Оприходована в магазине')
     document = models.ForeignKey('ProductRequestDocument', null=True, blank=True,
                                  related_name='items', on_delete=models.SET_NULL)
+    is_sent_to_supplier = models.BooleanField(default=False)
+    is_sent_from_storage = models.BooleanField(default=False)
 
     class Meta:
         ordering = ['item__group__name', 'item__sku']

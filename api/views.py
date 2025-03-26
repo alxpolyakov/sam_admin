@@ -1672,9 +1672,11 @@ class StorageAdminView(APIView):
             qs = ProductRequestDocument.objects.filter(ts__gte=self.date_from, ts__date__lte=self.date_to,
                                                        product_requests__items__isnull=False)
             if self.from_suppliers:
-                qs = qs.filter(product_requests__items__item__stock_only=False)
+                qs = qs.filter(product_requests__items__item__stock_only=False,
+                               product_requests__items__is_sent_to_supplier=False)
             else:
-                qs = qs.filter(product_requests__items__item__stock_only=True)
+                qs = qs.filter(product_requests__items__item__stock_only=True,
+                               product_requests__items__is_sent_from_storage=False)
             qs = qs.distinct()
         qs = qs.order_by('-ts')
         return qs
