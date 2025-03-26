@@ -66,6 +66,8 @@ urlpatterns = [
     path('storage-admin/requests-equip-storage/', RequestsEquipView.as_view(),
          name='product-requests-equip'),
 
+    path('storage-admin/processed/', StorageAdminView.as_view(new_only=False, to_storage=False),
+         name='storage-invoices'),
     path('storage-admin/refill-report/',  StorageRefillReportView.as_view(),
          name='storage-refill-report')
 
