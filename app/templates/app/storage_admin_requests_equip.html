@@ -1,8 +1,8 @@
 {% extends 'base.html' %}
 {% load render_bundle from webpack_loader %}
-{% block title %}Комплектация заявок {% if from_suppliers %}со склада{% else %}от постащика{% endif %}{% endblock %}
+{% block title %}Комплектация заявок {% if from_suppliers %}со склада{% else %}от поставщика{% endif %}{% endblock %}
 {% block content %}
-  <h4>Комплектация заявок {% if from_suppliers %}от постащика{% else %}со склада{% endif %}</h4>
+  <h4>Комплектация заявок {% if from_suppliers %}от поставщика{% else %}со склада{% endif %}</h4>
   <div id="app">
     <product-requests-equip from_supplier="{{ from_suppliers_js }}"></product-requests-equip>
   </div>
