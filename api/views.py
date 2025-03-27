@@ -188,9 +188,9 @@ class OrderView(APIView):
                 price2=order.price2,
                 price_type=order.price_type,
                 client=order.client,
-                total1=-order.price1*qty,
-                total2=-order.price2*qty,
-                worker_sub_total=-(order.price1*qty+order.price2*qty) * order.product.worker_percent/100,
+                total1=-order.price1 * qty,
+                total2=-order.price2 * qty,
+                worker_sub_total=-(order.price1 * qty + order.price2 * qty) * order.product.group.percent / 100,
                 payment_type=order.payment_type
             )
             # order.quantity -= qty
