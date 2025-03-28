@@ -196,8 +196,18 @@ class ProductsRequestItemSerializer(serializers.ModelSerializer):
         except AttributeError:
             return None
 
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        # Получаем значение is_stock из контекста
+        is_stock = self.context.get('is_stock')
+        if is_stock is not None:
+            # Если фильтрация по is_stock задана, проверяем соответствие
+            if is_stock != data['item']['stock_only']:
+                return None  # Пропускаем этот элемент
+        return data
+
     class Meta:
-        fields = ['id', 'item', 'qty', 'accepted_qty', 'comment', 'user_name', ]
+        fields = ['id', 'item', 'qty', 'accepted_qty', 'comment', 'user_name']
         model = ProductRequestItem
 
 
@@ -205,9 +215,17 @@ class ProductsRequestSerializer(serializers.ModelSerializer):
     items = ProductsRequestItemSerializer(many=True)
     user = UserCreateSerializer()
 
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        # Фильтруем items по is_stock
+        is_stock = self.context.get('is_stock')
+        if is_stock is not None:
+            data['items'] = [item for item in data['items'] if item is not None]
+        return data
+
     class Meta:
         model = ProductRequest
-        fields = ['id', 'ts', 'user', 'items', 'is_received', 'user_id', ]
+        fields = ['id', 'ts', 'user', 'items', 'is_received', 'user_id']
 
 
 class ShopUserAssignSerializer(serializers.ModelSerializer):
@@ -223,6 +241,7 @@ class ShopUserAssignSerializer(serializers.ModelSerializer):
     class Meta:
         model = ShopUserAssign
         fields = ['user_id', 'shop_id', 'date', 'user']
+
 
 class AuthLogSerializer(serializers.ModelSerializer):
     user = serializers.SerializerMethodField()
@@ -304,6 +323,7 @@ class ShopControlSerializer(serializers.ModelSerializer):
     class Meta:
         model = Shop
         fields = ['id', 'sort', 'city_id', 'name', 'time_on', 'assigned', 'login_data', 'delta', 'is_capital']
+
 
 class UserSerializer(serializers.ModelSerializer):
     gids = serializers.SerializerMethodField('get_gids')
@@ -401,6 +421,30 @@ class ProductRequestDocumentSerializer(serializers.ModelSerializer):
     can_edit_qty = serializers.SerializerMethodField('get_can_edit_qty')
     can_edit_accepted_qty = serializers.SerializerMethodField('get_can_edit_accepted_qty')
     shop = ShopSerializer()
+    supplier_orders = SupplierOrderSerializer(many=True)
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        is_stock = self.context.get('is_stock')
+
+        if is_stock is not None:
+            # Фильтруем product_requests и их items
+            filtered_requests = []
+            for pr in data['product_requests']:
+                # Фильтруем items в каждом product_request
+                filtered_items = [item for item in pr['items'] if item is not None]
+                if filtered_items:  # Если остались items после фильтрации
+                    pr['items'] = filtered_items
+                    filtered_requests.append(pr)
+
+            # Оставляем только product_requests с items
+            data['product_requests'] = filtered_requests
+
+        # Возвращаем None, если документ стал пустым после фильтрации
+        if not data['product_requests']:
+            return None
+
+        return data
 
     def get_can_edit_qty(self, obj):
         # Оприходован
@@ -435,8 +479,6 @@ class ProductRequestDocumentSerializer(serializers.ModelSerializer):
         if int(shop_id) == int(obj.shop_id) or 1 in request.user.get_gids():
             return True
         return False
-
-    supplier_orders = SupplierOrderSerializer(many=True)
 
     class Meta:
         model = ProductRequestDocument
