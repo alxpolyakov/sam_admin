@@ -63,6 +63,7 @@
                           <th>Кол-во</th>
                           <th>Мастер</th>
                           <th>Примечание</th>
+                          <th></th>
                         </tr>
                       </thead>
                       <tbody>
@@ -71,10 +72,8 @@
                           <td>{{x.item.group_name}}</td>
                           <td>{{x.item.sku}}</td>
                           <td>
-                            <span v-if="!newOnly" v-text="x.qty"></span>
-                            <div v-if="newOnly"
-                                 class="form-group form-group-sm mb-0 w-5em">
-                              <input  type="number" class="form-control form-control-sm"
+                            <div class="form-group form-group-sm mb-0 w-5em">
+                              <input  type="number" class="form-control form-control-xs"
                                    step="1" v-model="x.qty">
                             </div>
                           </td>
@@ -84,6 +83,14 @@
                               <input type="text" v-model="x.comment" class="form-control form-control-xs">
                             </div>
                             <span v-if="!doc.can_edit_qty">{{x.comment}}</span>
+                          </td>
+                          <td>
+                            <button class="btn btn-sm btn-success" title="Обновить количество">
+                              <i class="fa fa-save"></i>
+                            </button>
+                            <button class="btn btn-sm btn-danger" title="Удалить позицию">
+                              <i class="fa fa-trash"></i>
+                            </button>
                           </td>
 
                         </tr>
@@ -199,6 +206,9 @@ export default {
         console.log(err);
         alert('Заполните все значения')
       })
+    },
+    deleteRecord(id) {
+      axios.delete(`/api/product-requests-list/${id}`)
     },
     sendToShop(doc){
       if(doc.equip === undefined){
