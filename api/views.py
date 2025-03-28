@@ -1,8 +1,7 @@
 import base64
 import json
-from datetime import timedelta
 from django.db.models.functions import Coalesce
-from django.http import HttpResponse, JsonResponse
+from django.http import JsonResponse
 from openpyxl import Workbook
 from openpyxl.utils import get_column_letter, column_index_from_string
 from openpyxl.styles.borders import Border, Side
@@ -15,7 +14,6 @@ from django.conf import settings
 from rest_framework.generics import ListAPIView
 from rest_framework.views import APIView
 from rest_framework.response import Response
-from urllib3 import request
 
 from app.serializers import ProductSerializer, ShopSerializer, OrgClientSerializer, OrderSerializer, \
     ProductAcceptSerializer, WasteSerializer, \
@@ -29,7 +27,6 @@ from django.db.models import Sum, Q, F, Count
 from django.db.models.expressions import RawSQL, Subquery, OuterRef
 from django.db import connection, transaction
 from decimal import Decimal
-from django.contrib.auth.models import Group
 from datetime import timedelta, datetime
 from functools import reduce
 from operator import or_
@@ -47,6 +44,9 @@ blk = TextBlock
 font_bold = InlineFont(b=True)
 font_normal = InlineFont(b=False)
 font_10 = Font('Calibri', size='10')
+font_6 = Font('Calibri', size='6')
+font_8 = Font('Calibri', size='8')
+font_7 = Font('Calibri', size='8')
 gray = c = Color(indexed=27)
 locale.setlocale(locale.LC_ALL, 'ru_RU.UTF-8')
 
@@ -1744,8 +1744,8 @@ def generate_report(data, title, return_file=False):
     ws = wb.active
     n = 4
     ws['A1'].value = title
-    col_headers = ['№', 'Группа', 'Артикул', 'Кол-во', 'Примечание']
-    col_widths = [5, 28, 36, 7, 24]
+    col_headers = ['№', 'Группа', 'Артикул', 'Кол', 'Примечание']
+    col_widths = [2.7, 16, 55, 4, 20]
     for i, x in enumerate(col_widths):
         ws.column_dimensions[get_column_letter(i + 1)].width = x
     page_margins = PageMargins(left=0.2, right=0.2, top=0.6, bottom=0.6,
@@ -1761,7 +1761,7 @@ def generate_report(data, title, return_file=False):
     for idx, r in enumerate(items):
         if r['shop']['sort'] == 0:
             continue
-        ws['A%s' % (n,)] = 'Заявка № %s. Мастерская %s %s ' % (r['id'], r['shop']['sort'], r['shop']['name'],)
+        ws['A%s' % (n,)] = 'Заявка № %s. %s-%s ' % (r['id'], r['shop']['sort'], r['shop']['name'],)
         n += 1
         for j, h in enumerate(col_headers):
             ws['%s%s' % (get_column_letter(j + 1), n)] = h
@@ -1777,6 +1777,8 @@ def generate_report(data, title, return_file=False):
             ws['E%s' % (n,)] = item['comment']
             for _ in range(1, 6):
                 ws['%s%s' % (get_column_letter(_), n,)].font = font_10
+                if _ == 2:
+                    ws['%s%s' % (get_column_letter(_), n,)].font = font_7
                 ws['%s%s' % (get_column_letter(_), n,)].border = border
             n += 1
         to_50 = 0
@@ -1818,8 +1820,7 @@ class StorageAdminView(APIView):
                     if not self.to_storage:
                         qs = ProductRequestDocument.objects.filter(
                             ts__gte=self.date_from, ts__date__lte=self.date_to, product_requests__items__isnull=False,
-                            is_sent=True).exclude(shop__order=0).distinct()
-                        print(1654)
+                            is_sent=True).exclude(shop__order=0).distinct().order_by('shop__sort')
                     else:
                         raise NotImplemented('')
                 else:
@@ -1831,13 +1832,14 @@ class StorageAdminView(APIView):
                         qs = ProductRequestDocument.objects.filter(
                             product_requests__items__is_sent_to_supplier=False,
                             product_requests__items__is_sent_from_storage=False
-                        ).prefetch_related('product_requests', 'product_requests__items').distinct().order_by('-id')
+                        ).prefetch_related('product_requests', 'product_requests__items'
+                                           ).distinct().order_by('shop__sort')
                     else:
                         raise NotImplemented("Приемка на склад")
             else:
                 qs = ProductRequestDocument.objects.filter(
                     ts__gte=self.date_from, ts__date__lte=self.date_to, product_requests__items__isnull=False
-                    ).exclude(shop__order=0).distinct()
+                    ).exclude(shop__order=0).distinct().order_by('shop__sort')
         else:
             qs = ProductRequestDocument.objects.filter(ts__gte=self.date_from, ts__date__lte=self.date_to,
                                                        product_requests__items__isnull=False)
@@ -1847,7 +1849,7 @@ class StorageAdminView(APIView):
             else:
                 qs = qs.filter(product_requests__items__item__stock_only=True,
                                product_requests__items__is_sent_from_storage=False)
-            qs = qs.distinct()
+            qs = qs.distinct().order_by('shop__sort')
         qs = qs.order_by('-ts')
         return qs
 

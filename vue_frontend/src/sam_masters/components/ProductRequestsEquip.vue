@@ -66,7 +66,7 @@
                         </tr>
                       </thead>
                       <tbody>
-                        <tr v-for="(x, idx) in doc.items" :key="x.id" :class="x.item.stock_only?'item-store':'item-supplier'">
+                        <tr v-for="(x, idx) in doc.items" :key="x.id" >
                           <td>{{idx+1}}</td>
                           <td>{{x.item.group_name}}</td>
                           <td>{{x.item.sku}}</td>
@@ -266,9 +266,6 @@ export default {
   width: auto !important;
 }
 
-tr.item-supplier td {
-  background: #ffdf7e;
-}
 tr.item-store td {
   background: darkseagreen;
 }
