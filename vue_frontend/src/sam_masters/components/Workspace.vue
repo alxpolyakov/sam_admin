@@ -435,7 +435,7 @@ export default {
     },
     makeWaste(item) {
       let self = this
-      let qty = prompt('Введите количество для брака:')
+      let qty = prompt('Введите количество для брака:', 1)
       axios.put(`/api/order/${item.id}/`, {waste: qty}).then(function () {
         alert('Брак проведен, не забудьте сдать заготовку.')
         self.getReport()

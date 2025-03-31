@@ -85,14 +85,13 @@
                             <span v-if="!doc.can_edit_qty">{{x.comment}}</span>
                           </td>
                           <td>
-                            <button class="btn btn-sm btn-success" title="Обновить количество">
+                            <button class="btn btn-sm btn-success" title="Обновить количество" @click="updateQty(doc)">
                               <i class="fa fa-save"></i>
                             </button>
-                            <button class="btn btn-sm btn-danger" title="Удалить позицию">
+                            <button class="btn btn-sm btn-danger" title="Удалить позицию" @click="deleteRecord(x.id)">
                               <i class="fa fa-trash"></i>
                             </button>
                           </td>
-
                         </tr>
                       </tbody>
                     </table>
