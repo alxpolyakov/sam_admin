@@ -36,6 +36,10 @@ class UserCreateSerializer(serializers.ModelSerializer):
 class ProductSerializer(serializers.ModelSerializer):
     shop_stock = serializers.SerializerMethodField('get_shop_stock')
     group_name = serializers.SerializerMethodField('get_group_name')
+    type = serializers.SerializerMethodField('get_type')
+
+    def get_type(self, obj):
+        return obj.group.product_type
 
     def get_group_name(self, obj):
         return obj.group.name
@@ -169,7 +173,7 @@ class OrderSerializer(serializers.ModelSerializer):
         return obj.product.sku
 
     def get_type(self, obj):
-        return obj.product.type
+        return obj.product.group.product_type
 
     class Meta:
         model = Order

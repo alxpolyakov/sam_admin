@@ -104,18 +104,21 @@ class OrderView(APIView):
         pid = product['id']
         try:
             product = Product.objects.get(id=pid)
+            type = product.group.product_type
         except Product.DoesNotExist:
             return Response({'errors': ['product']}, status=400)
         price_type = data['priceType']
+        price1 = price2 = None
+
         if price_type == 'S':
-            price1 = product.price1
-            price2 = product.price2
+            price1 = product.price1 if price1 and type == 'S' else product.price2
+            price2 = product.price2 if price2 and type == 'G' else product.price1
         elif price_type == 'D':
-            price1 = product.price1_d
-            price2 = product.price2_d
+            price1 = product.price1_d if price1 and type == 'S' else product.price2_d
+            price2 = product.price2_d if price2 and type == 'G' else product.price1_d
         elif price_type == 'D2':
-            price1 = product.price1_d2
-            price2 = product.price2_d2
+            price1 = product.price1_d2 if price1 and type == 'S' else product.price2_d2
+            price2 = product.price2_d2 if price2 and type == 'G' else product.price1_d2
         # print(price1, price2)
         total_1 += int(data['quantity']) * price1
         total_2 += int(data['quantity']) * price2
