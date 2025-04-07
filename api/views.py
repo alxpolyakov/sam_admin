@@ -108,21 +108,21 @@ class OrderView(APIView):
         except Product.DoesNotExist:
             return Response({'errors': ['product']}, status=400)
         price_type = data['priceType']
-        price1 = price2 = None
+        price1 = price2 = 0
 
-        if price_type == 'S':
-            price1 = product.price1 if price1 and type == 'S' else product.price2
-            price2 = product.price2 if price2 and type == 'G' else product.price1
-        elif price_type == 'D':
-            price1 = product.price1_d if price1 and type == 'S' else product.price2_d
-            price2 = product.price2_d if price2 and type == 'G' else product.price1_d
-        elif price_type == 'D2':
-            price1 = product.price1_d2 if price1 and type == 'S' else product.price2_d2
-            price2 = product.price2_d2 if price2 and type == 'G' else product.price1_d2
-        # print(price1, price2)
+        # костыль для подсчета цен
+        if price_type in ('S', 'D', 'D2'):
+            suffix = '' if price_type == 'S' else '_d' if price_type == 'D' else '_d2'
+
+            if type == 'S':
+                price2 = getattr(product, f'price2{suffix}') or getattr(product, f'price1{suffix}')
+                price1 = 0
+            elif type == 'G':
+                price1 = getattr(product, f'price1{suffix}') or getattr(product, f'price2{suffix}')
+                price2 = 0
+
         total_1 += int(data['quantity']) * price1
         total_2 += int(data['quantity']) * price2
-        # print(product)
         worker_total = (total_1 + total_2) * product.group.percent / 100
         client = data.get('client', None)
         if client is not None:
@@ -207,7 +207,10 @@ class OrderView(APIView):
                                  total2=order.price2 * qty
                                  )
             return Response('Ok')
-        qty = int(request.data.get('request', '0'))
+        try:
+            qty = int(request.data.get('request', 0))
+        except (ValueError, TypeError):
+            return Response({'message': 'не верные данные'}, status=400)
         if qty:
             sunday = now() + timedelta(days=(6 - now().date().weekday()) % 7)
             sunday = sunday.replace(hour=19, minute=15, second=0, microsecond=0)
@@ -348,7 +351,7 @@ class ReportView(APIView):
         # Заголовки столбцов
         col_headers = ['№', 'Группа', 'Наименование', 'Вид оплаты', 'Кол-во', 'Цена-усл.', 'Сумма-усл.',
                        'Цена-пр.', 'Сумма-пр.', 'З/П', 'Мастер', 'Мастерская', 'Дата', 'Время']
-        col_widths = [5, 35, 50, 15, 5, 8, 8, 8, 8, 7, 30, 45, 10, 10]
+        col_widths = [5, 35, 50, 15, 5, 8, 8, 8, 8, 7, 30, 45, 12, 10]
 
         # Настройка ширины столбцов
         for i, width in enumerate(col_widths, 1):
@@ -378,10 +381,8 @@ class ReportView(APIView):
         row_num = 4
         for idx, item in enumerate(report['orders']):
             waste = item['waste_qty']
-            print(waste)
             waste_ = f'\nБрак: {waste}' if waste is not None and int(waste) > 0 else ''
             back = item['back_qty']
-            print(back)
             back_ = f'\nВозврат: {back}' if back is not None and int(back) > 0 else ''
 
             ws.cell(row=row_num, column=1, value=idx + 1)
