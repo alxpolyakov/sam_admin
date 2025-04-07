@@ -42,6 +42,7 @@
         ></autocomplete>
       </div>
     </div>
+
     <div class="row">
       <div class="col-12">
         <div class="form-group mb-0">
@@ -67,7 +68,7 @@
       </div>
     </div>
     <div class="row">
-      <div class="col-7 product-search">
+      <div class="col-5 product-search">
         <vue-bootstrap-autocomplete
             ref="productSearch"
             class=""
@@ -298,6 +299,8 @@ import Autocomplete from '@trevoreyre/autocomplete-vue'
 import '@trevoreyre/autocomplete-vue/dist/style.css'
 import VueBootstrapAutocomplete from '@vue-bootstrap-components/vue-bootstrap-autocomplete';
 import {debounce} from 'lodash';
+import NProgress from 'nprogress';
+import 'nprogress/nprogress.css';
 
 const priceTypes = [
   {value: 'S', label: 'Стандарт'},
@@ -350,8 +353,11 @@ export default {
     }
   },
   mounted() {
+    NProgress.start();
     this.productsX = productX
     this.getReport()
+    NProgress.done();
+
   },
   methods: {
 
@@ -416,6 +422,7 @@ export default {
       let self = this
       if (confirm('Удалить запись?')) {
         axios.delete(`/api/order/${item.id}/`).then(function () {
+           self.$awn.success('Заявка удалена')
           self.getReport()
         }).catch(function (err) {
           console.log(err)
@@ -424,11 +431,10 @@ export default {
     },
     moneyBack(item) {
       let self = this
-      let qty = parseFloat(prompt('Введите количество для возврата:'))
+      let qty = parseFloat(prompt('Введите количество для возврата:', 1))
       if (qty <= item.quantity) {
-        // alert('Позиция помечна как брак, не забудьте сдать бракованную заготовку.')
         axios.put(`/api/order/${item.id}/`, {back: qty}).then(function () {
-          alert('Возврат проведен, не забудьте сдать заготовку.')
+          self.$awn.success('Возврат проведен, не забудьте сдать заготовку.')
           self.getReport()
         })
       }
@@ -437,57 +443,62 @@ export default {
       let self = this
       let qty = prompt('Введите количество для брака:', 1)
       axios.put(`/api/order/${item.id}/`, {waste: qty}).then(function () {
-        alert('Брак проведен, не забудьте сдать заготовку.')
+        self.$awn.success('Брак проведен, не забудьте сдать заготовку.')
         self.getReport()
       })
     },
-    makeRequest(item) {
-      let self = this
-      let qty = prompt('Введите количество для заявки:')
-      axios.put(`/api/order/${item.id}/`, {request: qty}).then(function () {
-        alert('Заявка принята.')
-        self.getReport()
-      })
-    },
-    saveOrder: function () {
-      let self = this;
-      console.log(self.order.client, self.order.paymentType)
-      if (self.order.paymentType === 'B' && self.order.client === null) {
-        alert('При выборе безналичной оплаты обязательно заполнение поля "Организация"')
-        return
-      }
-      axios.post('/api/order/', self.order).then(function (resp) {
-        console.log(resp)
-        let paymentType = self.order.paymentType + ''
-        let priceType = self.order.priceType + ''
-        self.order = {
-          paymentType: paymentType,
-          client: null,
-          item: null,
-          priceType: priceType,
-          quantity: 1
-        };
-        self.client = null
-        self.productsQuery = null
-        self.getReport()
-      }).catch(function (error) {
-        console.log(error); // Log the full error for debugging
-        if (error.response) {
-          // Check if errors is defined and it's an array
-          if (error.response.data.errors && Array.isArray(error.response.data.errors) &&
-              error.response.data.errors.indexOf('items') !== -1) {
-            alert('Нулевое количества');
-          }
-        } else {
-          // Handle other types of errors
-          alert('An неизвестная  ошибка occurred');
+makeRequest(item) {
+  const self = this;
+  const qty = prompt('Введите количество для заявки:');
+  if (qty === null) return;
 
-          // if (data.items !== undefined){
-          //   alert('Пустой заказ')
-          // }
-        }
-      })
-    },
+  axios.put(`/api/order/${item.id}/`, { request: qty })
+    .then(() => {
+      if (self.$awn?.success) self.$awn.success('Заявка принята.');
+      else alert('Заявка принята.'); // fallback
+      self.getReport();
+    })
+    .catch((error) => {
+      const errorMessage = error.response?.data?.message ||
+                         'Ошибка при отправке заявки';
+      if (self.$awn?.error) self.$awn.error(errorMessage);
+      else alert(errorMessage); // fallback
+    });
+},
+saveOrder: function () {
+    let self = this;
+    console.log(self.order.client, self.order.paymentType);
+
+    if (self.order.paymentType === 'B' && self.order.client === null) {
+        self.$awn.warning('При выборе безналичной оплаты обязательно заполнение поля "Организация"');
+        return;
+    }
+
+    axios.post('/api/order/', self.order)
+        .then(function (resp) {
+            console.log(resp);
+            self.$awn.success(`${self.order.item.sku} добавлен`);
+
+            let paymentType = self.order.paymentType + '';
+            let priceType = self.order.priceType + '';
+
+            self.order = {
+                paymentType: paymentType,
+                client: null,
+                item: null,
+                priceType: priceType,
+                quantity: 1
+            };
+
+            self.client = null;
+            self.productsQuery = null;
+            self.getReport();
+        })
+        .catch(function (error) {
+            console.log(error.response.data.message);
+            self.$awn.error(error.response.data.message);
+        });
+},
     getReport: function () {
       let self = this;
       let dateFrom = moment(self.dateFrom).format('YYYY-MM-DD');
