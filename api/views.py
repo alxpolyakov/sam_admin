@@ -168,8 +168,7 @@ class OrderView(APIView):
                 existing_operations = Waste.objects.filter(
                     order__product=order_obj.product,
                     order__shop=order_obj.shop,
-                    order__client=order_obj.client,
-                    order__ts__date=order_obj.ts.date()  # Проверяем операции за тот же день
+                    order__client=order_obj.client
                 ).aggregate(
                     total_back=Coalesce(Sum('back_qty'), 0),
                     total_waste=Coalesce(Sum('waste_qty'), 0))
@@ -301,6 +300,7 @@ class ReportView(APIView):
     def get(self, request, *args, **kwargs):
         date_from = request.GET.get('dateFrom', datetime.now().date())
         date_to = request.GET.get('dateTo', datetime.now().date())
+
         self.dateTo = date_to
         self.dateFrom = date_from
 

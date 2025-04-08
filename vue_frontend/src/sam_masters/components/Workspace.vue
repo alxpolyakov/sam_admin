@@ -422,7 +422,7 @@ export default {
       let self = this
       if (confirm('Удалить запись?')) {
         axios.delete(`/api/order/${item.id}/`).then(function () {
-           self.$awn.success('Заявка удалена')
+          self.$awn.success('Заявка удалена')
           self.getReport()
         }).catch(function (err) {
           console.log(err)
@@ -431,53 +431,55 @@ export default {
     },
     moneyBack(item) {
       let self = this
-      let qty = parseFloat(prompt('Введите количество для возврата:', 1))
-        axios.put(`/api/order/${item.id}/`, {back: qty}).then(function () {
-          self.$awn.success('Возврат проведен, не забудьте сдать заготовку.')
-          self.getReport()
-        }).catch(function (error) {
-      self.$awn.warning(error.response.data.message);
-    });
+      let qty = prompt('Введите количество для возврата:', 1)
+      if (qty === null) return
+      axios.put(`/api/order/${item.id}/`, {back: qty}).then(function () {
+        self.$awn.success('Возврат проведен, не забудьте сдать заготовку.')
+        self.getReport()
+      }).catch(function (error) {
+        self.$awn.warning(error.response.data.message);
+      });
     },
 
     makeWaste(item) {
       let self = this
       let qty = prompt('Введите количество для брака:', 1)
+      if (qty === null) return
       axios.put(`/api/order/${item.id}/`, {waste: qty}).then(function () {
         self.$awn.success('Брак проведен, не забудьте сдать заготовку.')
         self.getReport()
       }).catch(function (error) {
-      self.$awn.warning(error.response.data.message);
-    });
+        self.$awn.warning(error.response.data.message);
+      });
     },
 
     makeRequest(item) {
-  const self = this;
-  const qty = prompt('Введите количество для заявки:');
-  if (qty === null) return;
+      const self = this;
+      const qty = prompt('Введите количество для заявки:');
+      if (qty === null) return;
 
-  axios.put(`/api/order/${item.id}/`, { request: qty })
-    .then(() => {
-      if (self.$awn?.success) self.$awn.success('Заявка принята.');
-      else alert('Заявка принята.'); // fallback
-      self.getReport();
-    })
-    .catch(function (error) {
-      self.$awn.warning(error.response.data.message);
-    });
-  },
+      axios.put(`/api/order/${item.id}/`, {request: qty})
+          .then(() => {
+            if (self.$awn?.success) self.$awn.success('Заявка принята.');
+            else alert('Заявка принята.'); // fallback
+            self.getReport();
+          })
+          .catch(function (error) {
+            self.$awn.warning(error.response.data.message);
+          });
+    },
 
     saveOrder: function () {
-    let self = this;
-    console.log(self.order.client, self.order.paymentType);
+      let self = this;
+      console.log(self.order.client, self.order.paymentType);
 
-    if (self.order.paymentType === 'B' && self.order.client === null) {
+      if (self.order.paymentType === 'B' && self.order.client === null) {
         self.$awn.warning('При выборе безналичной оплаты обязательно заполнение поля "Организация"');
         return;
-    }
+      }
 
-    axios.post('/api/order/', self.order)
-        .then(function (resp) {
+      axios.post('/api/order/', self.order)
+          .then(function (resp) {
             console.log(resp);
             self.$awn.success(`${self.order.item.sku} добавлен`);
 
@@ -485,22 +487,22 @@ export default {
             let priceType = self.order.priceType + '';
 
             self.order = {
-                paymentType: paymentType,
-                client: null,
-                item: null,
-                priceType: priceType,
-                quantity: 1
+              paymentType: paymentType,
+              client: null,
+              item: null,
+              priceType: priceType,
+              quantity: 1
             };
 
             self.client = null;
             self.productsQuery = null;
             self.getReport();
-        })
-        .catch(function (error) {
+          })
+          .catch(function (error) {
             console.log(error.response.data.message);
             self.$awn.error(error.response.data.message);
-        });
-},
+          });
+    },
     getReport: function () {
       let self = this;
       let dateFrom = moment(self.dateFrom).format('YYYY-MM-DD');
