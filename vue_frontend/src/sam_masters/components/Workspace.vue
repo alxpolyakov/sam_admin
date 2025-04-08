@@ -432,22 +432,26 @@ export default {
     moneyBack(item) {
       let self = this
       let qty = parseFloat(prompt('Введите количество для возврата:', 1))
-      if (qty <= item.quantity) {
         axios.put(`/api/order/${item.id}/`, {back: qty}).then(function () {
           self.$awn.success('Возврат проведен, не забудьте сдать заготовку.')
           self.getReport()
-        })
-      }
+        }).catch(function (error) {
+      self.$awn.warning(error.response.data.message);
+    });
     },
+
     makeWaste(item) {
       let self = this
       let qty = prompt('Введите количество для брака:', 1)
       axios.put(`/api/order/${item.id}/`, {waste: qty}).then(function () {
         self.$awn.success('Брак проведен, не забудьте сдать заготовку.')
         self.getReport()
-      })
+      }).catch(function (error) {
+      self.$awn.warning(error.response.data.message);
+    });
     },
-makeRequest(item) {
+
+    makeRequest(item) {
   const self = this;
   const qty = prompt('Введите количество для заявки:');
   if (qty === null) return;
@@ -458,14 +462,12 @@ makeRequest(item) {
       else alert('Заявка принята.'); // fallback
       self.getReport();
     })
-    .catch((error) => {
-      const errorMessage = error.response?.data?.message ||
-                         'Ошибка при отправке заявки';
-      if (self.$awn?.error) self.$awn.error(errorMessage);
-      else alert(errorMessage); // fallback
+    .catch(function (error) {
+      self.$awn.warning(error.response.data.message);
     });
-},
-saveOrder: function () {
+  },
+
+    saveOrder: function () {
     let self = this;
     console.log(self.order.client, self.order.paymentType);
 

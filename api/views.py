@@ -154,91 +154,144 @@ class OrderView(APIView):
         return Response('Ok')
 
     def put(self, request, pk, *args, **kwargs):
-        order = Order.objects.get(id=pk)
-        if request.data.get('waste', None) and int(request.data.get('waste', '0')):
-            qty = int(request.data.get('waste', '0'))
-            new_order = Order.objects.create(
-                shop=order.shop,
-                user=order.user,
-                quantity=qty,
-                product=order.product,
-                price1=order.price1,
-                price2=order.price2,
-                price_type=order.price_type,
-                client=order.client,
-                total1=0,
-                total2=0,
-                worker_sub_total=0,
-                payment_type=order.payment_type
-            )
-            Waste.objects.create(order=new_order, ts=now(),
-                                 waste_qty=int(request.data.get('waste', '0')))
-            return Response('Ok')
-        if request.data.get('back', None) and int(request.data.get('back', '0')):
-            try:
-                qty = int(request.data.get('back', '0'))
-            except Exception as e:
-                print(e)
-                return Response({'errors': ['quantity']}, status=400)
-            if qty > order.quantity:
-                return Response({'errors': ['quantity']}, status=400)
-            new_order = Order.objects.create(
-                shop=order.shop,
-                user=order.user,
-                quantity=qty,
-                product=order.product,
-                price1=order.price1,
-                price2=order.price2,
-                price_type=order.price_type,
-                client=order.client,
-                total1=-order.price1 * qty,
-                total2=-order.price2 * qty,
-                worker_sub_total=-(order.price1 * qty + order.price2 * qty) * order.product.group.percent / 100,
-                payment_type=order.payment_type
-            )
-            # order.quantity -= qty
-            # order.total1 = order.price1*order.quantity
-            # order.total2 = order.price2*order.quantity
-            # order.worker_sub_total = (order.total2 + order.total1) * order.product.worker_percent/100
-            # order.save()
-            Waste.objects.create(order=new_order, ts=now(),
-                                 back_qty=int(request.data.get('back', '0')),
-                                 total1=order.price1 * qty,
-                                 total2=order.price2 * qty
-                                 )
-            return Response('Ok')
         try:
-            qty = int(request.data.get('request', 0))
-        except (ValueError, TypeError):
-            return Response({'message': 'не верные данные'}, status=400)
-        if qty:
-            sunday = now() + timedelta(days=(6 - now().date().weekday()) % 7)
-            sunday = sunday.replace(hour=19, minute=15, second=0, microsecond=0)
+            order = Order.objects.get(id=pk)
+            data = request.data
 
-            doc = ProductRequestDocument.objects.filter(
-                ts__lte=sunday,
-                ts__gte=sunday - timedelta(days=7),
-                shop_id=order.shop_id,
-            )
-            if not doc:
-                doc = ProductRequestDocument.objects.create(ts=now(), shop_id=order.shop_id)
-            else:
-                doc = doc.first()
+            # Общие проверки
+            if not any(key in data for key in ['waste', 'back', 'request']):
+                return Response({'message': 'Не указан тип операции (waste/back/request)'}, status=400)
 
-            product_req = ProductRequest.objects.filter(document=doc, )
-            if not product_req:
-                product_req = ProductRequest.objects.create(
-                    ts=now(),
-                    shop=order.shop,
-                    user=request.user,
-                    document=doc,
-                )
-            else:
-                product_req = product_req.first()
-            product_item = ProductRequestItem.objects.create(request=product_req, item=order.product, qty=qty)
-            product_item.save()
+            # Проверка доступного количества для возврата/брака
+            def get_available_quantity(order_obj):
+                # Сумма уже возвращенных/забракованных товаров по этой позиции
+                existing_operations = Waste.objects.filter(
+                    order__product=order_obj.product,
+                    order__shop=order_obj.shop,
+                    order__client=order_obj.client,
+                    order__ts__date=order_obj.ts.date()  # Проверяем операции за тот же день
+                ).aggregate(
+                    total_back=Coalesce(Sum('back_qty'), 0),
+                    total_waste=Coalesce(Sum('waste_qty'), 0))
 
-            return Response('Ok')
+                return order_obj.quantity - (existing_operations['total_back'] + existing_operations['total_waste'])
+
+            # Обработка брака
+            if 'waste' in data:
+                try:
+                    qty = int(data.get('waste', 0))
+                    if qty <= 0:
+                        return Response({'message': 'Количество брака должно быть больше 0'}, status=400)
+
+                    available = get_available_quantity(order)
+                    if qty > available:
+                        return Response({
+                            'message': f'Недостаточно товара для брака. Доступно: {available}',
+                            'available': available
+                        }, status=400)
+
+                    self._create_waste_order(order, qty)
+                    return Response('Ok')
+
+                except ValueError:
+                    return Response({'message': 'Неверное количество брака'}, status=400)
+
+            # Обработка возврата
+            elif 'back' in data:
+                try:
+                    qty = int(data.get('back', 0))
+                    if qty <= 0:
+                        return Response({'message': 'Количество возврата должно быть больше 0'}, status=400)
+
+                    available = get_available_quantity(order)
+                    if qty > available:
+                        return Response({
+                            'message': f'Недостаточно товара для возврата. Доступно: {available}',
+                            'available': available
+                        }, status=400)
+
+                    self._create_return_order(order, qty)
+                    return Response('Ok')
+
+                except ValueError:
+                    return Response({'message': 'Неверное количество возврата'}, status=400)
+
+            # Обработка заявки (без изменений)
+            elif 'request' in data:
+                try:
+                    qty = int(data.get('request', 0))
+                    if qty <= 0:
+                        return Response({'message': 'Количество заявки должно быть больше 0'}, status=400)
+
+                    self._create_product_request(order, request.user, qty)
+                    return Response('Ok')
+
+                except ValueError:
+                    return Response({'message': 'Неверное количество для заявки'}, status=400)
+
+        except Order.DoesNotExist:
+            return Response({'message': 'Заказ не найден'}, status=404)
+        except Exception as e:
+            return Response({'message': f'Ошибка сервера: {str(e)}'}, status=500)
+
+    def _create_waste_order(self, order, qty):
+        new_order = Order.objects.create(
+            shop=order.shop,
+            user=order.user,
+            quantity=qty,
+            product=order.product,
+            price1=order.price1,
+            price2=order.price2,
+            price_type=order.price_type,
+            client=order.client,
+            total1=0,
+            total2=0,
+            worker_sub_total=0,
+            payment_type=order.payment_type
+        )
+        Waste.objects.create(order=new_order, ts=now(), waste_qty=qty)
+
+    def _create_return_order(self, order, qty):
+        new_order = Order.objects.create(
+            shop=order.shop,
+            user=order.user,
+            quantity=qty,
+            product=order.product,
+            price1=order.price1,
+            price2=order.price2,
+            price_type=order.price_type,
+            client=order.client,
+            total1=-order.price1 * qty,
+            total2=-order.price2 * qty,
+            worker_sub_total=-(order.price1 * qty + order.price2 * qty) * order.product.group.percent / 100,
+            payment_type=order.payment_type
+        )
+        Waste.objects.create(
+            order=new_order,
+            ts=now(),
+            back_qty=qty,
+            total1=order.price1 * qty,
+            total2=order.price2 * qty
+        )
+
+    def _create_product_request(self, order, user, qty):
+        sunday = now() + timedelta(days=(6 - now().date().weekday()) % 7)
+        sunday = sunday.replace(hour=19, minute=15, second=0, microsecond=0)
+
+        doc = ProductRequestDocument.objects.filter(
+            ts__lte=sunday,
+            ts__gte=sunday - timedelta(days=7),
+            shop_id=order.shop_id,
+        ).first() or ProductRequestDocument.objects.create(ts=now(), shop_id=order.shop_id)
+
+        product_req = ProductRequest.objects.filter(document=doc).first() or ProductRequest.objects.create(
+            ts=now(),
+            shop=order.shop,
+            user=user,
+            document=doc,
+        )
+
+        ProductRequestItem.objects.create(request=product_req, item=order.product, qty=qty)
 
 
 class ReportView(APIView):
