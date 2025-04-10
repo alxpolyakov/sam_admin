@@ -88,13 +88,13 @@ class KeyTypeSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = KeyType
-        fields = ['id', 'name', 'is_internal', 'is_active', 'product_type', 'percent']
+        fields = ['id', 'name', 'is_internal', 'is_active', 'product_type', 'percent', 'is_discounted']
 
 
 class KeyTypeEditSerializer(serializers.ModelSerializer):
     class Meta:
         model = KeyType
-        fields = ['id', 'name', 'is_active', 'product_type', 'percent']
+        fields = ['id', 'name', 'is_active', 'product_type', 'percent', 'is_discounted']
 
 
 class ShopSerializer(serializers.ModelSerializer):

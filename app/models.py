@@ -124,7 +124,7 @@ class Shop(models.Model):
     schedule = models.BooleanField(default=True)
 
     def __str__(self):
-        return '%s - %s' %(self.id,  self.name,)
+        return '%s - %s' % (self.id, self.name,)
 
     class Meta:
         verbose_name = 'Магазин'
@@ -137,12 +137,12 @@ class KeyType(models.Model):
     is_active = models.BooleanField(default=True)
     percent = models.PositiveSmallIntegerField(default=0)
     is_internal = models.BooleanField(default=False)
-    product_type = models.CharField(max_length=2, null=True, blank=True,
-                                    choices=PRODUCT_TYPE_CHOICES)
+    product_type = models.CharField(max_length=2, null=True, blank=True, choices=PRODUCT_TYPE_CHOICES)
     ordering = models.PositiveSmallIntegerField(default=0)
+    is_discounted = models.BooleanField(default=True)
 
     def save(
-        self, force_insert=False, force_update=False, using=None, update_fields=None
+            self, force_insert=False, force_update=False, using=None, update_fields=None
     ):
         super().save(force_insert=force_insert, force_update=force_update, using=using, update_fields=update_fields)
         Product.objects.filter(group=self).update(type=self.product_type)
@@ -281,6 +281,7 @@ class Order(models.Model):
     quantity = models.PositiveIntegerField(default=1)
     worker_sub_total = models.DecimalField(decimal_places=2, max_digits=10, null=True)
     waste_back_id = models.BigIntegerField(null=True)
+
     # status = models.PositiveSmallIntegerField(default=0)
 
     class Meta:
@@ -353,7 +354,7 @@ class Waste(models.Model):
     order = models.ForeignKey(
         Order, on_delete=models.CASCADE, null=True,
         related_name='waste'
-                              )
+    )
     source_order = models.ForeignKey(  # Новая связь с исходным ордером
         Order, on_delete=models.CASCADE, null=True,
         related_name='related_waste_operations',
@@ -391,8 +392,6 @@ class SupplierOrderAccept(models.Model):
     order = models.OneToOneField(SupplierOrder, on_delete=models.CASCADE, related_name='accept')
     ts = models.DateTimeField(auto_created=True)
     accepted_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True)
-
-
 
 
 '''
