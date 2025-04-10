@@ -150,6 +150,11 @@ class OrderView(APIView):
 
     def delete(self, request, pk, *args, **kwargs):
         order = Order.objects.get(user=request.user, id=pk)
+
+        bw = Order.objects.filter(user=request.user, waste_back_id=order.id)
+        if bw.exists():
+            bw.delete()
+
         order.delete()
         return Response('Ok')
 
@@ -158,24 +163,17 @@ class OrderView(APIView):
             order = Order.objects.get(id=pk)
             data = request.data
 
-            # Общие проверки
             if not any(key in data for key in ['waste', 'back', 'request']):
                 return Response({'message': 'Не указан тип операции (waste/back/request)'}, status=400)
 
-            # Проверка доступного количества для возврата/брака
-            def get_available_quantity(order_obj):
-                # Сумма уже возвращенных/забракованных товаров по этой позиции
-                existing_operations = Waste.objects.filter(
-                    order__product=order_obj.product,
-                    order__shop=order_obj.shop,
-                    order__client=order_obj.client
+            def get_available_quantity(order):
+                total_processed = Waste.objects.filter(
+                    source_order=order
                 ).aggregate(
-                    total_back=Coalesce(Sum('back_qty'), 0),
-                    total_waste=Coalesce(Sum('waste_qty'), 0))
+                    total=Coalesce(Sum('waste_qty') + Sum('back_qty'), 0)
+                )['total']
+                return max(order.quantity - total_processed, 0)
 
-                return order_obj.quantity - (existing_operations['total_back'] + existing_operations['total_waste'])
-
-            # Обработка брака
             if 'waste' in data:
                 try:
                     qty = int(data.get('waste', 0))
@@ -195,7 +193,6 @@ class OrderView(APIView):
                 except ValueError:
                     return Response({'message': 'Неверное количество брака'}, status=400)
 
-            # Обработка возврата
             elif 'back' in data:
                 try:
                     qty = int(data.get('back', 0))
@@ -215,7 +212,6 @@ class OrderView(APIView):
                 except ValueError:
                     return Response({'message': 'Неверное количество возврата'}, status=400)
 
-            # Обработка заявки (без изменений)
             elif 'request' in data:
                 try:
                     qty = int(data.get('request', 0))
@@ -246,9 +242,15 @@ class OrderView(APIView):
             total1=0,
             total2=0,
             worker_sub_total=0,
-            payment_type=order.payment_type
+            payment_type=order.payment_type,
+            waste_back_id=order.id,
         )
-        Waste.objects.create(order=new_order, ts=now(), waste_qty=qty)
+        Waste.objects.create(
+            order=new_order,
+            source_order=order,  # Связь с исходным ордером
+            ts=now(),
+            waste_qty=qty
+        )
 
     def _create_return_order(self, order, qty):
         new_order = Order.objects.create(
@@ -263,10 +265,12 @@ class OrderView(APIView):
             total1=-order.price1 * qty,
             total2=-order.price2 * qty,
             worker_sub_total=-(order.price1 * qty + order.price2 * qty) * order.product.group.percent / 100,
-            payment_type=order.payment_type
+            payment_type=order.payment_type,
+            waste_back_id=order.id,
         )
         Waste.objects.create(
             order=new_order,
+            source_order=order,  # Связь с исходным ордером
             ts=now(),
             back_qty=qty,
             total1=order.price1 * qty,

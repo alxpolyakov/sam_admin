@@ -280,6 +280,7 @@ class Order(models.Model):
     price2 = models.DecimalField(decimal_places=2, max_digits=10, default=0)
     quantity = models.PositiveIntegerField(default=1)
     worker_sub_total = models.DecimalField(decimal_places=2, max_digits=10, null=True)
+    waste_back_id = models.BigIntegerField(null=True)
     # status = models.PositiveSmallIntegerField(default=0)
 
     class Meta:
@@ -350,9 +351,14 @@ class SupplierNotification(models.Model):
 class Waste(models.Model):
     ts = models.DateTimeField(default=now)
     order = models.ForeignKey(
-        Order, on_delete=models.SET_NULL, null=True,
+        Order, on_delete=models.CASCADE, null=True,
         related_name='waste'
                               )
+    source_order = models.ForeignKey(  # Новая связь с исходным ордером
+        Order, on_delete=models.CASCADE, null=True,
+        related_name='related_waste_operations',
+        verbose_name="Исходный заказ"
+    )
     waste_qty = models.PositiveSmallIntegerField(default=0)
     back_qty = models.PositiveSmallIntegerField(default=0)
     total1 = models.DecimalField(decimal_places=2, max_digits=10, default=0)
