@@ -70,23 +70,43 @@
               <span v-if="item.payment_type === 'K'">
                 Карточка
               </span>
-              <div v-if="item.waste_qty > 0" class="text-danger">Брак: {{ item.waste_qty }}шт</div>
-              <div v-if="item.back_qty > 0" class="text-danger">Возврат: {{ item.back_qty }}шт</div>
+              <div v-if="item.waste_qty > 0" class="text-danger">Брак:
+                {{ item.waste_qty }}
+                шт
+              </div>
+              <div v-if="item.back_qty > 0" class="text-danger">Возврат:
+                {{ item.back_qty }}
+                шт
+              </div>
             </td>
             <td>{{ item.quantity }}</td>
-            <td class="text-service">{{ item.product.price2 }}</td>
-            <td class="text-service">{{ item.total2 }}</td>
-            <td class="text-goods">{{ item.product.price1 }}</td>
-            <td class="text-goods">{{ item.total1 }}</td>
-            <td>{{ item.worker_sub_total }}</td>
+            <td class="text-service">
+              {{ item.product.type === 'S' && item.price !== 0 ? item.price.toFixed(2) : '' }}
+            </td>
+            <td class="text-service">
+              {{ item.product.type === 'S' && item.total !== 0 ? item.total.toFixed(2) : '' }}
+            </td>
+            <td class="text-goods">
+              {{ item.product.type === 'G' && item.price !== 0 ? item.price.toFixed(2) : '' }}
+            </td>
+            <td class="text-goods">
+              {{ item.product.type === 'G' && item.total !== 0 ? item.total.toFixed(2) : '' }}
+            </td>
+            <td>
+              {{ parseFloat(item.worker_sub_total) !== 0 ? parseFloat(item.worker_sub_total).toFixed(2) : '' }}
+            </td>
             <td>
               <TruncatedText :fullString="item.user.username" :maxLength="15"/>
             </td>
             <td>
               <TruncatedText :fullString="item.shop.name" :maxLength="15"/>
             </td>
-            <td>{{ formatDate(item.ts).split(' ')[0] }}</td>
-            <td :title="formatDate(item.ts)">{{ formatDate(item.ts).split(' ')[1] }}</td>
+            <td>
+              {{ formatDate(item.ts).split(' ')[0] }}
+            </td>
+            <td :title="formatDate(item.ts)">
+              {{ formatDate(item.ts).split(' ')[1] }}
+            </td>
           </tr>
           </tbody>
           <tbody v-else>
@@ -103,50 +123,56 @@
           </tr>
           <tr>
             <th colspan="6" class="text-nowrap text-right text-service">∑ нал</th>
-            <td colspan="" class="text-service">{{
-                report && report.cacheTotal2 ? report.cacheTotal2.toFixed(2) : 0
-              }}
+            <td colspan="" class="text-service">
+              {{ report && report.cacheTotal2 ? report.cacheTotal2.toFixed(2) : '' }}
             </td>
             <th colspan="" class="text-nowrap text-right text-goods">∑ нал</th>
-            <td colspan="" class="text-goods">{{
-                report && report.cacheTotal1 ? report.cacheTotal1.toFixed(2) : 0
-              }}
+            <td colspan="" class="text-goods">
+              {{ report && report.cacheTotal1 ? report.cacheTotal1.toFixed(2) : '' }}
             </td>
             <td colspan="5"></td>
           </tr>
           <tr>
             <th colspan="6" class="text-right text-service">∑ карта</th>
-            <td colspan="" class="text-service">{{
-                report && report.cardTotal2 ? report.cardTotal2.toFixed(2) : 0
-              }}
+            <td colspan="" class="text-service">
+              {{ report && report.cardTotal2 ? report.cardTotal2.toFixed(2) : '' }}
             </td>
             <th colspan="" class="text-right text-nowrap text-goods">∑ карта</th>
-            <td colspan="" class="text-goods">{{ report && report.cardTotal1 ? report.cardTotal1.toFixed(2) : 0 }}</td>
+            <td colspan="" class="text-goods">
+              {{ report && report.cardTotal1 ? report.cardTotal1.toFixed(2) : '' }}
+            </td>
             <td colspan="5"></td>
           </tr>
           <tr>
             <th colspan="6" class="text-right text-nowrap text-service">∑ безнал</th>
-            <td colspan="" class="text-service">{{
-                report && report.bankTotal2 ? report.bankTotal2.toFixed(2) : 0
-              }}
+            <td colspan="" class="text-service">
+              {{ report && report.bankTotal2 ? report.bankTotal2.toFixed(2) : '' }}
             </td>
             <th colspan="" class="text-right text-nowrap text-goods">∑ безнал</th>
-            <td colspan="" class="text-goods">{{ report && report.bankTotal1 ? report.bankTotal1.toFixed(2) : 0 }}</td>
+            <td colspan="" class="text-goods">
+              {{ report && report.bankTotal1 ? report.bankTotal1.toFixed(2) : '' }}
+            </td>
             <td colspan="5"></td>
           </tr>
           <tr>
             <th colspan="6" class="text-right text-service">Итого</th>
-            <td colspan="" class="text-service">{{ report && report.total2 ? report.total2.toFixed(2) : 0 }}</td>
+            <td colspan="" class="text-service">
+              {{ report && report.total2 ? report.total2.toFixed(2) : '' }}
+            </td>
             <th class="text-goods">Итого</th>
-            <td class="text-goods">{{ report && report.total1 ? report.total1.toFixed(2) : 0 }}</td>
-            <td colspan="5">{{ report && report.workerTotal ? report.workerTotal.toFixed(2) : 0 }}</td>
+            <td class="text-goods">
+              {{ report && report.total1 ? report.total1.toFixed(2) : '' }}
+            </td>
+            <td colspan="5">
+              {{ report && report.workerTotal ? report.workerTotal.toFixed(2) : '' }}
+            </td>
           </tr>
           <tr>
             <th colspan="6"></th>
             <th colspan="" class="text-right text-nowrap">∑ нал</th>
             <td colspan="2">
               {{
-                report && report.cacheTotal1 && report.cacheTotal2 ? (report.cacheTotal1 + report.cacheTotal2).toFixed(2) : 0
+                report && report.cacheTotal1 && report.cacheTotal2 ? (report.cacheTotal1 + report.cacheTotal2).toFixed(2) : ''
               }}
             </td>
             <td colspan="6"></td>
@@ -156,7 +182,7 @@
             <th colspan="" class="text-right text-nowrap">∑ карта</th>
             <td colspan="2">
               {{
-                report && report.cardTotal1 && report.cardTotal2 ? (report.cardTotal1 + report.cardTotal2).toFixed(2) : 0
+                report && report.cardTotal1 && report.cardTotal2 ? (report.cardTotal1 + report.cardTotal2).toFixed(2) : ''
               }}
             </td>
             <td colspan="6"></td>
@@ -166,7 +192,7 @@
             <th colspan="" class="text-right text-nowrap">∑ безнал</th>
             <td colspan="2">
               {{
-                report && report.bankTotal1 && report.bankTotal2 ? (report.bankTotal1 + report.bankTotal2).toFixed(2) : 0
+                report && report.bankTotal1 && report.bankTotal2 ? (report.bankTotal1 + report.bankTotal2).toFixed(2) : ''
               }}
             </td>
             <td colspan="6"></td>
@@ -176,7 +202,7 @@
             <th colspan="" class="text-right text-nowrap">Всего</th>
             <td colspan="2">
               {{
-                report && report.goodsTotal && report.serviceTotal ? (report.goodsTotal + report.serviceTotal).toFixed(2) : 0
+                report && report.goodsTotal && report.serviceTotal ? (report.goodsTotal + report.serviceTotal).toFixed(2) : ''
               }}
             </td>
             <td colspan="6"></td>
@@ -244,7 +270,7 @@ export default {
       let dateFrom = moment(self.dateFrom).format('YYYY-MM-DD');
       let dateTo = moment(self.dateTo).format('YYYY-MM-DD');
 
-      axios.get(`/api/shop/report/?dateFrom=${dateFrom}&dateTo=${dateTo}&area=user&export=excel`)
+      axios.get(`/api/shop/report/?dateFrom=${dateFrom}&dateTo=${dateTo}&area=shop&export=excel`)
           .then(function (resp) {
             const filename = resp.data.filename;
             const fileContent = resp.data.file;
@@ -320,35 +346,6 @@ export default {
       console.log(idx)
       this.order.items.splice(idx, 1);
     },
-  },
-  computed: {
-    orderTotal: function () {
-      if (!this.order) {
-        return [0, 0]
-      }
-      let total1 = 0;
-      let total2 = 0;
-      let price1 = 0;
-      let price2 = 0;
-      let item
-      for (let c = 0; c < this.order.items.length; c++) {
-        item = this.order.items[c]
-        if (item.priceType.value == 'S') {
-          price1 = item.price1
-          price2 = item.price2
-        } else if (item.priceType.value == 'D') {
-          price1 = item.price1_d
-          price2 = item.price2_d
-        } else if (item.priceType.value == 'D2') {
-          price1 = item.price1_d2
-          price2 = item.price2_d2
-        }
-
-        total1 += price1 * item.qty
-        total2 += price2 * item.qty
-      }
-      return [total1, total2]
-    }
   },
 
 }

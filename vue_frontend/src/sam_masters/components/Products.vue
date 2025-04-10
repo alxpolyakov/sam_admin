@@ -174,7 +174,9 @@ saveGroupnewProduct
                   <hot-column title="Скидка1" data="price2_d" :settings="numSettings"></hot-column>
                   <hot-column title="Скидка2" data="price2_d2" :settings="numSettings"></hot-column>
                   <hot-column title="Остаток" data="shop_stock"></hot-column>
-                  <hot-column :settings="btnSettings"><button-renderer hot-renderer></button-renderer></hot-column>
+                  <hot-column :settings="btnSettings">
+                    <button-renderer hot-renderer></button-renderer>
+                  </hot-column>
                 </hot-table>
               </div>
               <div class="col-12" v-if="category.product_type === 'G'">
@@ -188,7 +190,9 @@ saveGroupnewProduct
                   <hot-column title="Скидка1" data="price1_d" :settings="numSettings"></hot-column>
                   <hot-column title="Скидка2" data="price1_d2" :settings="numSettings"></hot-column>
                   <hot-column title="Остаток" data="shop_stock"></hot-column>
-                  <hot-column :settings="btnSettings"><button-renderer hot-renderer></button-renderer></hot-column>
+                  <hot-column :settings="btnSettings">
+                    <button-renderer hot-renderer></button-renderer>
+                  </hot-column>
                 </hot-table>
               </div>
             </div>
@@ -218,42 +222,44 @@ saveGroupnewProduct
           <div id="groups" class="tab-pane">
             <table class="table table-sm">
               <thead>
-                <tr>
-                  <th>#</th>
-                  <th>Наименование</th>
-                  <th>Активна</th>
-                  <th>Тип</th>
-                  <th>Процент рабочего</th>
-                  <th></th>
-                </tr>
+              <tr>
+                <th>#</th>
+                <th>Наименование</th>
+                <th>Активна</th>
+                <th>Тип</th>
+                <th>Процент рабочего</th>
+                <th>Со скидкой</th>
+                <th></th>
+              </tr>
               </thead>
               <tbody>
-                <tr v-for="(c, i) in categories" :key="c.id">
-                  <td v-text="i+1"></td>
-                  <td v-text="c.name"></td>
-                  <td>
-                    <div  class="form-check">
-                      <input class="form-check-input" type="checkbox" v-model="c.is_active">
-                    </div>
-                  </td>
-                  <td class="form-group">
-                    <select v-model="c.product_type" class="form-control form-control-xs">
-                      <option value="S">Услуга</option>
-                      <option value="G">Продажа</option>
-                    </select>
-                  </td>
-                  <td class="form-group input-3-digits">
-                    <input type="number" v-model="c.percent" class="form-control form-control-xs" size="3">
-                  </td>
-                  <td class="btn-group-xs nowrap">
-                    <button class="btn btn-xs btn-primary" @click="saveGroup(c)">
-                      <i class="fa-solid fa-floppy-disk"></i>
-                    </button>
-                    <button class="btn btn-xs btn-danger" @click="deleteCategory(c)">
-                      <i class="fa-solid fa-trash"></i>
-                    </button>
-                  </td>
-                </tr>
+              <tr v-for="(c, i) in categories" :key="c.id">
+                <td v-text="i+1"></td>
+                <td v-text="c.name"></td>
+                <td>
+                  <input class="form-check" type="checkbox" v-model="c.is_active">
+                </td>
+                <td class="form-group">
+                  <select v-model="c.product_type" class="form-control form-control-xs">
+                    <option value="S">Услуга</option>
+                    <option value="G">Продажа</option>
+                  </select>
+                </td>
+                <td class="form-group input-3-digits">
+                  <input type="number" v-model="c.percent" class="form-control form-control-xs" size="3">
+                </td>
+                <td>
+                  <input type="checkbox" v-model="c.is_discounted" class="form-check" size="3">
+                </td>
+                <td class="btn-group-xs nowrap">
+                  <button class="btn btn-xs btn-primary" @click="saveGroup(c)">
+                    <i class="fa-solid fa-floppy-disk"></i>
+                  </button>
+                  <button class="btn btn-xs btn-danger" @click="deleteCategory(c)">
+                    <i class="fa-solid fa-trash"></i>
+                  </button>
+                </td>
+              </tr>
               </tbody>
             </table>
           </div>
@@ -300,7 +306,10 @@ registerAllModules()
 
 const ButtonRenderer = {
   // template: '<div><i style="color: #a9a9a9">Row: {{row}}, column: {{col}},</i> value: {{value}}</div>',
-  template: `<div class="btn-group-xs"><button class="btn btn-xs btn-danger" @click="deleteRow(row)"><i class="fa-solid fa-trash"></i></button></div>`,
+  template: `
+    <div class="btn-group-xs">
+      <button class="btn btn-xs btn-danger" @click="deleteRow(row)"><i class="fa-solid fa-trash"></i></button>
+    </div>`,
   data() {
     return {
       // We'll need to define properties in our data object,
@@ -325,7 +334,7 @@ const ButtonRenderer = {
     }
   },
   methods: {
-    deleteRow(row){
+    deleteRow(row) {
       this.$parent.$parent.$parent.deleteProductByIndex(row)
     }
   }
@@ -450,7 +459,7 @@ export default {
         this.$refs.hotTableComponent.hotInstance.loadData(this.products)
       }
     },
-    deleteProductByIndex(idx){
+    deleteProductByIndex(idx) {
       let self = this
       let product = self.products[idx]
       axios.delete(`/api/product/${product.id}/`).then(function () {
@@ -460,18 +469,18 @@ export default {
         alert(err.data.error)
       })
     },
-    deleteCategory(grp){
+    deleteCategory(grp) {
       let self = this;
-      axios.delete(`/api/group/${grp.id}/edit/`).then(function (){
+      axios.delete(`/api/group/${grp.id}/edit/`).then(function () {
         alert('Группа удалена')
         let n;
-        for (let c=0;c<self.categories.length;c++) {
-          if(self.categories[c].id === grp.id){
+        for (let c = 0; c < self.categories.length; c++) {
+          if (self.categories[c].id === grp.id) {
             n = c;
             break
           }
         }
-        if(n){
+        if (n) {
           self.categories.splice(n, 1);
         }
       }).catch(function (err) {
@@ -627,9 +636,11 @@ export default {
 htpml, body {
   overflow: scroll !important;
 }
+
 .input-3-digits {
   width: 3rem;
 }
+
 .handsontable .btn-group-xs .btn-xs {
   font-size: 0.7rem;
 }

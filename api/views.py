@@ -26,7 +26,7 @@ from django.utils.timezone import now
 from django.db.models import Sum, Q, F, Count
 from django.db.models.expressions import RawSQL, Subquery, OuterRef
 from django.db import connection, transaction
-from decimal import Decimal
+from decimal import Decimal, ROUND_HALF_UP
 from datetime import timedelta, datetime
 from functools import reduce
 from operator import or_
@@ -60,27 +60,17 @@ class CategoryProductsListAPIView(ListAPIView):
         shop_only = self.request.query_params.get("shopOnly")
         category = KeyType.objects.get(id=cat_id)
         if shop_only:
-            return (
-                Product.objects
-                .filter(
-                    is_active=True,
-                    group__id=cat_id
-                )
-                .annotate(
-                    shop_qty=Sum('shop_stock__in_stock'))
-                .order_by('sku')
-            )
-        print(category)
+            return (Product.objects.filter(is_active=True, group__id=cat_id)
+                    .annotate(shop_qty=Sum('shop_stock__in_stock'))
+                    .order_by('sku')
+                    )
         if category.name != 'Услуги':
-            qs = Product.objects.filter(
-                is_active=True,
-                group__id=cat_id,
-            ).annotate(
-                shop_qty=Sum('shop_stock__in_stock', filter=Q(shop_stock__shop_id=shop_id))
-            ).order_by('sku').filter(shop_qty__isnull=False)
+            qs = (Product.objects.filter(is_active=True, group__id=cat_id)
+                  .annotate(shop_qty=Sum('shop_stock__in_stock', filter=Q(shop_stock__shop_id=shop_id)))
+                  .order_by('sku')
+                  .filter(shop_qty__isnull=False))
         else:
             qs = Product.objects.filter(is_active=True, group__id=cat_id).order_by('sku')
-        print(qs.query)
         _type = self.request.GET.get('type', None)
         if _type in ['G', 'S']:
             qs = qs.filter(type=_type)
@@ -150,6 +140,11 @@ class OrderView(APIView):
 
     def delete(self, request, pk, *args, **kwargs):
         order = Order.objects.get(user=request.user, id=pk)
+
+        bw = Order.objects.filter(user=request.user, waste_back_id=order.id)
+        if bw.exists():
+            bw.delete()
+
         order.delete()
         return Response('Ok')
 
@@ -158,24 +153,17 @@ class OrderView(APIView):
             order = Order.objects.get(id=pk)
             data = request.data
 
-            # Общие проверки
             if not any(key in data for key in ['waste', 'back', 'request']):
                 return Response({'message': 'Не указан тип операции (waste/back/request)'}, status=400)
 
-            # Проверка доступного количества для возврата/брака
-            def get_available_quantity(order_obj):
-                # Сумма уже возвращенных/забракованных товаров по этой позиции
-                existing_operations = Waste.objects.filter(
-                    order__product=order_obj.product,
-                    order__shop=order_obj.shop,
-                    order__client=order_obj.client
+            def get_available_quantity(order):
+                total_processed = Waste.objects.filter(
+                    source_order=order
                 ).aggregate(
-                    total_back=Coalesce(Sum('back_qty'), 0),
-                    total_waste=Coalesce(Sum('waste_qty'), 0))
+                    total=Coalesce(Sum('waste_qty') + Sum('back_qty'), 0)
+                )['total']
+                return max(order.quantity - total_processed, 0)
 
-                return order_obj.quantity - (existing_operations['total_back'] + existing_operations['total_waste'])
-
-            # Обработка брака
             if 'waste' in data:
                 try:
                     qty = int(data.get('waste', 0))
@@ -195,7 +183,6 @@ class OrderView(APIView):
                 except ValueError:
                     return Response({'message': 'Неверное количество брака'}, status=400)
 
-            # Обработка возврата
             elif 'back' in data:
                 try:
                     qty = int(data.get('back', 0))
@@ -215,7 +202,6 @@ class OrderView(APIView):
                 except ValueError:
                     return Response({'message': 'Неверное количество возврата'}, status=400)
 
-            # Обработка заявки (без изменений)
             elif 'request' in data:
                 try:
                     qty = int(data.get('request', 0))
@@ -246,9 +232,15 @@ class OrderView(APIView):
             total1=0,
             total2=0,
             worker_sub_total=0,
-            payment_type=order.payment_type
+            payment_type=order.payment_type,
+            waste_back_id=order.id,
         )
-        Waste.objects.create(order=new_order, ts=now(), waste_qty=qty)
+        Waste.objects.create(
+            order=new_order,
+            source_order=order,  # Связь с исходным ордером
+            ts=now(),
+            waste_qty=qty
+        )
 
     def _create_return_order(self, order, qty):
         new_order = Order.objects.create(
@@ -263,10 +255,12 @@ class OrderView(APIView):
             total1=-order.price1 * qty,
             total2=-order.price2 * qty,
             worker_sub_total=-(order.price1 * qty + order.price2 * qty) * order.product.group.percent / 100,
-            payment_type=order.payment_type
+            payment_type=order.payment_type,
+            waste_back_id=order.id,
         )
         Waste.objects.create(
             order=new_order,
+            source_order=order,  # Связь с исходным ордером
             ts=now(),
             back_qty=qty,
             total1=order.price1 * qty,
@@ -304,13 +298,10 @@ class ReportView(APIView):
         self.dateTo = date_to
         self.dateFrom = date_from
 
-        qs = Order.objects.filter(
-            ts__date__gte=date_from, ts__date__lte=date_to,
-        ).select_related(
-            'product', 'product__group', 'user').annotate(
-            waste_qty=Sum('waste__waste_qty'),
-            back_qty=Sum('waste__back_qty')
-        )
+        qs = (Order.objects.filter(ts__date__gte=date_from, ts__date__lte=date_to)
+              .select_related('product', 'product__group', 'user')
+              .annotate(waste_qty=Sum('waste__waste_qty'), back_qty=Sum('waste__back_qty')))
+
         area = request.GET.get('area', 'shop')
         if area == 'shop':
             qs = qs.filter(shop_id=request.session.get('shop_id'))
@@ -393,17 +384,46 @@ class ReportView(APIView):
         return Response(res)
 
     def export_to_excel(self, report):
+
+        def fd_(value):
+            """Форматирует Decimal с 2 знаками после запятой"""
+            if value is None:
+                return ''
+            try:
+                return str(Decimal(value).quantize(Decimal('0.00'), rounding=ROUND_HALF_UP))
+            except:
+                return ''
+
+        shop_name = report['orders'][0]['shop']['name'] if report['orders'] else "Отчет"
+        current_date = datetime.now().strftime('%Y-%m-%d')
+
         wb = Workbook()
         ws = wb.active
 
         # Заголовок отчета
-        title = f"Отчет по заказам с {self.dateFrom} по {self.dateTo}"
+        title = f"Отчет по заказам с {self.dateFrom} по {self.dateTo} - {shop_name} - (сформирован{current_date})"
         ws['A1'].value = title
         ws['A1'].font = Font(bold=True, size=14)
 
-        # Заголовки столбцов
-        col_headers = ['№', 'Группа', 'Наименование', 'Вид оплаты', 'Кол-во', 'Цена-усл.', 'Сумма-усл.',
-                       'Цена-пр.', 'Сумма-пр.', 'З/П', 'Мастер', 'Мастерская', 'Дата', 'Время']
+        # Заголовки групп столбцов во 2-й строке
+        ws.merge_cells('F2:G2')
+        ws['F2'].value = "Услуги"
+        ws['F2'].alignment = Alignment(horizontal='center')
+        ws['F2'].font = Font(bold=True)
+
+        ws.merge_cells('H2:I2')
+        ws['H2'].value = "Продажи"
+        ws['H2'].alignment = Alignment(horizontal='center')
+        ws['H2'].font = Font(bold=True)
+
+        ws.merge_cells('J2:J2')
+        ws['J2'].value = "З/П"
+        ws['J2'].alignment = Alignment(horizontal='center')
+        ws['J2'].font = Font(bold=True)
+
+        # Заголовки столбцов в 3-й строке
+        col_headers = ['№', 'Группа', 'Наименование', 'Вид оплаты', 'Кол-во', 'Цена', 'Сумма',
+                       'Цена', 'Сумма', 'З/П', 'Мастер', 'Мастерская', 'Дата', 'Время']
         col_widths = [5, 35, 50, 15, 5, 8, 8, 8, 8, 7, 30, 45, 12, 10]
 
         # Настройка ширины столбцов
@@ -418,7 +438,7 @@ class ReportView(APIView):
         fill = PatternFill(fill_type='solid', start_color='00CCCCCC', end_color='00CCCCCC')
         border = Border(top=thin, left=thin, right=thin, bottom=thin)
 
-        # Запись заголовков
+        # Запись заголовков в 3-ю строку
         for col_num, header in enumerate(col_headers, 1):
             cell = ws.cell(row=3, column=col_num, value=header)
             cell.font = font_10
@@ -430,7 +450,19 @@ class ReportView(APIView):
             "B": 'Безналичный',
             "K": 'Карточка',
         }
-        # Запись данных
+
+        row_num = 11
+
+        ws.merge_cells(start_row=row_num, start_column=6, end_row=row_num, end_column=7)
+        ws.cell(row=row_num, column=6, value="Услуги").font = Font(bold=True)
+        ws.cell(row=row_num, column=6).alignment = Alignment(horizontal='center')
+
+        ws.merge_cells(start_row=row_num, start_column=8, end_row=row_num, end_column=9)
+        ws.cell(row=row_num, column=8, value="Продажи").font = Font(bold=True)
+        ws.cell(row=row_num, column=8).alignment = Alignment(horizontal='center')
+
+        ws.cell(row=row_num, column=10, value="З/П").font = Font(bold=True)
+        ws.cell(row=row_num, column=10).alignment = Alignment(horizontal='center')
         row_num = 4
         for idx, item in enumerate(report['orders']):
             waste = item['waste_qty']
@@ -443,11 +475,16 @@ class ReportView(APIView):
             ws.cell(row=row_num, column=3, value=item['name'])
             ws.cell(row=row_num, column=4, value=PT.get(item['payment_type'], '') + waste_ + back_)
             ws.cell(row=row_num, column=5, value=item['quantity'])
-            ws.cell(row=row_num, column=6, value=item['product']['price2'])
-            ws.cell(row=row_num, column=7, value=item['total2'])
-            ws.cell(row=row_num, column=8, value=item['product']['price1'])
-            ws.cell(row=row_num, column=9, value=item['total1'])
-            ws.cell(row=row_num, column=10, value=item['worker_sub_total'])
+            ws.cell(row=row_num, column=6,
+                    value=fd_(item['price']) if item['type'] == 'S' and item['price'] != 0 else '')
+            ws.cell(row=row_num, column=7,
+                    value=fd_(item['total']) if item['type'] == 'S' and item['total'] != 0 else '')
+            ws.cell(row=row_num, column=8,
+                    value=fd_(item['price']) if item['type'] == 'G' and item['price'] != 0 else '')
+            ws.cell(row=row_num, column=9,
+                    value=fd_(item['total']) if item['type'] == 'G' and item['total'] != 0 else '')
+            ws.cell(row=row_num, column=10,
+                    value='' if Decimal(item['worker_sub_total']) == 0 else fd_(item['worker_sub_total']))
             ws.cell(row=row_num, column=11, value=item['user']['username'])
             ws.cell(row=row_num, column=12, value=item['shop']['name'])
             ws.cell(row=row_num, column=13, value=item['ts'].split('T')[0])
@@ -461,56 +498,59 @@ class ReportView(APIView):
 
             row_num += 1
 
-        # Добавление итоговых строк
-        row_num += 1  # Пропуск строки перед итогами
+        row_num += 1
 
-        # Итоговые суммы
         ws.cell(row=row_num, column=6, value="∑ нал").font = Font(bold=True)
-        ws.cell(row=row_num, column=7, value=report['cacheTotal2']).font = Font(bold=True)
+        ws.cell(row=row_num, column=7,
+                value=fd_(report['cacheTotal2']) if report['cacheTotal2'] != 0 else '').font = Font(bold=True)
         ws.cell(row=row_num, column=8, value="∑ нал").font = Font(bold=True)
-        ws.cell(row=row_num, column=9, value=report['cacheTotal1']).font = Font(bold=True)
+        ws.cell(row=row_num, column=9,
+                value=fd_(report['cacheTotal1']) if report['cacheTotal1'] != 0 else '').font = Font(bold=True)
         row_num += 1
 
         ws.cell(row=row_num, column=6, value="∑ карта").font = Font(bold=True)
-        ws.cell(row=row_num, column=7, value=report['cardTotal2']).font = Font(bold=True)
+        ws.cell(row=row_num, column=7,
+                value=fd_(report['cardTotal2']) if report['cardTotal2'] != 0 else '').font = Font(bold=True)
         ws.cell(row=row_num, column=8, value="∑ карта").font = Font(bold=True)
-        ws.cell(row=row_num, column=9, value=report['cardTotal1']).font = Font(bold=True)
+        ws.cell(row=row_num, column=9,
+                value=fd_(report['cardTotal1']) if report['cardTotal1'] != 0 else '').font = Font(bold=True)
         row_num += 1
 
         ws.cell(row=row_num, column=6, value="∑ безнал").font = Font(bold=True)
-        ws.cell(row=row_num, column=7, value=report['bankTotal2']).font = Font(bold=True)
+        ws.cell(row=row_num, column=7,
+                value=fd_(report['bankTotal2']) if report['bankTotal2'] != 0 else '').font = Font(bold=True)
         ws.cell(row=row_num, column=8, value="∑ безнал").font = Font(bold=True)
-        ws.cell(row=row_num, column=9, value=report['bankTotal1']).font = Font(bold=True)
+        ws.cell(row=row_num, column=9,
+                value=fd_(report['bankTotal1']) if report['bankTotal1'] != 0 else '').font = Font(bold=True)
         row_num += 1
 
         ws.cell(row=row_num, column=6, value="Итого").font = Font(bold=True)
-        ws.cell(row=row_num, column=7, value=report['total2']).font = Font(bold=True)
+        ws.cell(row=row_num, column=7, value=fd_(report['total2']) if report['total2'] != 0 else '').font = Font(
+            bold=True)
         ws.cell(row=row_num, column=8, value="Итого").font = Font(bold=True)
-        ws.cell(row=row_num, column=9, value=report['total1']).font = Font(bold=True)
-        ws.cell(row=row_num, column=10, value=report['workerTotal']).font = Font(bold=True)
+        ws.cell(row=row_num, column=9, value=fd_(report['total1']) if report['total1'] != 0 else '').font = Font(
+            bold=True)
+        ws.cell(row=row_num, column=10,
+                value=fd_(report['workerTotal']) if report['workerTotal'] != 0 else '').font = Font(bold=True)
         row_num += 1
 
         ws.cell(row=row_num, column=6, value="Всего").font = Font(bold=True)
-        ws.cell(row=row_num, column=7, value=report['total2'] + report['total1']).font = Font(bold=True)
+        ws.cell(row=row_num, column=7, value=fd_(report['total2'] +
+                                                 report['total1']) if (report['total2'] + report[
+            'total1']) != 0 else '').font = Font(bold=True)
 
-        # Сохранение файла во временный файл
         with NamedTemporaryFile(delete=False, suffix='.xlsx') as tmp_file:
             tmp_file_name = tmp_file.name
             wb.save(tmp_file_name)
 
-        # Получение имени магазина для названия файла
-        shop_name = report['orders'][0]['shop']['name'] if report['orders'] else "Отчет"
-        current_date = datetime.now().strftime('%Y-%m-%d')
         report_name = f"{shop_name}-{current_date}.xlsx"
 
-        # Открытие временного файла и создание FileResponse
         fp = open(tmp_file_name, 'rb')
         response = JsonResponse({
             'filename': report_name,
             'file': base64.b64encode(open(tmp_file_name, 'rb').read()).decode('utf-8'),
         })
 
-        # Удаление временного файла после отправки
         response['X-File-Delete'] = tmp_file_name
 
         return response
