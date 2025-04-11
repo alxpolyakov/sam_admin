@@ -31,8 +31,41 @@
         ></button>
       </div>
     </div>
-    <div class="row mt-5" v-if="order.paymentType === 'B'">
-      <div class="form-group col-12">
+
+
+    <div class="row">
+      <div class="col-12">
+
+  <div class="form-group mb-2 mt-2 btn-group btn-group-toggle" data-toggle="buttons">
+  <label class="btn btn-sm"
+         style="width: 100px"
+         :class="{'btn-info': order.paymentType === 'N', 'btn-outline-info': order.paymentType !== 'N'}">
+    <input type="radio"
+           v-model="order.paymentType"
+           name="payment-type"
+           class="d-none" value="N">Наличный
+  </label>
+
+  <label class="btn btn-sm"
+         style="width: 100px"
+         :class="{'btn-info': order.paymentType === 'B', 'btn-outline-info': order.paymentType !== 'B'}">
+    <input type="radio"
+           v-model="order.paymentType"
+           name="payment-type"
+           class="d-none" value="B">Безналичный
+  </label>
+
+  <label class="btn btn-sm"
+         style="width: 100px"
+         :class="{'btn-info': order.paymentType === 'K', 'btn-outline-info': order.paymentType !== 'K'}">
+    <input type="radio"
+           v-model="order.paymentType"
+           name="payment-type"
+           class="d-none" value="K">Карточка
+  </label>
+</div>
+        <div class="row mt-2" v-if="order.paymentType === 'B'">
+      <div class="form-group col-5">
         <autocomplete
             :search="searchClient"
             placeholder="Укажите название или УНП юридического лица"
@@ -43,32 +76,10 @@
       </div>
     </div>
 
-    <div class="row">
-      <div class="col-12">
-        <div class="form-group mb-0">
-          <div class="form-check-inline">
-            <label class="form-check-label">
-              <input type="radio" v-model="order.paymentType"
-                     name="payment-type"
-                     class="form-check-input" value="N">Нал</label>
-          </div>
-          <div class="form-check-inline">
-            <label class="form-check-label">
-              <input type="radio" v-model="order.paymentType"
-                     name="payment-type"
-                     class="form-check-input" value="B">Безналичный</label>
-          </div>
-          <div class="form-check-inline">
-            <label class="form-check-label">
-              <input type="radio" v-model="order.paymentType"
-                     name="payment-type"
-                     class="form-check-input" value="K">Карточка</label>
-          </div>
-        </div>
       </div>
     </div>
     <div class="row">
-      <div class="col-5 product-search">
+      <div class="col-5 product-search" style="">
         <vue-bootstrap-autocomplete
             ref="productSearch"
             class=""
@@ -92,38 +103,51 @@
         </vue-bootstrap-autocomplete>
         <div class="row ">
           <div class="col-12">
-            <div class="form-check-inline">
-              <label class="form-check-label">
-                <input type="radio" v-model="order.priceType"
-                       :name="'priceType'"
-                       class="form-check-input"
-                       value="S">
-                Стандарт <span v-if="selectedProduct">{{
-                  (parseFloat(selectedProduct.price1) + parseFloat(selectedProduct.price2)).toFixed(2)
-                }}</span>
-              </label>
-            </div>
-            <div class="form-check-inline">
-              <label class="form-check-label">
-                <input type="radio" v-model="order.priceType"
-                       :name="'priceType'"
-                       class="form-check-input" value="D">
-                Скидка <span v-if="selectedProduct">{{
-                  (parseFloat(selectedProduct.price1_d) + parseFloat(selectedProduct.price2_d)).toFixed(2)
-                }}</span>
-              </label>
-            </div>
-            <div class="form-check-inline">
-              <label class="form-check-label">
-                <input type="radio" v-model="order.priceType"
-                       :name="'priceType'"
-                       class="form-check-input" value="D2">
-                Скидка2 <span
-                  v-if="selectedProduct">{{
-                  (parseFloat(selectedProduct.price1_d2) + parseFloat(selectedProduct.price2_d2)).toFixed(2)
-                }}</span>
-              </label>
-            </div>
+
+<div class="btn-group btn-group-toggle mt-2">
+  <!-- Стандартная цена -->
+  <label v-if="selectedProduct && selectedProduct.price1 && selectedProduct.price2"
+         class="btn btn-sm"
+         style="width: 100px; font-size: 13px"
+         title="Стандарт"
+         :class="{'btn-info': order.priceType === 'S', 'btn-outline-info': order.priceType !== 'S'}">
+    <input type="radio"
+           v-model="order.priceType"
+           name="priceType"
+           class="d-none"
+           value="S">
+    {{(parseFloat(selectedProduct.price1) + parseFloat(selectedProduct.price2)).toFixed(2)}}
+  </label>
+
+  <!-- Скидка 1 -->
+  <label v-if="selectedProduct && selectedProduct.price1_d && selectedProduct.price2_d"
+         class="btn btn-sm"
+         style="width: 100px; font-size: 13px"
+         title="Скидка-1"
+         :class="{'btn-info': order.priceType === 'D', 'btn-outline-info': order.priceType !== 'D'}">
+    <input type="radio"
+           v-model="order.priceType"
+           name="priceType"
+           class="d-none"
+           value="D">
+    {{(parseFloat(selectedProduct.price1_d) + parseFloat(selectedProduct.price2_d)).toFixed(2)}}
+  </label>
+
+  <!-- Скидка 2 -->
+  <label v-if="selectedProduct && selectedProduct.price1_d2 && selectedProduct.price2_d2"
+         class="btn btn-sm"
+         style="width: 100px; font-size: 13px"
+         title="Скидка-2"
+         :class="{'btn-info': order.priceType === 'D2', 'btn-outline-info': order.priceType !== 'D2'}">
+    <input type="radio"
+           v-model="order.priceType"
+           name="priceType"
+           class="d-none"
+           value="D2">
+    {{(parseFloat(selectedProduct.price1_d2) + parseFloat(selectedProduct.price2_d2)).toFixed(2)}}
+  </label>
+</div>
+
           </div>
         </div>
 
@@ -388,11 +412,13 @@ export default {
       this.report.orders.sort(this.compareObjects)
     },
     setCategory: function (category) {
+      NProgress.start();
       this.currentCategory = category;
       let self = this;
       axios.get(`/api/category/${self.currentCategory.id}/products/`).then(function (resp) {
         console.log(resp)
         self.categoryProducts = resp.data;
+        NProgress.done();
       }).catch(function (err) {
         console.log(err)
       })
@@ -470,6 +496,7 @@ export default {
     },
 
     saveOrder: function () {
+      NProgress.start();
       let self = this;
       console.log(self.order.client, self.order.paymentType);
 
@@ -497,6 +524,7 @@ export default {
             self.client = null;
             self.productsQuery = null;
             self.getReport();
+            NProgress.done();
           })
           .catch(function (error) {
             console.log(error.response.data.message);
@@ -504,10 +532,12 @@ export default {
           });
     },
     getReport: function () {
+      NProgress.start();
       let self = this;
       let dateFrom = moment(self.dateFrom).format('YYYY-MM-DD');
       axios.get(`/api/shop/report/?dateFrom=${dateFrom}&dateTo=${dateFrom}&area=shop`).then(function (resp) {
         console.log(resp.data)
+        NProgress.done();
         self.report = resp.data
       }).catch(function (err) {
         console.log(err)
