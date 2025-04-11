@@ -55,11 +55,18 @@ const awn_options = {
         global: 2000,
     },
     maxNotifications: 2,
+    icons: {
+        enabled: false,
+    },
+
     labels: {
         success: '',
         info: '',
         warning: '',
-        error: ''
+        error: '',
+        confirm: '',
+        confirmOk: 'Да',
+        confirmCancel: 'Отмена',
     },
 };
 Vue.use(VueAWN, awn_options)

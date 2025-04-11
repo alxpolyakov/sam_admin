@@ -139,12 +139,27 @@ class OrderView(APIView):
         return Response({'order': order.id})
 
     def delete(self, request, pk, *args, **kwargs):
-        order = Order.objects.get(user=request.user, id=pk)
 
+        order = Order.objects.get(user=request.user, id=pk)
+        stock = ShopStock.objects.get(product=order.product, shop=order.shop)
+        wastes = Waste.objects.filter(order=order)
         bw = Order.objects.filter(user=request.user, waste_back_id=order.id)
+
+        # возвращаем на склад
+        stock.in_stock += order.quantity
+
         if bw.exists():
+            # возвращаем на склад с учетом позиций брака/возврата при удалении главного ордера
+            stock.in_stock -= bw.aggregate(total=Sum('quantity'))['total'] or 0
             bw.delete()
 
+        if wastes.exists():
+            wst = wastes.get()
+            # возвращаем на склад  при удалении ордера возврата/брака
+            stock.in_stock -= (wst.back_qty + wst.waste_qty + order.quantity)
+            stock.save()
+
+        stock.save()
         order.delete()
         return Response('Ok')
 
@@ -235,12 +250,16 @@ class OrderView(APIView):
             payment_type=order.payment_type,
             waste_back_id=order.id,
         )
-        Waste.objects.create(
+        waste = Waste.objects.create(
             order=new_order,
             source_order=order,  # Связь с исходным ордером
             ts=now(),
             waste_qty=qty
         )
+
+        stock = ShopStock.objects.get(shop=order.shop, product=order.product)
+        stock.in_stock += waste.waste_qty
+        stock.save()
 
     def _create_return_order(self, order, qty):
         new_order = Order.objects.create(
@@ -258,7 +277,7 @@ class OrderView(APIView):
             payment_type=order.payment_type,
             waste_back_id=order.id,
         )
-        Waste.objects.create(
+        waste = Waste.objects.create(
             order=new_order,
             source_order=order,  # Связь с исходным ордером
             ts=now(),
@@ -266,6 +285,9 @@ class OrderView(APIView):
             total1=order.price1 * qty,
             total2=order.price2 * qty
         )
+        stock = ShopStock.objects.get(shop=order.shop, product=order.product)
+        stock.in_stock += waste.back_qty
+        stock.save()
 
     def _create_product_request(self, order, user, qty):
         sunday = now() + timedelta(days=(6 - now().date().weekday()) % 7)
