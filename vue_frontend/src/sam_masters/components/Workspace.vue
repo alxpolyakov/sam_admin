@@ -31,44 +31,55 @@
         ></button>
       </div>
     </div>
-    <div class="row mt-5" v-if="order.paymentType === 'B'">
-      <div class="form-group col-12">
-        <autocomplete
-            :search="searchClient"
-            placeholder="Укажите название или УНП юридического лица"
-            aria-label="Укажите название или УНП юридического лица"
-            :get-result-value="getClientSearchValue"
-            @submit="onClientSelect"
-        ></autocomplete>
-      </div>
-    </div>
+
 
     <div class="row">
       <div class="col-12">
-        <div class="form-group mb-0">
-          <div class="form-check-inline">
-            <label class="form-check-label">
-              <input type="radio" v-model="order.paymentType"
-                     name="payment-type"
-                     class="form-check-input" value="N">Нал</label>
-          </div>
-          <div class="form-check-inline">
-            <label class="form-check-label">
-              <input type="radio" v-model="order.paymentType"
-                     name="payment-type"
-                     class="form-check-input" value="B">Безналичный</label>
-          </div>
-          <div class="form-check-inline">
-            <label class="form-check-label">
-              <input type="radio" v-model="order.paymentType"
-                     name="payment-type"
-                     class="form-check-input" value="K">Карточка</label>
+
+        <div class="form-group mb-2 mt-2 btn-group btn-group-toggle" data-toggle="buttons">
+          <label class="btn btn-sm"
+                 style="width: 100px"
+                 :class="{'btn-info': order.paymentType === 'N', 'btn-outline-info': order.paymentType !== 'N'}">
+            <input type="radio"
+                   v-model="order.paymentType"
+                   name="payment-type"
+                   class="d-none" value="N">Наличный
+          </label>
+
+          <label class="btn btn-sm"
+                 style="width: 100px"
+                 :class="{'btn-info': order.paymentType === 'B', 'btn-outline-info': order.paymentType !== 'B'}">
+            <input type="radio"
+                   v-model="order.paymentType"
+                   name="payment-type"
+                   class="d-none" value="B">Безналичный
+          </label>
+
+          <label class="btn btn-sm"
+                 style="width: 100px"
+                 :class="{'btn-info': order.paymentType === 'K', 'btn-outline-info': order.paymentType !== 'K'}">
+            <input type="radio"
+                   v-model="order.paymentType"
+                   name="payment-type"
+                   class="d-none" value="K">Карточка
+          </label>
+        </div>
+        <div class="row mt-2" v-if="order.paymentType === 'B'">
+          <div class="form-group col-5">
+            <autocomplete
+                :search="searchClient"
+                placeholder="Укажите название или УНП юридического лица"
+                aria-label="Укажите название или УНП юридического лица"
+                :get-result-value="getClientSearchValue"
+                @submit="onClientSelect"
+            ></autocomplete>
           </div>
         </div>
+
       </div>
     </div>
     <div class="row">
-      <div class="col-5 product-search">
+      <div class="col-5 product-search" style="">
         <vue-bootstrap-autocomplete
             ref="productSearch"
             class=""
@@ -92,48 +103,73 @@
         </vue-bootstrap-autocomplete>
         <div class="row ">
           <div class="col-12">
-            <div class="form-check-inline">
-              <label class="form-check-label">
-                <input type="radio" v-model="order.priceType"
-                       :name="'priceType'"
-                       class="form-check-input"
+
+            <div class="btn-group btn-group-toggle mt-2">
+              <!-- Стандартная цена -->
+              <label v-if="selectedProduct && selectedProduct.price1 && selectedProduct.price2"
+                     class="btn btn-sm"
+                     style="width: 100px; font-size: 13px"
+                     title="Стандарт"
+                     :class="{'btn-info': order.priceType === 'S', 'btn-outline-info': order.priceType !== 'S'}">
+                <input type="radio"
+                       v-model="order.priceType"
+                       name="priceType"
+                       class="d-none"
                        value="S">
-                Стандарт <span v-if="selectedProduct">{{
-                  (parseFloat(selectedProduct.price1) + parseFloat(selectedProduct.price2)).toFixed(2)
-                }}</span>
+                {{ (parseFloat(selectedProduct.price1) + parseFloat(selectedProduct.price2)).toFixed(2) }}
+              </label>
+
+              <!-- Скидка 1 -->
+              <label v-if="selectedProduct && selectedProduct.price1_d && selectedProduct.price2_d"
+                     class="btn btn-sm"
+                     style="width: 100px; font-size: 13px"
+                     title="Скидка-1"
+                     :class="{'btn-info': order.priceType === 'D', 'btn-outline-info': order.priceType !== 'D'}">
+                <input type="radio"
+                       v-model="order.priceType"
+                       name="priceType"
+                       class="d-none"
+                       value="D">
+                {{ (parseFloat(selectedProduct.price1_d) + parseFloat(selectedProduct.price2_d)).toFixed(2) }}
+              </label>
+
+              <!-- Скидка 2 -->
+              <label v-if="selectedProduct && selectedProduct.price1_d2 && selectedProduct.price2_d2"
+                     class="btn btn-sm"
+                     style="width: 100px; font-size: 13px"
+                     title="Скидка-2"
+                     :class="{'btn-info': order.priceType === 'D2', 'btn-outline-info': order.priceType !== 'D2'}">
+                <input type="radio"
+                       v-model="order.priceType"
+                       name="priceType"
+                       class="d-none"
+                       value="D2">
+                {{ (parseFloat(selectedProduct.price1_d2) + parseFloat(selectedProduct.price2_d2)).toFixed(2) }}
               </label>
             </div>
-            <div class="form-check-inline">
-              <label class="form-check-label">
-                <input type="radio" v-model="order.priceType"
-                       :name="'priceType'"
-                       class="form-check-input" value="D">
-                Скидка <span v-if="selectedProduct">{{
-                  (parseFloat(selectedProduct.price1_d) + parseFloat(selectedProduct.price2_d)).toFixed(2)
-                }}</span>
-              </label>
-            </div>
-            <div class="form-check-inline">
-              <label class="form-check-label">
-                <input type="radio" v-model="order.priceType"
-                       :name="'priceType'"
-                       class="form-check-input" value="D2">
-                Скидка2 <span
-                  v-if="selectedProduct">{{
-                  (parseFloat(selectedProduct.price1_d2) + parseFloat(selectedProduct.price2_d2)).toFixed(2)
-                }}</span>
-              </label>
-            </div>
+
           </div>
         </div>
 
       </div>
+
       <div class="col-1">
-        <input type="number" min="1" step="1" v-model="order.quantity" class="form-control">
+        <input type="number" min="1" step="1" v-model="order.quantity" class="form-control" style="min-width: 50px">
       </div>
+
       <div class="col-2">
         <button class="btn btn-primary" @click="saveOrder()">Добавить</button>
       </div>
+
+      <div class="col-1">
+        <input type="number" min="1" step="1" v-model="acceptQuantity" class="form-control" style="min-width: 50px">
+      </div>
+
+      <div class="col-2">
+        <button class="btn btn-primary" @click="acceptOrder()">Приходовать</button>
+      </div>
+
+
     </div>
     <div class="row mt-3">
       <div class="col-12">
@@ -316,6 +352,7 @@ export default {
   components: {VueBootstrapAutocomplete, Autocomplete},
   data() {
     return {
+      acceptQuantity: 1,
       staticRoot: '',
       categories: _categories,
       currentCategory: null,
@@ -360,6 +397,14 @@ export default {
 
   },
   methods: {
+    updateProductsData() {
+      if (this.currentCategory) {
+        this.setCategory(this.currentCategory) // Перезагружаем продукты текущей категории
+      }
+      if (this.productsQuery) {
+        this.searchProduct() // Перезагружаем результаты поиска
+      }
+    },
 
     compareObjects(a, b) {
       let dir = this.sortDir
@@ -388,14 +433,18 @@ export default {
       this.report.orders.sort(this.compareObjects)
     },
     setCategory: function (category) {
+      NProgress.start();
       this.currentCategory = category;
       let self = this;
-      axios.get(`/api/category/${self.currentCategory.id}/products/`).then(function (resp) {
-        console.log(resp)
-        self.categoryProducts = resp.data;
-      }).catch(function (err) {
-        console.log(err)
-      })
+      axios.get(`/api/category/${self.currentCategory.id}/products/`)
+          .then(function (resp) {
+            console.log(resp)
+            self.categoryProducts = resp.data;
+            NProgress.done();
+          })
+          .catch(function (err) {
+            console.log(err)
+          })
     },
     formatDate(value) {
       return moment(value).format('DD.MM.YYYY kk:mm:ss')
@@ -424,6 +473,7 @@ export default {
         axios.delete(`/api/order/${item.id}/`).then(function () {
           self.$awn.success('Заявка удалена')
           self.getReport()
+          self.updateProductsData();
         }).catch(function (err) {
           console.log(err)
         })
@@ -436,6 +486,7 @@ export default {
       axios.put(`/api/order/${item.id}/`, {back: qty}).then(function () {
         self.$awn.success('Возврат проведен, не забудьте сдать заготовку.')
         self.getReport()
+        self.updateProductsData()
       }).catch(function (error) {
         self.$awn.warning(error.response.data.message);
       });
@@ -448,6 +499,7 @@ export default {
       axios.put(`/api/order/${item.id}/`, {waste: qty}).then(function () {
         self.$awn.success('Брак проведен, не забудьте сдать заготовку.')
         self.getReport()
+        self.updateProductsData()
       }).catch(function (error) {
         self.$awn.warning(error.response.data.message);
       });
@@ -469,12 +521,65 @@ export default {
           });
     },
 
+
+    acceptOrder: function () {
+      let data = []
+      let self = this
+      if (!this.order.item || !this.order.item.id) {
+        this.$awn.warning('Выберите продукт для приходования')
+        return
+      }
+      if (!this.acceptQuantity || this.acceptQuantity < 1) {
+        this.$awn.warning('Укажите корректное количество')
+        return
+      }
+
+      // Получаем текущее количество из shop_stock
+      const currentQty = this.order.item.shop_stock || 0
+      const newQty = parseInt(currentQty) + parseInt(this.acceptQuantity)
+
+      // Подтверждение перед приходованием с указанием текущего и нового количества
+      const confirmMessage = `Вы уверены, что хотите добавить продукцию?\nТекущее кол-во: ${currentQty}\nДобавляемое кол-во: ${this.acceptQuantity}\nИтоговое кол-во: ${newQty}`;
+
+      if (!confirm(confirmMessage)) {
+        return;
+      }
+
+      data.push({id: self.order.item.id, qty: self.acceptQuantity})
+
+      axios.post('/api/products-accept/', data)
+          .then(function (resp) {
+            if (resp.data) {
+              self.$awn.success('Продукция добавлена в мастерскую')
+              self.acceptQuantity = 1 // Сбрасываем значение на 1
+              self.updateProductsData()
+            }
+          })
+          .catch(function (err) {
+            self.$awn.alert(err.response.data)
+            console.log(err)
+          })
+    },
     saveOrder: function () {
+      NProgress.start();
       let self = this;
-      console.log(self.order.client, self.order.paymentType);
+
+      // Проверки как в acceptOrder
+      if (!this.order.item || !this.order.item.id) {
+        this.$awn.warning('Выберите продукт для добавления');
+        NProgress.done();
+        return;
+      }
+
+      if (!this.order.quantity || this.order.quantity < 1) {
+        this.$awn.warning('Укажите корректное количество');
+        NProgress.done();
+        return;
+      }
 
       if (self.order.paymentType === 'B' && self.order.client === null) {
         self.$awn.warning('При выборе безналичной оплаты обязательно заполнение поля "Организация"');
+        NProgress.done();
         return;
       }
 
@@ -496,18 +601,23 @@ export default {
 
             self.client = null;
             self.productsQuery = null;
+            self.selectedProduct = null;
             self.getReport();
-          })
-          .catch(function (error) {
-            console.log(error.response.data.message);
-            self.$awn.error(error.response.data.message);
-          });
+            self.updateProductsData();
+            NProgress.done();
+          }).catch(function (error) {
+        console.log(error.response.data.message);
+        self.$awn.error(error.response.data.message);
+        NProgress.done();
+      });
     },
     getReport: function () {
+      NProgress.start();
       let self = this;
       let dateFrom = moment(self.dateFrom).format('YYYY-MM-DD');
       axios.get(`/api/shop/report/?dateFrom=${dateFrom}&dateTo=${dateFrom}&area=shop`).then(function (resp) {
         console.log(resp.data)
+        NProgress.done();
         self.report = resp.data
       }).catch(function (err) {
         console.log(err)
@@ -542,15 +652,6 @@ export default {
     },
     onProductSelect(item) {
       console.log(arguments)
-
-      // let default_type = this.priceTypes[0];
-      // let price1 = item.price1
-      // let price2 = item.price2
-      // this.order.item = {
-      //   product: item, qty: 1, priceType: JSON.parse(JSON.stringify(default_type)),
-      //   price1: price1, price2: price2, price1_d: item.price1_d, price1_d2: item.price1_d2,
-      //   price2_d: item.price2_d, price2_d2: item.price2_d2
-      // }
       this.selectedProduct = item
       this.order.item = item
     },
@@ -568,36 +669,6 @@ export default {
 
     }, 0)
   },
-  computed: {
-    orderTotal: function () {
-      if (!this.order) {
-        return [0, 0]
-      }
-      let total1 = 0;
-      let total2 = 0;
-      let price1 = 0;
-      let price2 = 0;
-      let item
-      for (let c = 0; c < this.order.items.length; c++) {
-        item = this.order.items[c]
-        if (item.priceType.value === 'S') {
-          price1 = item.price1
-          price2 = item.price2
-        } else if (item.priceType.value === 'D') {
-          price1 = item.price1_d
-          price2 = item.price2_d
-        } else if (item.priceType.value === 'D2') {
-          price1 = item.price1_d2
-          price2 = item.price2_d2
-        }
-
-        total1 += price1 * item.qty
-        total2 += price2 * item.qty
-      }
-      return [total1, total2]
-    }
-  },
-
 }
 </script>
 
