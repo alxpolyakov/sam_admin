@@ -106,11 +106,12 @@
 
             <div class="btn-group btn-group-toggle mt-2">
               <!-- Стандартная цена - всегда показываем -->
-              <label v-if="selectedProduct && (selectedProduct.price1 || selectedProduct.price2)"
-                     class="btn btn-sm"
-                     style="width: 100px; font-size: 13px"
-                     title="Стандарт"
-                     :class="{'btn-info': order.priceType === 'S', 'btn-outline-info': order.priceType !== 'S'}">
+              <label
+                  v-if="selectedProduct && (selectedProduct.price1 !== undefined || selectedProduct.price2 !== undefined)"
+                  class="btn btn-sm"
+                  style="width: 100px; font-size: 13px"
+                  title="Стандарт"
+                  :class="{'btn-info': order.priceType === 'S', 'btn-outline-info': order.priceType !== 'S'}">
                 <input type="radio"
                        v-model="order.priceType"
                        name="priceType"

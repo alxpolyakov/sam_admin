@@ -20,7 +20,7 @@ class AuthenticationForm(AuthenticationForm):
     username = UsernameField(widget=forms.TextInput(attrs={"autofocus": True}))
     shop = ShopChoiceField(queryset=Shop.objects.filter(id__gt=0).order_by('sort'),
 
-                                  label='Выберите мастерскую в которой вы будете работать')
+                           label='Выберите мастерскую в которой вы будете работать')
     password = forms.CharField(
         label=_("Password"),
         strip=False,
@@ -37,7 +37,7 @@ class AuthenticationForm(AuthenticationForm):
 
 
 class ShopSelectForm(forms.Form):
-    shop = ShopChoiceField(queryset=Shop.objects.order_by('sort'),
+    shop = ShopChoiceField(queryset=Shop.objects.filter(id__gt=0).order_by('sort'),
                            label='Выберите мастерскую')
 
 
@@ -52,6 +52,8 @@ class CustomUserCreationForm(UserCreationForm):
         if ('@', '.', '-', '+') in username:
             self.add_error('username', 'Symbols @/./-/+ are not allowed in username.')
         return cleaned_data
+
+
 # same for UserChangeForm
 
 
@@ -82,7 +84,6 @@ class ProductAddForm(forms.ModelForm):
 
 
 class SupplierForm(forms.ModelForm):
-
     required_css_class = "required"
 
     def __init__(self, *args, **kwargs):
@@ -108,7 +109,6 @@ class SupplierForm(forms.ModelForm):
 
 
 class SupplierOrderForm(forms.ModelForm):
-
     required_css_class = "required"
 
     def __init__(self, *args, **kwargs):

@@ -407,7 +407,6 @@ class ReportView(APIView):
         return Response(res)
 
     def export_to_excel(self, report):
-
         def fd_(value):
             """Форматирует Decimal с 2 знаками после запятой"""
             if value is None:
@@ -424,7 +423,7 @@ class ReportView(APIView):
         ws = wb.active
 
         # Заголовок отчета
-        title = f"Отчет по заказам с {self.dateFrom} по {self.dateTo} - {shop_name} - (сформирован{current_date})"
+        title = f"Отчет по заказам с {self.dateFrom} по {self.dateTo} - {shop_name} - (сформирован {current_date})"
         ws['A1'].value = title
         ws['A1'].font = Font(bold=True, size=14)
 
@@ -439,7 +438,6 @@ class ReportView(APIView):
         ws['H2'].alignment = Alignment(horizontal='center')
         ws['H2'].font = Font(bold=True)
 
-        ws.merge_cells('J2:J2')
         ws['J2'].value = "З/П"
         ws['J2'].alignment = Alignment(horizontal='center')
         ws['J2'].font = Font(bold=True)
@@ -464,7 +462,7 @@ class ReportView(APIView):
         # Запись заголовков в 3-ю строку
         for col_num, header in enumerate(col_headers, 1):
             cell = ws.cell(row=3, column=col_num, value=header)
-            cell.font = font_10
+            cell.font = Font(size=10)
             cell.fill = fill
             cell.border = border
 
@@ -474,18 +472,7 @@ class ReportView(APIView):
             "K": 'Карточка',
         }
 
-        row_num = 11
-
-        ws.merge_cells(start_row=row_num, start_column=6, end_row=row_num, end_column=7)
-        ws.cell(row=row_num, column=6, value="Услуги").font = Font(bold=True)
-        ws.cell(row=row_num, column=6).alignment = Alignment(horizontal='center')
-
-        ws.merge_cells(start_row=row_num, start_column=8, end_row=row_num, end_column=9)
-        ws.cell(row=row_num, column=8, value="Продажи").font = Font(bold=True)
-        ws.cell(row=row_num, column=8).alignment = Alignment(horizontal='center')
-
-        ws.cell(row=row_num, column=10, value="З/П").font = Font(bold=True)
-        ws.cell(row=row_num, column=10).alignment = Alignment(horizontal='center')
+        # Запись данных заказов
         row_num = 4
         for idx, item in enumerate(report['orders']):
             waste = item['waste_qty']
@@ -515,38 +502,47 @@ class ReportView(APIView):
 
             # Применение стилей к строке
             for col_num in range(1, 15):
-                ws.cell(row=row_num, column=col_num).font = font_10
+                ws.cell(row=row_num, column=col_num).font = Font(size=10)
                 ws.cell(row=row_num, column=col_num).border = border
                 ws.cell(row=row_num, column=col_num).alignment = Alignment(vertical='top', wrap_text=True)
 
             row_num += 1
 
+        # Добавляем пустую строку перед итогами
         row_num += 1
 
+        # Итоговые строки (убедимся, что они не попадают в объединенные ячейки)
+        # Услуги - Наличные
         ws.cell(row=row_num, column=6, value="∑ нал").font = Font(bold=True)
         ws.cell(row=row_num, column=7,
                 value=fd_(report['cacheTotal2']) if report['cacheTotal2'] != 0 else '').font = Font(bold=True)
+        # Продажи - Наличные
         ws.cell(row=row_num, column=8, value="∑ нал").font = Font(bold=True)
         ws.cell(row=row_num, column=9,
                 value=fd_(report['cacheTotal1']) if report['cacheTotal1'] != 0 else '').font = Font(bold=True)
         row_num += 1
 
+        # Услуги - Карта
         ws.cell(row=row_num, column=6, value="∑ карта").font = Font(bold=True)
         ws.cell(row=row_num, column=7,
                 value=fd_(report['cardTotal2']) if report['cardTotal2'] != 0 else '').font = Font(bold=True)
+        # Продажи - Карта
         ws.cell(row=row_num, column=8, value="∑ карта").font = Font(bold=True)
         ws.cell(row=row_num, column=9,
                 value=fd_(report['cardTotal1']) if report['cardTotal1'] != 0 else '').font = Font(bold=True)
         row_num += 1
 
+        # Услуги - Безнал
         ws.cell(row=row_num, column=6, value="∑ безнал").font = Font(bold=True)
         ws.cell(row=row_num, column=7,
                 value=fd_(report['bankTotal2']) if report['bankTotal2'] != 0 else '').font = Font(bold=True)
+        # Продажи - Безнал
         ws.cell(row=row_num, column=8, value="∑ безнал").font = Font(bold=True)
         ws.cell(row=row_num, column=9,
                 value=fd_(report['bankTotal1']) if report['bankTotal1'] != 0 else '').font = Font(bold=True)
         row_num += 1
 
+        # Общие итоги
         ws.cell(row=row_num, column=6, value="Итого").font = Font(bold=True)
         ws.cell(row=row_num, column=7, value=fd_(report['total2']) if report['total2'] != 0 else '').font = Font(
             bold=True)
@@ -557,18 +553,20 @@ class ReportView(APIView):
                 value=fd_(report['workerTotal']) if report['workerTotal'] != 0 else '').font = Font(bold=True)
         row_num += 1
 
+        # Всего
         ws.cell(row=row_num, column=6, value="Всего").font = Font(bold=True)
-        ws.cell(row=row_num, column=7, value=fd_(report['total2'] +
-                                                 report['total1']) if (report['total2'] + report[
-            'total1']) != 0 else '').font = Font(bold=True)
+        ws.cell(row=row_num, column=7,
+                value=fd_(report['total2'] + report['total1']) if (report['total2'] + report[
+                    'total1']) != 0 else '').font = Font(bold=True)
 
+        # Сохранение во временный файл
         with NamedTemporaryFile(delete=False, suffix='.xlsx') as tmp_file:
             tmp_file_name = tmp_file.name
             wb.save(tmp_file_name)
 
         report_name = f"{shop_name}-{current_date}.xlsx"
 
-        fp = open(tmp_file_name, 'rb')
+        # Подготовка ответа
         response = JsonResponse({
             'filename': report_name,
             'file': base64.b64encode(open(tmp_file_name, 'rb').read()).decode('utf-8'),

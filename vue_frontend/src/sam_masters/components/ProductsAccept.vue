@@ -178,10 +178,11 @@ export default {
       axios.post('/api/products-accept/', data).then(function (resp) {
         if (resp.data) {
           self.items = []
-          alert('Продукция добавлена в мастерскую')
+          self.$awn.success('Продукция добавлена в мастерскую')
         }
       }).catch(function (err) {
         console.log(err)
+        self.$awn.alert('Ошибка при сохранении ' + err.response.data)
       })
     }
 
