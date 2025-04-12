@@ -29,14 +29,14 @@
                     <label class="btn btn-outline-info btn-z" @click="minskOrRegion = 1" for="minskOrRegion1">
                       Минск
                       <input type="radio"
-                             v-model.lazy="minskOrRegion" :value="1"
+                             v-model="minskOrRegion" :value="1"
                              :name="'minskOrRegion'"
                              id="minskOrRegion1">
                     </label>
                     <label class="btn btn-outline-info btn-z" @click="minskOrRegion = 0" for="minskOrRegion2">
                       Регионы
                       <input type="radio"
-                             v-model.lazy="minskOrRegion"
+                             v-model="minskOrRegion"
                              :value="0" id="minskOrRegion2"
                              :name="'minskOrRegion'">
                     </label>
@@ -44,7 +44,7 @@
                 </div>
 
                 <div class="list-group-item p-1 ml-3">
-                  <select v-model.lazy="filterState"
+                  <select v-model="filterState"
                           name="filterstate"
                           class="btn-info btn btn-z"
                           style="height: 25px;"
@@ -117,7 +117,7 @@
                           <div class="form-check" v-for="s in filteredShopsByCity(selectedWorker)" :key="s.id">
                             <input class="form-check-input" :value="s.id"
                                    type="checkbox" :id="`cb-${s.id}-${selectedWorker.id}`"
-                                   v-model.lazy="selectedWorker.shops">
+                                   v-model="selectedWorker.shops">
                             <label class="form-check-label" :for="`cb-${s.id}-${selectedWorker.id}`"
                                    v-text="s.sort + '-' + s.name"></label>
                           </div>
@@ -154,7 +154,7 @@
                              name="fullname_modal"
                              id="fullname_modal"
                              class="form-control"
-                             v-model.lazy="newUser.username"
+                             v-model="newUser.username"
                              placeholder="Введите ФИО"/>
                     </div>
                     <div class="form-group ">
@@ -164,7 +164,7 @@
                              name="phone_modal"
                              id="phone_modal"
                              class="form-control"
-                             v-model.lazy="newUser.phone"
+                             v-model="newUser.phone"
                              placeholder="Введите телефон"/>
                     </div>
                     <div class="form-group">
@@ -172,7 +172,7 @@
                       <select class="form-control"
                               name="city_modal"
                               id="city_modal"
-                              v-model.lazy="newUser.city">
+                              v-model="newUser.city">
                         <option v-for="city in cities" :key="city.id" :value="city.id">{{ city.name }}</option>
                       </select>
                     </div>
@@ -187,101 +187,102 @@
             <div class="modal-backdrop fade" :class="{show: isAddWorkerModalVisible}"
                  v-if="isAddWorkerModalVisible"></div>
             <!-- end Модальное окно для добавления сотрудника -->
-
-            <table class="table table-responsive table-sm mt-2" id="main_table">
-              <thead class="">
-              <tr>
-                <th>№</th>
-                <th>Сотрудник</th>
-                <th>Должность</th>
-                <th>Город</th>
-                <th>Телефон</th>
-                <th>Доступные мастерские</th>
-                <th>Активен</th>
-                <th>Табель</th>
-                <th></th>
-              </tr>
-              </thead>
-              <tbody class="">
-              <tr v-for="(u, idx) in workers" :key="u.id" :data-user-id="u.id">
-                <td>{{ idx + 1 }}</td>
-                <td style="width: 250px; min-width: 180px" data-field="username">
-                  <input class="form-control input-small input-wide input-sm"
-                         autocomplete="off"
-                         name="username"
-                         v-model="u.username"
-                         style="width: 100%">
-                </td>
-                <td class="form-group" style="width: 150px; min-width: 150px" data-field="position">
-                  <select class="form-control input-small input-sm"
-                          autocomplete="off"
-                          name="position"
-                          v-model="u.position"
-                          style="width: 100%">
-                    <option :value="null" class="badge"></option>
-                    <option v-for="p in positions" :key="p.id" :value="p.id" v-text="p.name"></option>
-                  </select>
-                </td>
-                <td class="form-group" style="width: 140px; min-width: 140px" data-field="city">
-                  <select class="form-control input-small input-sm"
-                          v-model.trim="u.city"
-                          autocomplete="off"
-                          name="city"
-                          style="width: 100%">
-                    <option></option>
-                    <option v-for="c in cities" :key="c.id" :value="c.id" v-text="c.name"></option>
-                  </select>
-                </td>
-
-                <td class="form-group" style="min-width: 110px; width: 110px" data-field="phone">
-                  <input class="form-control input-small input-phone input-sm"
-                         name="phone"
-                         v-model="u.phone"
-                         autocomplete="off"
-                         style="width: 100%">
-                </td>
-                <td style="min-width: 120px;">
-                  <button class="btn btn-outline-secondary btn-sm text-left text-nowrap"
-                          style="width: 100%; font-size: 0.8rem;"
-                          @click="openShopsModal(u)">
-                    Мастерские ({{ u && u.shops && Array.isArray(u.shops) ? u.shops.length : 0 }})
-                  </button>
-
-                </td>
-                <td class="" data-field="is_active">
-                  <div class="form-check">
-                    <input class=""
-                           name="is_active"
-                           size="3"
+            <div class="tbl-scroll table-responsive">
+              <table class="table table-sm mt-2" id="main_table">
+                <thead>
+                <tr>
+                  <th>№</th>
+                  <th>Сотрудник</th>
+                  <th>Должность</th>
+                  <th>Город</th>
+                  <th>Телефон</th>
+                  <th>Доступные мастерские</th>
+                  <th>Активен</th>
+                  <th>Табель</th>
+                  <th></th>
+                </tr>
+                </thead>
+                <tbody class="">
+                <tr v-for="(u, idx) in workers" :key="u.id" :data-user-id="u.id">
+                  <td>{{ idx + 1 }}</td>
+                  <td style="width: 250px; min-width: 180px" data-field="username">
+                    <input class="form-control input-small input-wide input-sm"
                            autocomplete="off"
-                           v-model="u.is_active"
-                           type="checkbox">
-                  </div>
-                </td>
-                <td class="" data-field="show_report">
-                  <div class="form-check">
-                    <input class=""
-                           size="3"
-                           autocomplete="off"
-                           v-model="u.show_report"
-                           name="show_report"
-                           type="checkbox">
-                  </div>
-                </td>
-                <td class="">
-                  <div class="d-flex align-items-center">
-                    <button class="btn btn-sm btn-primary" @click="saveWorker(u)" title="Сохранить">
-                      <i class="fa-solid fa-floppy-disk"></i>
-                    </button>
-                    <button class="btn btn-sm btn-danger ml-2px" @click="deleteWorker(u)" title="Удалить">
-                      <i class="fa-solid fa-trash"></i>
-                    </button>
-                  </div>
-                </td>
+                           name="username"
+                           v-model="u.username"
+                           style="width: 100%">
+                  </td>
+                  <td class="form-group" style="width: 150px; min-width: 150px" data-field="position">
+                    <select class="form-control input-small input-sm"
+                            autocomplete="off"
+                            name="position"
+                            v-model="u.position"
+                            style="width: 100%">
+                      <option :value="null" class="badge"></option>
+                      <option v-for="p in positions" :key="p.id" :value="p.id" v-text="p.name"></option>
+                    </select>
+                  </td>
+                  <td class="form-group" style="width: 140px; min-width: 140px" data-field="city">
+                    <select class="form-control input-small input-sm"
+                            v-model.trim="u.city"
+                            autocomplete="off"
+                            name="city"
+                            style="width: 100%">
+                      <option></option>
+                      <option v-for="c in cities" :key="c.id" :value="c.id" v-text="c.name"></option>
+                    </select>
+                  </td>
 
-              </tr>
-              </tbody>
-            </table>
+                  <td class="form-group" style="min-width: 110px; width: 110px" data-field="phone">
+                    <input class="form-control input-small input-phone input-sm"
+                           name="phone"
+                           v-model="u.phone"
+                           autocomplete="off"
+                           style="width: 100%">
+                  </td>
+                  <td style="min-width: 120px;">
+                    <button class="btn btn-outline-secondary btn-sm text-left text-nowrap"
+                            style="width: 100%; font-size: 0.8rem;"
+                            @click="openShopsModal(u)">
+                      Мастерские ({{ u && u.shops && Array.isArray(u.shops) ? u.shops.length : 0 }})
+                    </button>
+
+                  </td>
+                  <td class="" data-field="is_active">
+                    <div class="form-check">
+                      <input class=""
+                             name="is_active"
+                             size="3"
+                             autocomplete="off"
+                             v-model="u.is_active"
+                             type="checkbox">
+                    </div>
+                  </td>
+                  <td class="" data-field="show_report">
+                    <div class="form-check">
+                      <input class=""
+                             size="3"
+                             autocomplete="off"
+                             v-model="u.show_report"
+                             name="show_report"
+                             type="checkbox">
+                    </div>
+                  </td>
+                  <td class="">
+                    <div class="d-flex align-items-center">
+                      <button class="btn btn-sm btn-primary" @click="saveWorker(u)" title="Сохранить">
+                        <i class="fa-solid fa-floppy-disk"></i>
+                      </button>
+                      <button class="btn btn-sm btn-danger ml-2px" @click="deleteWorker(u)" title="Удалить">
+                        <i class="fa-solid fa-trash"></i>
+                      </button>
+                    </div>
+                  </td>
+
+                </tr>
+                </tbody>
+              </table>
+            </div>
           </div>
 
           <div id="positions" role="tabpanel" class="tab-pane">
@@ -340,8 +341,13 @@
           <div id="qwe" class="tab-pane">
             <div class="list-group list-group-horizontal-sm">
               <div class="list-group-item p-1 ml-3 mb-2">
-                <button data-toggle="modal" data-target="#add-city-modal" class="btn btn-info btn-z" @click="addCity">
+                <button class="btn btn-info btn-z" @click="addCity">
                   +&nbsp;Добавить город
+                </button>
+              </div>
+              <div class="list-group-item p-1 ml-3 mb-2">
+                <button class="btn btn-info btn-z" @click="saveAllCities">
+                  <i class="fa-solid fa-floppy-disk"></i>&nbsp;Сохранить все изменения
                 </button>
               </div>
             </div>
@@ -622,13 +628,33 @@ export default {
           });
     },
 
+    async saveAllCities() {
+      const changedCities = this.cities.filter(city =>
+          this.hasEntityChanged(city, this.originalCities)
+      );
+
+      if (changedCities.length === 0) {
+        this.$awn.info('Нет изменений для сохранения');
+        return;
+      }
+
+      try {
+        await axios.post('/api/city/', changedCities);
+        this.$awn.success('Все изменения сохранены');
+        this.originalCities = JSON.parse(JSON.stringify(this.cities));
+      } catch (err) {
+        console.error(err);
+        this.$awn.alert('Ошибка при сохранении изменений');
+      }
+    },
+
     saveCity(city) {
       if (!this.hasEntityChanged(city, this.originalCities)) {
         this.$awn.info('Нет изменений для сохранения');
         return;
       }
       let self = this;
-      axios.post(`/api/city/${city.id}/`, city)
+      axios.post(`/api/city/`, city)
           .then(() => {
             // Обновляем исходные данные для этого города
             let index = self.originalCities.findIndex(c => c.id === city.id);
@@ -874,6 +900,26 @@ export default {
 </script>
 
 <style scoped>
+
+
+#main_table thead th {
+  position: sticky;
+  top: 9px;
+  background-color: white; /* Цвет фона, чтобы текст не просвечивал */
+  z-index: 2;
+}
+
+table {
+  min-width: 1000px; /* Минимальная ширина таблицы */
+}
+
+.tbl-scroll {
+  width: 100%;
+  overflow-x: auto; /* Восстанавливаем горизонтальную прокрутку */
+  overflow-y: auto; /* Добавляем вертикальную прокрутку */
+  max-height: 73vh; /* Ограничиваем высоту таблицы */
+}
+
 
 select, option {
   text-align: left;
