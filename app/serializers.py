@@ -316,12 +316,12 @@ def get_delta(obj: dict):
     login_ts = login_data.get('login_ts')
     if login_ts is None:
         return timedelta(seconds=-1e6)
-    date = login_ts.date()
+    date = datetime.fromisoformat(login_ts)
     time_on = obj.get('time_on')
     expected_ts = datetime(year=date.year, month=date.month,
                            day=date.day, hour=time_on.hour, minute=time_on.minute,
-                           second=time_on.second, tzinfo=login_ts.tzinfo)
-    return expected_ts - login_ts
+                           second=time_on.second, tzinfo=date.tzinfo)
+    return expected_ts - date
 
 
 class ShopControlSerializer(serializers.ModelSerializer):
@@ -353,6 +353,7 @@ class ShopControlSerializer(serializers.ModelSerializer):
     def get_delta(self, obj):
         assigned = self.get_assigned(obj)
         login_data = self.get_login_data(obj)
+
         d = {
             'id': obj.id,
             'sort': obj.sort,

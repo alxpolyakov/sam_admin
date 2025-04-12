@@ -1091,7 +1091,7 @@ class LoginControlView(APIView):
     def get(self, request, *args, **kwargs):
         dt = request.GET.get('date', now().strftime('%Y-%m-%d'))
 
-        shops = Shop.objects.filter(id__gt=0, schedule=True).order_by('sort')
+        shops = Shop.objects.filter(id__gt=0, schedule=True).exclude(sort=0).order_by('sort')
 
         assignments = ShopUserAssign.objects.filter(date=dt).select_related('user')
         auth_logs = AuthLog.objects.filter(login_ts__date=dt).select_related('user')
