@@ -11,6 +11,7 @@ from tempfile import NamedTemporaryFile
 from django.http.response import FileResponse
 import os
 from django.conf import settings
+from rest_framework.exceptions import ValidationError
 from rest_framework.generics import ListAPIView
 from rest_framework.views import APIView
 from rest_framework.response import Response
@@ -581,14 +582,40 @@ class ReportView(APIView):
 class WorkScheduleView(APIView):
     _message = None
 
+    def _check(self):
+        default_shops = [
+            {'id': -3, 'sort': 1000, 'sort_orders': 1000, 'name': 'больничный'},
+            {'id': -2, 'sort': 1000, 'sort_orders': 1000, 'name': 'отпуск'},
+            {'id': -1, 'sort': 1000, 'sort_orders': 1000, 'name': 'выходной'},
+        ]
+
+        for shop_data in default_shops:
+            shop, created = Shop.objects.get_or_create(
+                id=shop_data['id'],
+                defaults={'name': shop_data['name']}
+            )
+            if not created:
+                if shop.name != shop_data['name']:
+                    shop.name = shop_data['name']
+                    shop.save()
+
     def _date_range(self, request):
         date_from = request.GET.get('dateFrom', now().date().strftime('%Y-%m-%d'))
         date_from = datetime.strptime(date_from, '%Y-%m-%d')
         date_to = request.GET.get('dateTo', (now() + timedelta(days=7)).date().strftime('%Y-%m-%d'))
         date_to = datetime.strptime(date_to, '%Y-%m-%d')
+        # Проверяем, чтобы диапазон дат не превышал одну неделю
+        if (date_to - date_from).days > 7:
+            return Response({'message': "Диапазон дат не может превышать одну неделю"})
+
         return date_from, date_to
 
     def get(self, request, *args, **kwargs):
+        try:
+            date_from, date_to = self._date_range(request)
+        except ValidationError as e:
+            return Response({'message': str(e)}, status=400)
+
         # Получаем параметры из запроса
         is_capital = request.GET.get('is_capital', None)
         city_id = request.GET.get('city_id', None)
@@ -652,6 +679,7 @@ class WorkScheduleView(APIView):
         return Response(res)
 
     def post(self, request, *args, **kwargs):
+        self._check()
         rows = request.data
         date_from, date_to = self._date_range(request)
         to_del = []
@@ -1063,7 +1091,7 @@ class LoginControlView(APIView):
     def get(self, request, *args, **kwargs):
         dt = request.GET.get('date', now().strftime('%Y-%m-%d'))
 
-        shops = Shop.objects.filter(id__gt=0, schedule=True).order_by('sort')
+        shops = Shop.objects.filter(id__gt=0, schedule=True).exclude(sort=0).order_by('sort')
 
         assignments = ShopUserAssign.objects.filter(date=dt).select_related('user')
         auth_logs = AuthLog.objects.filter(login_ts__date=dt).select_related('user')
@@ -1804,11 +1832,16 @@ class ProductView(APIView):
         return Response({'success': True})
 
 
-class CityView(ListAPIView):
+class CityView(APIView):
     serializer_class = CitySerializer
 
     def get_queryset(self):
         return City.objects.order_by('ordering')
+
+    def get(self, request, *args, **kwargs):
+        cities = self.get_queryset()
+        serializer = self.serializer_class(cities, many=True)
+        return Response(serializer.data, status=200)
 
     def put(self, request, *args, **kwargs):
         ser = self.serializer_class(data=request.data)
@@ -1822,13 +1855,27 @@ class CityView(ListAPIView):
         item.delete()
         return Response({'success': True})
 
-    def post(self, request, pk, *args, **kwargs):
-        item = City.objects.get(id=pk)
-        ser = self.serializer_class(data=request.data, instance=item)
-        if ser.is_valid():
-            ser.save()
-            return Response({'success': True})
-        return Response(ser.errors, status=400)
+    def post(self, request, *args, **kwargs):
+        if isinstance(request.data, list):
+            # Обработка списка городов
+            cities = []
+            for city_data in request.data:
+                city = City.objects.get(id=city_data['id'])
+                ser = self.serializer_class(data=city_data, instance=city)
+                if ser.is_valid():
+                    ser.save()
+                    cities.append(ser.data)
+                else:
+                    return Response(ser.errors, status=400)
+            return Response({'success': True, 'cities': cities})
+        else:
+            # Обработка одного города
+            city = City.objects.get(id=request.data['id'])
+            ser = self.serializer_class(data=request.data, instance=city)
+            if ser.is_valid():
+                ser.save()
+                return Response({'success': True})
+            return Response(ser.errors, status=400)
 
 
 class PositionView(ListAPIView):

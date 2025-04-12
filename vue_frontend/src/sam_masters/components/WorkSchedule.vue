@@ -8,7 +8,8 @@
                    title="Начальная дата"
                    name="date_from"
                    class="form-control input-sm"
-                   v-model="dateFrom">
+                   v-model.lazy="dateFrom"
+                   :max="dateTo">
           </div>
 
           <div class="list-group-item p-1 ml-0">
@@ -16,7 +17,8 @@
                    title="Конечная дата"
                    class="form-control input-sm"
                    name="date_to"
-                   v-model="dateTo">
+                   v-model.lazy="dateTo"
+                   :min="dateFrom">
           </div>
 
           <div class="list-group-item p-1 ml-0">
@@ -32,21 +34,21 @@
           <div class="d-inline-flex">
             <div class="list-group-item p-1 ml-0">
               <button class="btn btn-info btn-z"
-                      title="Назад на неделю"
+                      title="Назад"
                       @click="changeWeek(-1)">
                 <i class="fa fa-arrow-left" aria-hidden="true"></i>
               </button>
-               </div>
-             <div class="list-group-item p-1 ml-0">
+            </div>
+            <div class="list-group-item p-1 ml-0">
               <button class="btn btn-info btn-z"
-                      title="Вперед на неделю"
+                      title="Вперед"
                       @click="changeWeek(1)">
                 <i class="fa fa-arrow-right" aria-hidden="true"></i>
               </button>
-               </div>
+            </div>
 
           </div>
-            <!--end Кнопки для переключения недель -->
+          <!--end Кнопки для переключения недель -->
 
         </div>
 
@@ -61,7 +63,7 @@
                        title="Только Минск">
                   Минск
                   <input type="radio"
-                         v-model="minskOrRegion"
+                         v-model.lazy="minskOrRegion"
                          :value="1"
                          :name="'minskOrRegion'"
                          id="minskOrRegion1">
@@ -72,7 +74,7 @@
                        for="minskOrRegion2">
                   Регионы
                   <input type="radio"
-                         v-model="minskOrRegion"
+                         v-model.lazy="minskOrRegion"
                          :value="0"
                          id="minskOrRegion2"
                          :name="'minskOrRegion'">
@@ -85,7 +87,7 @@
           <div class="list-group-item p-1 ml-0" v-if="minskOrRegion === 0">
             <select class="form-control form-control-sm"
                     title="Все города, кроме Минска"
-                    v-model="selectedCity"
+                    v-model.lazy="selectedCity"
                     name="selected_city"
                     @change="getSchedule(true)">
               <option value="">Все регионы</option>
@@ -120,7 +122,7 @@
                  name="city"
                  :id="'city-'+x.id"
                  :value="x.id"
-                 v-model="x.active"
+                 v-model.lazy="x.active"
                  @change="getSchedule()"
           >
           <label class="form-check-label" :for="'city-'+x.id">{{ x.name }}</label>
@@ -156,12 +158,12 @@
           <tbody v-if="showRows">
           <tr v-for="(x, num) in schedule.users" :key="x.id" :class="(user.id === x.id)?'currentUser':''">
             <td v-text="num+1" class="sticky-first-col" style="width: 20px"></td>
-            <td class="sticky-second-col" style="min-width: 120px">
+            <td class="sticky-second-col" style="width: 120px">
               <TruncatedText :fullString="x.username" :maxLength="14"/>
             </td>
-            <td v-for="(r, _i) in x.assign" :key="_i" style="min-width: 180px">
+            <td v-for="(r, _i) in x.assign" :key="_i">
               <div class="form-group mb-0">
-                <select v-model="r.shop_id"
+                <select v-model.lazy="r.shop_id"
                         name="shop_id"
                         class="form-control form-control-sm"
                         v-if="user.gids.indexOf(1) !== -1">
@@ -258,7 +260,7 @@
         </div>
       </div>
     </div>
-    </div>
+  </div>
 </template>
 
 <script>
@@ -311,48 +313,73 @@ export default {
   watch: {
     minskOrRegion() {
       this.getSchedule(true);
-    }
+    },
+    dateFrom() {
+      this.validateDates();
+    },
+    dateTo() {
+      this.validateDates();
+    },
   },
   methods: {
     async getSchedule(reset) {
-    NProgress.start();
-    let self = this;
-    if (reset) {
-      this.message = null;
-    }
-    self.showRows = false;
-    await axios.get(self.apiURL()).then(function (resp) {
-      self.schedule = resp.data;
-      self.originalSchedule = JSON.parse(JSON.stringify(resp.data)); // Сохраняем исходные данные
-      NProgress.done();
-      self.showRows = true;
-    }).catch(function (err) {
-      console.log(err);
-    });
-  },
-     getChanges() {
-    let changes = [];
-    this.schedule.users.forEach((user, userIndex) => {
-      user.assign.forEach((assign, assignIndex) => {
-        let originalAssign = this.originalSchedule.users[userIndex].assign[assignIndex];
-        if (assign.shop_id !== originalAssign.shop_id) {
-          changes.push({
-            user_id: user.id,
-            date: assign.date,
-            shop_id: assign.shop_id
-          });
-        }
+      if (!this.validateDates()) {
+        return;
+      }
+      NProgress.start();
+      let self = this;
+      if (reset) {
+        this.message = null;
+      }
+      self.showRows = false;
+      await axios.get(self.apiURL()).then(function (resp) {
+        self.schedule = resp.data;
+        self.originalSchedule = JSON.parse(JSON.stringify(resp.data)); // Сохраняем исходные данные
+        NProgress.done();
+        self.showRows = true;
+      }).catch(function (err) {
+        console.log(err);
       });
-    });
-    return changes;
-  },
+    },
 
-      changeWeek(direction) {
-    this.dateFrom = moment(this.dateFrom).add(7 * direction, 'days').format('YYYY-MM-DD');
-    this.dateTo = moment(this.dateTo).add(7 * direction, 'days').format('YYYY-MM-DD');
-    this.getSchedule(true); // Перезагружаем расписание
-  },
+    validateDates() {
+      const dateFromMoment = moment(this.dateFrom);
+      const dateToMoment = moment(this.dateTo);
 
+      if (dateToMoment.isBefore(dateFromMoment)) {
+        this.$awn.warning("Дата окончания не может быть раньше начальной");
+        return false;
+      }
+
+      if (dateToMoment.diff(dateFromMoment, 'days') > 7) {
+        this.$awn.warning("Диапазон дат не может превышать одну неделю");
+        return false;
+      }
+
+      return true;
+    },
+
+    getChanges() {
+      let changes = [];
+      this.schedule.users.forEach((user, userIndex) => {
+        user.assign.forEach((assign, assignIndex) => {
+          let originalAssign = this.originalSchedule.users[userIndex].assign[assignIndex];
+          if (assign.shop_id !== originalAssign.shop_id) {
+            changes.push({
+              user_id: user.id,
+              date: assign.date,
+              shop_id: assign.shop_id
+            });
+          }
+        });
+      });
+      return changes;
+    },
+    changeWeek(direction) {
+      this.dateFrom = moment(this.dateFrom).add(7 * direction, 'days').format('YYYY-MM-DD');
+      this.dateTo = moment(this.dateTo).add(7 * direction, 'days').format('YYYY-MM-DD');
+      this.getSchedule(true); // Перезагружаем расписание
+    },
     formatSort(n) {
       return n
     },
@@ -363,6 +390,7 @@ export default {
           options.push(this.schedule.shop_x[ids[c]])
         }
       }
+
       function cmp(a, b) {
         if (a.sort < b.sort) {
           return -1
@@ -372,27 +400,28 @@ export default {
         }
         return 0
       }
+
       return options.sort(cmp)
     },
     async save() {
-    let self = this;
-    let changes = this.getChanges(); // Получаем изменения
-    if (changes.length === 0) {
-      this.$awn.info("Нет изменений для сохранения");
-      return;
-    }
-    NProgress.start();
-    await axios.post(self.apiURL(), changes).then(function (resp) {
-      console.log(resp);
-      NProgress.done();
-      self.message = resp.data.message;
-      self.$awn.success(self.message);
-      self.schedule = resp.data;
-      self.originalSchedule = JSON.parse(JSON.stringify(resp.data)); // Обновляем исходные данные
-    }).catch(function (err) {
-      console.log(err);
-    });
-  },
+      let self = this;
+      let changes = this.getChanges(); // Получаем изменения
+      if (changes.length === 0) {
+        this.$awn.info("Нет изменений для сохранения");
+        return;
+      }
+      NProgress.start();
+      await axios.post(self.apiURL(), changes).then(function (resp) {
+        console.log(resp);
+        NProgress.done();
+        self.$awn.success(resp.data.message);
+        self.schedule = resp.data;
+        self.originalSchedule = JSON.parse(JSON.stringify(resp.data)); // Обновляем исходные данные
+      }).catch(function (err) {
+        console.log(err);
+        self.$awn.success(err.response.data.message);
+      });
+    },
     apiURL() {
       let dateTo = moment(this.dateTo).format('YYYY-MM-DD');
       let dateFrom = moment(this.dateFrom).format('YYYY-MM-DD');
@@ -588,7 +617,7 @@ td select {
 }
 
 .modal-content {
-   max-height: 95vh;
+  max-height: 95vh;
   overflow-y: auto;
   background-color: white;
   border-radius: 5px;

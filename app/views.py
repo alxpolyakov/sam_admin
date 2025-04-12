@@ -23,7 +23,7 @@ from .models import Shop, User, ShopPassword, ShopStock, ProductRequest, \
     Product, GOOD, Order, AuthLog, ProductRequestItem, Supplier, SupplierOrder, \
     SupplierOrderItem, ProductRequestDocument
 from urllib.parse import urlencode
-from django.utils.timezone import now
+from django.utils.timezone import now, localtime
 import secrets
 import requests
 import string
@@ -65,27 +65,57 @@ class LoginView(LoginView):
             data['shop'] = shop_id
         return data
 
-    def get_context_data(self, **kwargs):
-        data = super().get_context_data(**kwargs)
-        return data
-
     def form_valid(self, form):
-        self.request.session['shop_id'] = self.request.COOKIES.get('shop_id',
-                                                                   None)
-        user = form.user_cache
-        try:
-            AuthLog.objects.get(shop_id=self.request.session['shop_id'],
-                                user=user,
-                                login_ts__date=now().date())
-        except AuthLog.DoesNotExist:
-            AuthLog.objects.create(shop_id=self.request.session['shop_id'],
-                                   user=user,
-                                   login_ts=now())
-        return super(LoginView, self).form_valid(form)
+        shop_id = self.request.COOKIES.get('shop_id')
+        self.request.session['shop_id'] = shop_id
+        user = form.get_user()
+
+        current_time = localtime(now())  # Конвертируем в локальное время
+        today = current_time.date()
+
+        # Проверяем, есть ли запись за сегодня
+        log_entry = AuthLog.objects.filter(
+            user=user,
+            shop_id=shop_id,
+            login_ts__date=today
+        ).first()
+
+        if not log_entry:
+            # Создаем новую запись, если нет входа сегодня
+            AuthLog.objects.create(
+                user=user,
+                shop_id=shop_id,
+                login_ts=current_time,
+                logout_ts=None
+            )
+        else:
+            # Если пользователь снова заходит в тот же день, не обновляем время входа
+            # Но можно добавить логику для особых случаев
+            pass
+
+        return super().form_valid(form)
 
 
 class LogoutView(LogoutView):
-    pass
+    def dispatch(self, request, *args, **kwargs):
+        shop_id = request.session.get('shop_id')
+        if request.user.is_authenticated and shop_id:
+            current_time = localtime(now())  # Конвертируем в локальное время
+            today = current_time.date()
+
+            # Находим последнюю запись входа за сегодня
+            log_entry = AuthLog.objects.filter(
+                user=request.user,
+                shop_id=shop_id,
+                login_ts__date=today
+            ).order_by('-login_ts').first()
+
+            if log_entry:
+                # Обновляем только время выхода
+                log_entry.logout_ts = current_time
+                log_entry.save()
+
+        return super().dispatch(request, *args, **kwargs)
 
 
 class SMSRedirectView(RedirectView):
@@ -209,7 +239,7 @@ class ProductsRequestView(TemplateView):
             shop_id=shop_id,
         )
         if doc:
-            product_req = ProductRequest.objects.filter(document=doc.first(),)
+            product_req = ProductRequest.objects.filter(document=doc.first(), )
             if product_req:
                 ser = ProductsRequestSerializer(instance=product_req.first())
                 ctx['products_request'] = json.loads(json.dumps(ser.data))
@@ -823,4 +853,3 @@ class OrderRequestToSupplierEditView(UpdateView):
 
 class StorageRefillReportView(TemplateView):
     template_name = 'app/report_storage_refill.html'
-

@@ -2,32 +2,32 @@
   <div class="container-fluid">
     <div class="row">
 
- <div class="list-group list-group-horizontal-sm">
-   <div class="d-inline-flex">
-      <div class="list-group-item p-1 ml-0">
-        <input type="date" class="form-control input-sm" v-model="date">
-      </div>
+      <div class="list-group list-group-horizontal-sm">
+        <div class="d-inline-flex">
+          <div class="list-group-item p-1 ml-0">
+            <input type="date" class="form-control input-sm" v-model="date">
+          </div>
 
-      <div class="list-group-item p-1 ml-0">
-        <button class="btn btn-info btn-z" @click="getSchedule">
-          <i class="fa fa-refresh align-content-center" aria-hidden="true"></i>
-        </button>
-      </div>
-</div>
-      <div class="list-group-item p-1 ml-3">
-        <div class="btn-group btn-group-toggle" data-toggle="buttons">
-          <label class="btn btn-outline-info btn-z" @click="minskOrRegion = 1" for="minskOrRegion1">
-            Минск
-            <input type="radio" v-model="minskOrRegion" :value="1" :name="'minskOrRegion'" id="minskOrRegion1">
-          </label>
-          <label class="btn btn-outline-info btn-z" @click="minskOrRegion = 0" for="minskOrRegion2">
-            Регионы
-            <input type="radio" v-model="minskOrRegion" :value="0" id="minskOrRegion2" :name="'minskOrRegion'">
-          </label>
+          <div class="list-group-item p-1 ml-0">
+            <button class="btn btn-info btn-z" @click="getSchedule">
+              <i class="fa fa-refresh align-content-center" aria-hidden="true"></i>
+            </button>
+          </div>
         </div>
-      </div>
+        <div class="list-group-item p-1 ml-3">
+          <div class="btn-group btn-group-toggle" data-toggle="buttons">
+            <label class="btn btn-outline-info btn-z" @click="minskOrRegion = 1" for="minskOrRegion1">
+              Минск
+              <input type="radio" v-model="minskOrRegion" :value="1" :name="'minskOrRegion'" id="minskOrRegion1">
+            </label>
+            <label class="btn btn-outline-info btn-z" @click="minskOrRegion = 0" for="minskOrRegion2">
+              Регионы
+              <input type="radio" v-model="minskOrRegion" :value="0" id="minskOrRegion2" :name="'minskOrRegion'">
+            </label>
+          </div>
+        </div>
 
- </div>
+      </div>
 
     </div>
 
@@ -38,7 +38,7 @@
           <tr>
             <th>№</th>
             <th>Мастерская</th>
-            <th v-if="minskOrRegion > 0">Назначен</th>
+            <th>Назначен</th>
             <th>Пришел</th>
             <th>Время<br>входа</th>
             <th>Время<br>выхода</th>
@@ -48,9 +48,10 @@
           <tr v-for="(x, idx) in activeShops" :key="idx" :class="getClass(x)">
             <td :class="'num-'+idx">{{ x.sort }}</td>
             <td v-text="x.name"></td>
-            <td v-if="minskOrRegion > 0" :class="(x.login_data !== null && user.id === x.login_data.id ) ? 'own': ''">
+            <td :class="(x.login_data !== null && user.id === x.login_data.id ) ? 'own': ''">
               <span v-if="x.assigned === null">нет</span>
-              <span v-if="x.assigned && x.assigned.username !== undefined" :title="x.assigned.phone">{{ x.assigned.username }}</span>
+              <span v-if="x.assigned && x.assigned.username !== undefined"
+                    :title="x.assigned.phone">{{ x.assigned.username }}</span>
             </td>
             <td :class="(x.login_data !== null && user.id === x.login_data.id)? 'own': ''">
               <span v-if="x.login_data === null">нет</span>

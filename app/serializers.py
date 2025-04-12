@@ -37,6 +37,46 @@ class ProductSerializer(serializers.ModelSerializer):
     shop_stock = serializers.SerializerMethodField('get_shop_stock')
     group_name = serializers.SerializerMethodField('get_group_name')
     type = serializers.SerializerMethodField('get_type')
+    is_discounted = serializers.SerializerMethodField('get_is_discounted')
+    price1 = serializers.SerializerMethodField('get_price1')
+    price2 = serializers.SerializerMethodField('get_price2')
+    price1_d = serializers.SerializerMethodField('get_price1_d')
+    price2_d = serializers.SerializerMethodField('get_price2_d')
+    price1_d2 = serializers.SerializerMethodField('get_price1_d2')
+    price2_d2 = serializers.SerializerMethodField('get_price2_d2')
+
+    def get_price1(self, obj):
+        if obj.group.product_type == 'S':
+            return 0
+        return float(obj.price1) if obj.price1 > 0 else float(obj.price2)
+
+    def get_price2(self, obj):
+        if obj.group.product_type == 'G':
+            return 0
+        return float(obj.price2) if obj.price2 > 0 else float(obj.price1)
+
+    def get_price1_d(self, obj):
+        if obj.group.product_type == 'S':
+            return 0
+        return float(obj.price1_d) if obj.price1_d > 0 else float(obj.price2_d)
+
+    def get_price2_d(self, obj):
+        if obj.group.product_type == 'G':
+            return 0
+        return float(obj.price2_d) if obj.price2_d > 0 else float(obj.price1_d)
+
+    def get_price1_d2(self, obj):
+        if obj.group.product_type == 'S':
+            return 0
+        return float(obj.price1_d2) if obj.price1_d2 > 0 else float(obj.price2_d2)
+
+    def get_price2_d2(self, obj):
+        if obj.group.product_type == 'G':
+            return 0
+        return float(obj.price2_d2) if obj.price2_d2 > 0 else float(obj.price1_d2)
+
+    def get_is_discounted(self, obj):
+        return obj.group.is_discounted
 
     def get_type(self, obj):
         return obj.group.product_type
@@ -68,7 +108,7 @@ class ProductSerializer(serializers.ModelSerializer):
                   'price2', 'type',
                   'price1_d', 'price2_d',
                   'price1_d2', 'price2_d2',
-                  'is_active']
+                  'is_active', 'is_discounted']
 
 
 class KeyTypeSerializer(serializers.ModelSerializer):
@@ -276,12 +316,12 @@ def get_delta(obj: dict):
     login_ts = login_data.get('login_ts')
     if login_ts is None:
         return timedelta(seconds=-1e6)
-    date = login_ts.date()
+    date = datetime.fromisoformat(login_ts)
     time_on = obj.get('time_on')
     expected_ts = datetime(year=date.year, month=date.month,
                            day=date.day, hour=time_on.hour, minute=time_on.minute,
-                           second=time_on.second, tzinfo=login_ts.tzinfo)
-    return expected_ts - login_ts
+                           second=time_on.second, tzinfo=date.tzinfo)
+    return expected_ts - date
 
 
 class ShopControlSerializer(serializers.ModelSerializer):
@@ -313,6 +353,7 @@ class ShopControlSerializer(serializers.ModelSerializer):
     def get_delta(self, obj):
         assigned = self.get_assigned(obj)
         login_data = self.get_login_data(obj)
+
         d = {
             'id': obj.id,
             'sort': obj.sort,

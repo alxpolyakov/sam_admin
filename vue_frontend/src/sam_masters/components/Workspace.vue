@@ -105,8 +105,8 @@
           <div class="col-12">
 
             <div class="btn-group btn-group-toggle mt-2">
-              <!-- Стандартная цена -->
-              <label v-if="selectedProduct && selectedProduct.price1 && selectedProduct.price2"
+              <!-- Стандартная цена - всегда показываем -->
+              <label v-if="selectedProduct && (selectedProduct.price1 || selectedProduct.price2)"
                      class="btn btn-sm"
                      style="width: 100px; font-size: 13px"
                      title="Стандарт"
@@ -116,35 +116,39 @@
                        name="priceType"
                        class="d-none"
                        value="S">
-                {{ (parseFloat(selectedProduct.price1) + parseFloat(selectedProduct.price2)).toFixed(2) }}
+                {{ (parseFloat(selectedProduct.price1 || 0) + parseFloat(selectedProduct.price2 || 0)).toFixed(2) }}
               </label>
 
-              <!-- Скидка 1 -->
-              <label v-if="selectedProduct && selectedProduct.price1_d && selectedProduct.price2_d"
-                     class="btn btn-sm"
-                     style="width: 100px; font-size: 13px"
-                     title="Скидка-1"
-                     :class="{'btn-info': order.priceType === 'D', 'btn-outline-info': order.priceType !== 'D'}">
+              <!-- Скидка 1 - показываем если есть is_discounted и хотя бы одно из цен со скидкой -->
+              <label
+                  v-if="selectedProduct && selectedProduct.is_discounted && (selectedProduct.price1_d !== undefined || selectedProduct.price2_d !== undefined)"
+                  class="btn btn-sm"
+                  style="width: 100px; font-size: 13px"
+                  title="Скидка-1"
+                  :class="{'btn-info': order.priceType === 'D', 'btn-outline-info': order.priceType !== 'D'}">
                 <input type="radio"
                        v-model="order.priceType"
                        name="priceType"
                        class="d-none"
                        value="D">
-                {{ (parseFloat(selectedProduct.price1_d) + parseFloat(selectedProduct.price2_d)).toFixed(2) }}
+                {{ (parseFloat(selectedProduct.price1_d || 0) + parseFloat(selectedProduct.price2_d || 0)).toFixed(2) }}
               </label>
 
-              <!-- Скидка 2 -->
-              <label v-if="selectedProduct && selectedProduct.price1_d2 && selectedProduct.price2_d2"
-                     class="btn btn-sm"
-                     style="width: 100px; font-size: 13px"
-                     title="Скидка-2"
-                     :class="{'btn-info': order.priceType === 'D2', 'btn-outline-info': order.priceType !== 'D2'}">
+              <!-- Скидка 2 - показываем если есть is_discounted и хотя бы одно из цен со скидкой -->
+              <label
+                  v-if="selectedProduct && selectedProduct.is_discounted && (selectedProduct.price1_d2 !== undefined || selectedProduct.price2_d2 !== undefined)"
+                  class="btn btn-sm"
+                  style="width: 100px; font-size: 13px"
+                  title="Скидка-2"
+                  :class="{'btn-info': order.priceType === 'D2', 'btn-outline-info': order.priceType !== 'D2'}">
                 <input type="radio"
                        v-model="order.priceType"
                        name="priceType"
                        class="d-none"
                        value="D2">
-                {{ (parseFloat(selectedProduct.price1_d2) + parseFloat(selectedProduct.price2_d2)).toFixed(2) }}
+                {{
+                  (parseFloat(selectedProduct.price1_d2 || 0) + parseFloat(selectedProduct.price2_d2 || 0)).toFixed(2)
+                }}
               </label>
             </div>
 
@@ -463,6 +467,10 @@ export default {
       this.order.item = item
       this.searchedProducts = []
 
+      // Если у продукта нет скидки, устанавливаем стандартную цену
+      if (!item.is_discounted) {
+        this.order.priceType = 'S'
+      }
     },
     removeItem: (idx) => {
       this.order.items.splice(idx, 1);
@@ -654,6 +662,11 @@ export default {
       console.log(arguments)
       this.selectedProduct = item
       this.order.item = item
+
+      // Если у продукта нет скидки, устанавливаем стандартную цену
+      if (!item.is_discounted) {
+        this.order.priceType = 'S'
+      }
     },
     searchProduct: debounce(function () {
       let self = this
