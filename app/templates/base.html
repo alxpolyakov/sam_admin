@@ -1,4 +1,7 @@
 {% load static i18n bootstrap4 compress %}<!DOCTYPE html>
+{% load tz %}
+{% now "H:i" as current_time %}
+{% now "w" as current_weekday %}
 <html lang="en">
 <head>
     <meta charset="utf-8">
@@ -41,9 +44,14 @@
     {% if messages %}
         {% bootstrap_messages %}
     {% endif %}
-    {% if weekday == 6 %}
-        <h5 class="text-danger">Сегодня последний день отправки заявки. Прием заявок заканчивается в 19:15</h5>
-    {% endif %}
+    
+    {% with "19:15" as deadline_time %}
+            {% if current_weekday == '0' and current_time < deadline_time %}
+                <h5 class="text-danger">Сегодня последний день отправки заявки. Прием заявок заканчивается в 19:15.</h5>
+            {% endif %}
+    {% endwith %}
+
+
     {% block content %}
     {% endblock content %}
 
