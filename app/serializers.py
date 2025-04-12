@@ -48,32 +48,32 @@ class ProductSerializer(serializers.ModelSerializer):
     def get_price1(self, obj):
         if obj.group.product_type == 'S':
             return 0
-        return obj.price1 if obj.price1 > 0 else obj.price2
+        return float(obj.price1) if obj.price1 > 0 else float(obj.price2)
 
     def get_price2(self, obj):
         if obj.group.product_type == 'G':
             return 0
-        return obj.price2 if obj.price2 > 0 else obj.price1
+        return float(obj.price2) if obj.price2 > 0 else float(obj.price1)
 
     def get_price1_d(self, obj):
         if obj.group.product_type == 'S':
             return 0
-        return obj.price1_d if obj.price1_d > 0 else obj.price2_d
+        return float(obj.price1_d) if obj.price1_d > 0 else float(obj.price2_d)
 
     def get_price2_d(self, obj):
         if obj.group.product_type == 'G':
             return 0
-        return obj.price2_d if obj.price2_d > 0 else obj.price1_d
+        return float(obj.price2_d) if obj.price2_d > 0 else float(obj.price1_d)
 
     def get_price1_d2(self, obj):
         if obj.group.product_type == 'S':
             return 0
-        return obj.price1_d2 if obj.price1_d2 > 0 else obj.price2_d2
+        return float(obj.price1_d2) if obj.price1_d2 > 0 else float(obj.price2_d2)
 
     def get_price2_d2(self, obj):
         if obj.group.product_type == 'G':
             return 0
-        return obj.price2_d2 if obj.price2_d2 > 0 else obj.price1_d2
+        return float(obj.price2_d2) if obj.price2_d2 > 0 else float(obj.price1_d2)
 
     def get_is_discounted(self, obj):
         return obj.group.is_discounted
