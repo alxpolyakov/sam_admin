@@ -27,9 +27,9 @@
                  :class="doc.accepted_at === null ?'':'bg-light-green'"
             >
                 <h6 class="title">
-                  Заявка №{{doc.id}} от {{ formatDate(doc.ts) }}&nbsp;Мастерская №{{doc.shop.sort}} {{doc.shop.name}}
-                  <span v-if="doc.accepted_at !== null ">
-                    (получено {{formatDate(doc.accepted_at)}}, {{doc.accepted_by.username}})</span>
+                  Заявка №{{doc.id}}&nbsp;Мастерская №{{doc.shop.sort}} {{doc.shop.name}}
+                  <span v-if="doc.is_sent ">
+                    (отгружено)</span>
                   <span class="accicon">
                   <i class="fas fa-angle-down rotate-icon"></i>
                 </span>
