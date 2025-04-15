@@ -67,8 +67,8 @@ class CustomUserAdmin(UserAdmin):
 
 @admin.register(Shop)
 class ShopAdmin(admin.ModelAdmin):
-    list_display = ['id', 'sort', 'name', 'city', 'phone', 'time_on', 'time_off']
-    list_editable = ['name', 'city', 'phone', 'time_on', 'time_off']
+    list_display = ['id', 'sort', 'name', 'city', 'phone', 'time_on', 'time_off', 'sort']
+    list_editable = ['name', 'city', 'phone', 'time_on', 'time_off', 'sort']
 
 
 @admin.register(KeyType)
