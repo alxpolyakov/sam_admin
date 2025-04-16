@@ -351,8 +351,8 @@ export default {
         return false;
       }
 
-      if (dateToMoment.diff(dateFromMoment, 'days') > 7) {
-        this.$awn.warning("Диапазон дат не может превышать одну неделю");
+      if (dateToMoment.diff(dateFromMoment, 'days') > 31) {
+        this.$awn.warning("Диапазон дат не может превышать один месяц");
         return false;
       }
 

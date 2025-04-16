@@ -1,5 +1,7 @@
 import base64
 import json
+
+from celery.bin.control import status
 from django.db.models.functions import Coalesce
 from django.http import JsonResponse
 from openpyxl import Workbook
@@ -597,9 +599,9 @@ class WorkScheduleView(APIView):
         date_from = datetime.strptime(date_from, '%Y-%m-%d')
         date_to = request.GET.get('dateTo', (now() + timedelta(days=7)).date().strftime('%Y-%m-%d'))
         date_to = datetime.strptime(date_to, '%Y-%m-%d')
-        # Проверяем, чтобы диапазон дат не превышал одну неделю
-        if (date_to - date_from).days > 7:
-            return Response({'message': "Диапазон дат не может превышать одну неделю"})
+        # Проверяем, чтобы диапазон дат не превышал один месяц
+        if (date_to - date_from).days > 31:
+            return Response({'message': "Диапазон дат не может превышать один месяц"})
 
         return date_from, date_to
 
@@ -673,7 +675,15 @@ class WorkScheduleView(APIView):
 
     def post(self, request, *args, **kwargs):
         self._check()
+
         rows = request.data
+        user_id = request.user.id
+        user = User.objects.get(id=user_id)
+        user_groups = user.groups.values_list('name', flat=True)
+
+        if 'Администратор' not in user_groups:
+            return Response({'message': 'Отсутствуют права на изменения графика'}, status=400)
+        
         date_from, date_to = self._date_range(request)
         to_del = []
 
