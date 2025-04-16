@@ -202,7 +202,7 @@
             <th colspan="" class="text-right text-nowrap">Всего</th>
             <td colspan="2">
               {{
-                report && report.goodsTotal && report.serviceTotal ? (report.goodsTotal + report.serviceTotal).toFixed(2) : ''
+                report ? ((report.goodsTotal || 0) + (report.serviceTotal || 0)).toFixed(2) : ''
               }}
             </td>
             <td colspan="6"></td>
