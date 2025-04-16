@@ -441,7 +441,7 @@ export default {
       NProgress.start();
       this.currentCategory = category;
       let self = this;
-      axios.get(`/api/category/${self.currentCategory.id}/products/`)
+      axios.get(`/api/category/${self.currentCategory.id}/products/?shopOnly=true`)
           .then(function (resp) {
             console.log(resp)
             self.categoryProducts = resp.data;

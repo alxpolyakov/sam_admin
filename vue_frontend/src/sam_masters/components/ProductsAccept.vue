@@ -18,14 +18,14 @@
         ></button>
       </div>
       <div class="col-6 h500">
-        <button v-for="p in categoryProducts" v-text="p.sku"
+        <button v-for="p in categoryProducts" v-text="`${p.sku} [${p.shop_stock} шт]`"
                 class="btn btn-outline-secondary
               btn-sm mr-1 mt-1" :key="p.id" @click="addItem(p)"
         ></button>
       </div>
     </div>
     <div class="row">
-      <div class="col-7 product-search">
+      <div class="col-7 product-search mt-3 mb-3">
         <vue-bootstrap-autocomplete
             ref="productSearch"
             class=""
@@ -39,6 +39,7 @@
             @input="searchProduct">
           <template slot="suggestion" slot-scope="{ data, htmlText }">
             <div>
+              <small class="ml-4 gray small" v-text="`${data.shop_stock} шт`"></small>
               <span class="ml-4" v-html="htmlText"></span>
               <small class="ml-4 gray" v-text="data.group_name"></small>
             </div>
@@ -57,6 +58,7 @@
             <th>№</th>
             <th>Группа</th>
             <th>Наименование</th>
+            <th>Склад</th>
             <th>Кол-во</th>
             <th></th>
           </tr>
@@ -66,6 +68,7 @@
             <td>{{ idx + 1 }}</td>
             <td>{{ x.product.group_name }}</td>
             <td>{{ x.product.sku }}</td>
+            <td>{{ x.product.shop_stock }}</td>
             <td>
               <div class="form-group form-group-sm mb-0 w-5em">
                 <input type="number" class="form-control form-control-sm"
@@ -73,6 +76,7 @@
                        step="1" v-model="x.qty">
               </div>
             </td>
+
             <td>
               <button class="btn btn-sm btn-danger" @click="delItem(idx)">
                 <i class="fa fa-trash"></i>
@@ -91,6 +95,8 @@
 // const moment = require('moment');
 import VueBootstrapAutocomplete from '@vue-bootstrap-components/vue-bootstrap-autocomplete';
 import {debounce} from 'lodash';
+import NProgress from 'nprogress';
+import 'nprogress/nprogress.css';
 
 const categories = JSON.parse(document.getElementById('key-types').innerText)
 // const products = JSON.parse(document.getElementById('AllProducts').innerText)
@@ -130,9 +136,11 @@ export default {
   },
   methods: {
     setCategory: function (category) {
+      NProgress.start();
       this.currentCategory = category;
       let self = this;
-      axios.get(`/api/category/${self.currentCategory.id}/products/`).then(function (resp) {
+      axios.get(`/api/category/${self.currentCategory.id}/products/?shopOnly=true`).then(function (resp) {
+        NProgress.done();
         console.log(resp)
         self.categoryProducts = resp.data;
       }).catch(function (err) {
