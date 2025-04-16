@@ -21,7 +21,15 @@
                    :min="dateFrom">
           </div>
 
-          <!--start Кнопки для переключения недель -->
+          <div class="list-group-item p-1 ml-0">
+            <button class="btn btn-info btn-z"
+                    title="Обновить данные"
+                    @click="getSchedule(true)">
+              <i class="fa fa-refresh align-content-center" aria-hidden="true"></i>
+            </button>
+          </div>
+
+          <!-- Кнопки для переключения недель -->
           <div class="d-inline-flex">
             <div class="list-group-item p-1 ml-0">
               <button class="btn btn-info btn-z"
@@ -38,7 +46,13 @@
               </button>
             </div>
           </div>
-          <!--end Кнопки для переключения недель -->
+
+          <!-- Индикатор текущего режима фильтрации -->
+          <div class="list-group-item p-1 ml-3">
+            <span class="badge badge-pill">
+              {{ user.is_capital ? 'Минск' : 'Регионы' }}
+            </span>
+          </div>
         </div>
       </div>
     </div>
@@ -61,12 +75,12 @@
           <tr v-for="(x, num) in schedule.users" :key="x.id" :class="(user.id === x.id)?'currentUser':''">
             <td v-text="num+1" class="sticky-first-col" style="width: 20px"></td>
             <td class="sticky-second-col" style="width: 120px">
-              <TruncatedText :fullString="x.username" :maxLength="14"/>
+              {{ x.username }}
             </td>
             <td v-for="(r, _i) in x.assign" :key="_i">
               <div class="form-group mb-0">
                 <span>
-                  <span v-if="r.shop_id===null">Не назначено</span>
+                  <span v-if="r.shop_id===null"></span>
                   <span v-else-if="r.shop_id===-3">Больничный</span>
                   <span v-else-if="r.shop_id===-1">Выходной</span>
                   <span v-else-if="r.shop_id===-2">Отпуск</span>
@@ -85,7 +99,6 @@
 <script>
 import NProgress from 'nprogress';
 import 'nprogress/nprogress.css';
-import TruncatedText from "../components/snippets/TruncaterdText.vue";
 
 const axios = require('axios')
 axios.defaults.xsrfHeaderName = "X-CSRFToken";
@@ -97,9 +110,7 @@ prevMonday.setDate(prevMonday.getDate() - (prevMonday.getDay() + 6) % 7);
 
 export default {
   name: 'WorkScheduleMaster',
-  components: {
-    TruncatedText,
-  },
+  components: {},
   data() {
     return {
       dateFrom: moment(prevMonday).format('YYYY-MM-DD'),
@@ -131,7 +142,9 @@ export default {
         this.message = null;
       }
       self.showRows = false;
-      await axios.get(self.apiURL()).then(function (resp) {
+
+      const url = this.apiURL();
+      await axios.get(url).then(function (resp) {
         self.schedule = resp.data;
         NProgress.done();
         self.showRows = true;
@@ -166,7 +179,16 @@ export default {
     apiURL() {
       let dateTo = moment(this.dateTo).format('YYYY-MM-DD');
       let dateFrom = moment(this.dateFrom).format('YYYY-MM-DD');
-      return `/api/work-schedule/?dateFrom=${dateFrom}&dateTo=${dateTo}`;
+      let url = `/api/work-schedule/?dateFrom=${dateFrom}&dateTo=${dateTo}`;
+
+      // Добавляем фильтр по is_capital
+      if (this.user.is_capital) {
+        url += `&is_capital=true`;
+      } else {
+        url += `&is_capital=false`;
+      }
+
+      return url;
     }
   }
 }
@@ -196,7 +218,6 @@ table {
   border: 0;
 }
 
-/* Фиксация первой колонки */
 .sticky-first-col {
   position: sticky;
   left: 1px;
@@ -204,7 +225,6 @@ table {
   z-index: 1;
 }
 
-/* Фиксация второй колонки */
 .sticky-second-col {
   position: sticky;
   left: 22px;
@@ -212,11 +232,15 @@ table {
   z-index: 1;
 }
 
-/* Фиксация верхнего ряда */
 .table thead th {
   position: sticky;
   top: 1px;
   background-color: white;
   z-index: 2;
+}
+
+.badge {
+  font-size: 0.9rem;
+  padding: 0.5em 0.75em;
 }
 </style>
