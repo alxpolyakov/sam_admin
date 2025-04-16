@@ -6,6 +6,7 @@ import NProgress from 'nprogress';
 const Workspace = () => import( /* webpackChunkName: "chunk-workspace" */ "../components/Workspace.vue");
 const JobReport = () => import( /* webpackChunkName: "chunk-job-report" */ "../components/JobReport.vue");
 const WorkSchedule = () => import(/* webpackChunkName: "chunk-work-schedule" */ '../components/WorkSchedule.vue');
+const WorkScheduleMaster = () => import(/* webpackChunkName: "chunk-work-schedule-master" */ '../components/WorkScheduleMaster.vue');
 const ShopStock = () => import(/* webpackChunkName: "chunk-shop-stock" */ '../components/ShopStock.vue');
 const Products = () => import(/* webpackChunkName: "chunk-products" */ '../components/Products.vue');
 const ProductsRequest = () => import(/* webpackChunkName: "chunk-products-request" */ '../components/ProductsRequest.vue');
@@ -38,7 +39,7 @@ Vue.config.devtool = true;
 new Vue({
     el: "#app",
     components: {
-        Workspace, WorkSchedule, ShopStock, Products,
+        Workspace, WorkSchedule, WorkScheduleMaster, ShopStock, Products,
         ProductsRequest, ProductsAccept, JobReport,
         ProductRequestAcceptList, ProductRequestReport,
         LoginControl, ReportCard, Workers, Shops, ScheduleConfig,
@@ -52,7 +53,7 @@ const awn_options = {
     position: 'top-right',
     animationDuration: 50,
     durations: {
-        global: 2000,
+        global: 3000,
     },
     maxNotifications: 2,
     icons: {

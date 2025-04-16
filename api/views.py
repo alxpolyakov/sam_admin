@@ -679,11 +679,11 @@ class WorkScheduleView(APIView):
         rows = request.data
         user_id = request.user.id
         user = User.objects.get(id=user_id)
-        user_groups = user.groups.values_list('name', flat=True)
+        user_groups = user.groups.values_list('id', flat=True)
 
-        if 'Администратор' not in user_groups:
+        if 2 not in user_groups:
             return Response({'message': 'Отсутствуют права на изменения графика'}, status=400)
-        
+
         date_from, date_to = self._date_range(request)
         to_del = []
 

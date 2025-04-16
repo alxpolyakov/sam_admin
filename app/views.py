@@ -152,6 +152,10 @@ class WorkScheduleView(TemplateView):
     template_name = 'app/work_schedule.html'
 
 
+class WorkScheduleMasterView(TemplateView):
+    template_name = 'app/work_schedule_master.html'
+
+
 class ScheduleConfigView(TemplateView):
     template_name = 'app/schedule_config.html'
 

@@ -13,8 +13,8 @@ from app.views import LoginView, HomeView, SMSRedirectView, LogoutView, \
     StorageAdminView, ProductAddView, RequestStatisticsView, OrderRequestView, \
     StockOnDateView, RequestsEquipView, RequestFromStockView, SuppliersView, \
     SupplierAddView, SupplierUpdateView, SupplierDeleteView, \
-    OrderRequestToSupplierView, OrderRequestToSupplierEditView, StorageRefillReportView, StockCurrentView
-
+    OrderRequestToSupplierView, OrderRequestToSupplierEditView, StorageRefillReportView, StockCurrentView, \
+    WorkScheduleMasterView
 
 urlpatterns = [
     path('', HomeView.as_view(), name='home'),
@@ -23,6 +23,7 @@ urlpatterns = [
     path('sms-password/', SMSRedirectView.as_view(), name='sms-password'),
     path('set-shop/', set_shop, name='set-shop'),
     path('work-schedule/', WorkScheduleView.as_view(), name='work-schedule'),
+    path('work-schedule-master/', WorkScheduleMasterView.as_view(), name='work-schedule-master'),
     path('schedule-config/', ScheduleConfigView.as_view(), name='schedule-config'),
     path('shop-stock/', StockView.as_view(), name='shop-stock'),
     path('shop-stock/<pk>/download/', stock_report, name='shop-stock-report'),
@@ -68,7 +69,7 @@ urlpatterns = [
 
     path('storage-admin/processed/', StorageAdminView.as_view(new_only=False, to_storage=False),
          name='storage-invoices'),
-    path('storage-admin/refill-report/',  StorageRefillReportView.as_view(),
+    path('storage-admin/refill-report/', StorageRefillReportView.as_view(),
          name='storage-refill-report')
 
 ]
