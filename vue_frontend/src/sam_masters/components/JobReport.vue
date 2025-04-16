@@ -169,34 +169,9 @@
           </tr>
           <tr>
             <th colspan="6"></th>
-            <th colspan="" class="text-right text-nowrap">∑ нал</th>
-            <td colspan="2">
-              {{
-                report && report.cacheTotal1 && report.cacheTotal2 ? (report.cacheTotal1 + report.cacheTotal2).toFixed(2) : ''
-              }}
-            </td>
             <td colspan="6"></td>
           </tr>
-          <tr>
-            <th colspan="6"></th>
-            <th colspan="" class="text-right text-nowrap">∑ карта</th>
-            <td colspan="2">
-              {{
-                report && report.cardTotal1 && report.cardTotal2 ? (report.cardTotal1 + report.cardTotal2).toFixed(2) : ''
-              }}
-            </td>
-            <td colspan="6"></td>
-          </tr>
-          <tr>
-            <th colspan="6"></th>
-            <th colspan="" class="text-right text-nowrap">∑ безнал</th>
-            <td colspan="2">
-              {{
-                report && report.bankTotal1 && report.bankTotal2 ? (report.bankTotal1 + report.bankTotal2).toFixed(2) : ''
-              }}
-            </td>
-            <td colspan="6"></td>
-          </tr>
+
           <tr>
             <th colspan="6"></th>
             <th colspan="" class="text-right text-nowrap">Всего</th>
