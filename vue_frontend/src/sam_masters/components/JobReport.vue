@@ -333,7 +333,7 @@ export default {
       let self = this;
       let dateFrom = moment(self.dateFrom).format('YYYY-MM-DD');
       let dateTo = moment(self.dateTo).format('YYYY-MM-DD');
-      axios.get(`/api/shop/report/?dateFrom=${dateFrom}&dateTo=${dateTo}&area=user`).then(function (resp) {
+      axios.get(`/api/shop/report/?dateFrom=${dateFrom}&dateTo=${dateTo}&area=shop`).then(function (resp) {
         console.log(resp.data)
         NProgress.done();
 

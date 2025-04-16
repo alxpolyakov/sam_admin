@@ -61,21 +61,16 @@ class CategoryProductsListAPIView(ListAPIView):
         shop_only = self.request.query_params.get("shopOnly")
         category = KeyType.objects.get(id=cat_id)
         if shop_only:
-            return (Product.objects.filter(is_active=True, group__id=cat_id)
-                    .annotate(shop_qty=Sum('shop_stock__in_stock'))
-                    .order_by('sku')
-                    )
-        if category.name != 'Услуги':
-            qs = (Product.objects.filter(is_active=True, group__id=cat_id)
-                  .annotate(shop_qty=Sum('shop_stock__in_stock', filter=Q(shop_stock__shop_id=shop_id)))
-                  .order_by('sku')
-                  .filter(shop_qty__isnull=False))
+            print(1)
+            qs = Product.objects.filter(is_active=True, group__id=cat_id, shop_stock__shop_id=shop_id)
         else:
-            qs = Product.objects.filter(is_active=True, group__id=cat_id).order_by('sku')
+            print(2)
+            qs = Product.objects.filter(is_active=True, group__id=cat_id)
+
         _type = self.request.GET.get('type', None)
         if _type in ['G', 'S']:
             qs = qs.filter(type=_type)
-        return qs
+        return qs.order_by('sku')
 
 
 class OrderView(APIView):
