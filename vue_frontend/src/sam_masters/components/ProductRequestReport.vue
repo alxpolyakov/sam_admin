@@ -230,11 +230,13 @@ export default {
       })
       axios.put('/api/product-requests-list/', data).then(function (resp) {
         console.log(resp.data)
+        self.$awn.success('Данные успешно обновлены')
         if (resp.data.result) {
           self.initData()
         }
       }).catch(function (err) {
         console.log(err);
+        self.$awn.success(err.response.data)
         alert('Заполните все значения')
       })
     },

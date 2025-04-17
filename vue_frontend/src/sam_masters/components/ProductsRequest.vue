@@ -1,4 +1,5 @@
 <template>
+
   <div class="container">
     <div class="row mb-3">
       <div class="col-12 ">
@@ -110,10 +111,13 @@
       </div>
     </div>
 
-    <h3 class="">Заявка <span v-if="request.id">{{ request.id }}</span>
-      <button class="btn btn-primary float-right " @click="save()">Отправить</button>
-    </h3>
-    <div class="row mb-5">
+    <h6 class="">Заявка <span v-if="request.document_id">
+      №{{ request.document_id }} от {{ request.ts ? moment(request.ts).format('DD.MM.YYYY HH:mm') : '' }}
+    </span>
+      <button class="btn btn-primary float-right" :disabled="request.items.length === 0" @click="save()">Отправить
+      </button>
+    </h6>
+    <div class="row mb-5" v-if="request.items.length > 0">
       <div class="col-12">
         <table class="table table-condensed table-sm">
           <thead>
@@ -146,9 +150,12 @@
           </tbody>
         </table>
       </div>
-
     </div>
-
+    <div class="row mb-5" v-else>
+      <div class="col-12">
+        <p>Список пуст. Добавьте товары с помощью поиска выше или выбрав из списка.</p>
+      </div>
+    </div>
 
   </div>
 
@@ -156,32 +163,15 @@
 
 <script>
 import {debounce} from "lodash";
+import moment from 'moment';
+import NProgress from 'nprogress';
+import 'nprogress/nprogress.css';
 
 const categories = JSON.parse(document.getElementById('key-types').innerText)
-// const products = JSON.parse(document.getElementById('AllProducts').innerText)
-// const productX = {}
 const axios = require('axios')
 axios.defaults.xsrfHeaderName = "X-CSRFToken";
 axios.defaults.xsrfCookieName = 'csrftoken';
 import VueBootstrapAutocomplete from '@vue-bootstrap-components/vue-bootstrap-autocomplete';
-
-const moment = require('moment');
-// import { HotTable, HotColumn } from '@handsontable/vue';
-
-
-// const priceTypes = [
-//   {value: 'S', label: 'Стандарт'},
-//   {value: 'D', label: 'Скидка'},
-//   {value: 'D2', label: 'Скидка2'},
-// ]
-// products.forEach(function (p) {
-//   productX[p.id] = p
-// })
-const initialRequest = {
-  id: null,
-  ts: null,
-  items: []
-}
 
 function getNextSunday(date = new Date()) {
   const dateCopy = new Date(date.getTime());
@@ -200,22 +190,28 @@ export default {
   components: {VueBootstrapAutocomplete},
   data() {
     return {
+      moment: moment,
       categories: categories,
       currentCategory: null,
       categoryProducts: null,
       lastSales: [],
-      request: initialRequest,
+      request: {
+        id: null,
+        document_id: null,
+        ts: null,
+        items: []
+      },
       showSelect: false,
       productsQuery: null,
       searchedProducts: [],
-
-
     }
   },
   mounted() {
     let current = JSON.parse(document.getElementById('products-request').innerText)
     if (current) {
-      this.request = current
+      // Сохраняем только document_id и ts, items оставляем пустым
+      this.request.document_id = current.document_id
+      this.request.ts = current.ts
     }
     let sales = JSON.parse(document.getElementById('last-sales').innerText)
     if (sales) {
@@ -223,18 +219,23 @@ export default {
     }
   },
   methods: {
+
     setCategory: function (category) {
+      NProgress.start();
       this.currentCategory = category;
       let self = this;
       axios.get(`/api/category/${self.currentCategory.id}/products/`, {
         params: {
           shopOnly: true,
         },
+
       }).then(function (resp) {
+        NProgress.done();
         console.log(resp)
         self.categoryProducts = resp.data;
       }).catch(function (err) {
         console.log(err)
+        self.$awn.alert(err.response.data)
       })
     },
     addItem(item) {
@@ -261,30 +262,33 @@ export default {
       }).catch(function (err) {
         console.log(err);
       })
-
     }, 0),
 
     save() {
+      NProgress.start();
       let self = this
       axios.post('/api/products-request/', self.request).then(function (resp) {
         console.log(resp.data)
+        NProgress.done();
+        self.$awn.success('Данные успешно сохранены')
         self.request = {
           id: null,
+          document_id: null,
           ts: null,
           items: []
         }
+        NProgress.start();
         window.location = '/product-request-report/'
+        NProgress.done();
       }).catch(function (err) {
         console.log(err)
+        self.$awn.alert(err.response.data)
       })
     },
     nextSunday() {
       return moment(getNextSunday()).format('DD.MM.YYYY')
     }
   },
-
-  computed: {},
-
 }
 </script>
 
@@ -322,5 +326,4 @@ export default {
 .table input {
   height: 22px;
 }
-
 </style>

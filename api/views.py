@@ -1,9 +1,11 @@
 import base64
 import json
+from lib2to3.fixes.fix_input import context
 
 from celery.bin.control import status
 from django.db.models.functions import Coalesce
 from django.http import JsonResponse
+from django.utils import timezone
 from openpyxl import Workbook
 from openpyxl.utils import get_column_letter, column_index_from_string
 from openpyxl.styles.borders import Border, Side
@@ -873,77 +875,74 @@ class ProductListEditView(ListAPIView):
 class ProductsRequestView(APIView):
     def post(self, request, *args, **kwargs):
         data = request.data
-        shop_id = self.request.session.get('shop_id', None)
-        if len(data.get('items', [])) == 0:
-            return Response({}, status=400)
-        # print("data.get('id', None)", data.get('id', None))
-        # if data.get('id', None) is None:
-        #     req = ProductRequest.objects.create(ts=now(), shop_id=shop_id, user=request.user)
-        # else:
-        #     req = ProductRequest.objects.get(id=data.get('id'), shop_id=shop_id)
-        items = data.get('items')
-        sunday = now() + timedelta(days=(6 - now().date().weekday()) % 7)
+        shop_id = self.request.session.get('shop_id')
+
+        # Проверяем, есть ли товары в запросе
+        if not data.get('items'):
+            return Response({'message': 'Пустой список нельзя отправить'}, status=400)
+
+        # Вычисляем следующее воскресенье в 19:15
+        now = timezone.now()
+        sunday = now + timedelta(days=(6 - now.weekday()) % 7)
         sunday = sunday.replace(hour=19, minute=15, second=0, microsecond=0)
 
-        # try:
-        #     req = ProductRequest.objects.get(
-        #         ts__lte=sunday,
-        #         ts__gte=sunday-timedelta(days=7),
-        #         shop_id=shop_id,
-        #     )
-        # except ProductRequest.DoesNotExist:
-        #     req = ProductRequest.objects.create(ts=now(), shop_id=shop_id, user=request.user)
-
+        # Ищем или создаем запрос на продукты
         product_req = ProductRequest.objects.filter(
-            ts__lte=sunday,
-            ts__gte=sunday - timedelta(days=7),
+            ts__range=(sunday - timedelta(days=7), sunday),
             shop_id=shop_id,
-            # user=request.user
-        )
+        ).first()
 
         if not product_req:
-            req = ProductRequest.objects.create(ts=now(), shop_id=shop_id, user=request.user)
-        else:
-            req = product_req.first()
-
-        try:
-            doc = ProductRequestDocument.objects.get(ts__lte=sunday, shop_id=shop_id,
-                                                     ts__gte=sunday - timedelta(days=7)
-                                                     )
-        except ProductRequestDocument.DoesNotExist:
-            doc = ProductRequestDocument.objects.create(
-                ts=now(), shop_id=shop_id
+            product_req = ProductRequest.objects.create(
+                ts=now,
+                shop_id=shop_id,
+                user=request.user
             )
-        req.document = doc
-        req.save()
-        _ids = []
-        # ProductRequestItem.objects.filter(request=req).delete()
-        for x in items:
-            item_id = x['item']['id']
-            # req_item = ProductRequestItem.objects.filter(item__id=item_id, request=req, document=doc)
-            # if req_item and req_item[0].qty != int(x["qty"]):
-            #     req_item[0].qty += int(x["qty"])
-            #     if not req_item[0].comment and x["comment"]:
-            #         req_item[0].comment = x["comment"]
-            #     req_item[0].save()
-            # else:
-            if x.get('id', None):
-                item = ProductRequestItem.objects.get(id=x.get('id', None))
-                item.qty = x['qty']
-                item.comment = x['comment']
+
+        # Ищем или создаем документ для запроса
+        doc, created = ProductRequestDocument.objects.get_or_create(
+            ts__range=(sunday - timedelta(days=7), sunday),
+            shop_id=shop_id,
+            defaults={'ts': now, 'shop_id': shop_id}
+        )
+
+        # Привязываем документ к запросу
+        product_req.document = doc
+        product_req.save()
+
+        # Обрабатываем товары из запроса
+        for item_data in data['items']:
+            item_id = item_data['item']['id']
+            qty = item_data['qty']
+            comment = item_data.get('comment', '')
+
+            if item_data.get('id'):
+                # Обновляем существующий элемент
+                item = ProductRequestItem.objects.get(id=item_data['id'])
+                item.qty = qty
+                item.comment = comment
+                item.save()
             else:
-                print(x)
+                # Создаем новый элемент
                 ProductRequestItem.objects.create(
                     item=Product.objects.get(id=item_id),
-                    request=req,
-                    qty=x['qty'],
+                    request=product_req,
+                    qty=qty,
                     document=doc,
-                    comment=x['comment']
+                    comment=comment
                 )
 
-        req.is_created = True
-        req.save()
-        return Response({'success': True, 'id': req.id})
+        # Помечаем запрос как созданный
+        product_req.is_created = True
+        product_req.save()
+
+        # Сериализуем результат для ответа
+        serializer = ProductRequestDocumentSerializer(
+            doc,
+            context={'request': request, 'shop_id': shop_id}
+        )
+
+        return Response({'success': True, 'id': product_req.id, 'data': serializer.data})
 
 
 class ProductRequestsListAPIView(APIView):
@@ -1994,29 +1993,34 @@ class StorageAdminView(APIView):
             if self.all:
 
                 qs = ProductRequestDocument.objects.filter(**base_filters)
+                print(1)
             elif self.new_only:
 
                 if self.to_storage:
                     raise NotImplementedError("Приемка на склад")
-
+                print(2)
+                # unprocessed
                 qs = ProductRequestDocument.objects.filter(
                     product_requests__items__is_sent_to_supplier=False,
                     product_requests__items__is_sent_from_storage=False
                 ).prefetch_related('product_requests', 'product_requests__items')
+
             else:
 
                 if self.to_storage:
                     raise NotImplementedError("")
-
+                print(3)
                 base_filters['is_sent'] = True
+
                 qs = ProductRequestDocument.objects.filter(**base_filters)
 
             if not self.all:
                 qs = qs.exclude(shop__order=0)
         else:
-            # Case 4: Filter by supplier/storage items
+            # requests - equip - storage/suppliers
+            print(4)
             qs = ProductRequestDocument.objects.filter(**base_filters)
-
+        print(len(qs))
         return qs.distinct().order_by('-ts')
 
     def get(self, request, *args, **kwargs):
