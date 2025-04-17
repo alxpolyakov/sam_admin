@@ -57,8 +57,8 @@
       </div>
     </div>
 
-    <div class="">
-      <div class="tbl-scroll mt-2 table-responsive">
+    <div class="mt-2">
+      <div class="table-responsive tbl-scroll ">
         <table class="table table-striped table-sm"
                v-if="Object.keys(schedule).length">
           <thead>
@@ -74,10 +74,10 @@
           <tbody v-if="showRows">
           <tr v-for="(x, num) in schedule.users" :key="x.id" :class="(user.id === x.id)?'currentUser':''">
             <td v-text="num+1" class="sticky-first-col" style="width: 20px"></td>
-            <td class="sticky-second-col" style="width: 120px">
+            <td class="sticky-second-col" style="width: 100px">
               {{ x.username }}
             </td>
-            <td v-for="(r, _i) in x.assign" :key="_i">
+            <td v-for="(r, _i) in x.assign" :key="_i" style="max-width: 100px">
               <div class="form-group mb-0">
                 <span>
                   <span v-if="r.shop_id===null"></span>
@@ -207,7 +207,7 @@ table {
 }
 
 .rest {
-  color: #721c24;
+  color: #e33f4f;
 }
 
 .currentUser td {
