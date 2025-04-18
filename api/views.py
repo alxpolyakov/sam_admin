@@ -1818,6 +1818,22 @@ class ProductsBalanceReport(APIView):
 
 
 class ProductView(APIView):
+
+    def get(self, request, pk, *args, **kwargs):
+        shop_id = request.session.get('shop_id', 1)
+        try:
+            product = Product.objects.get(id=pk)
+            stock_record = ShopStock.objects.filter(product=product, shop_id=shop_id).first()
+
+            if not stock_record:
+                return Response({'message': 'продукт не доступен'}, status=404)
+
+            ser = ProductSerializer(product, context={'request': request})
+            return Response(ser.data, status=200)
+
+        except Product.DoesNotExist:
+            return Response({'message': 'Продукт не найден'}, status=404)
+
     def post(self, request, pk, *args, **kwargs):
         ser = ProductSerializer(request.data)
         if ser.is_valid():

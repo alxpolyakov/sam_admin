@@ -88,10 +88,7 @@ class ProductSerializer(serializers.ModelSerializer):
         try:
             shop_id = self.context['request'].session.get('shop_id', 1)
         except Exception as e:
-            # print(e, type(e))
             shop_id = 1
-        if hasattr(item, 'shop_qty'):
-            return getattr(item, 'shop_qty')
         stock_record = ShopStock.objects.filter(product=item, shop_id=shop_id).first()
         if stock_record is None:
             return 0

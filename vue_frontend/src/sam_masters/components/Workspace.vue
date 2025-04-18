@@ -569,7 +569,7 @@ export default {
             console.log(err)
           })
     },
-    saveOrder: function () {
+    saveOrder: async function () {
       NProgress.start();
       let self = this;
 
@@ -592,33 +592,56 @@ export default {
         return;
       }
 
-      axios.post('/api/order/', self.order)
-          .then(function (resp) {
-            console.log(resp);
-            self.$awn.success(`${self.order.item.sku} добавлен`);
+      try {
+        // Получаем актуальные данные о товаре
+        const response = await axios.get(`/api/product/${this.order.item.id}/`);
+        const currentProductData = response.data;
 
-            let paymentType = self.order.paymentType + '';
-            let priceType = self.order.priceType + '';
+        // Проверка количества на складе
+        const stockQty = currentProductData.shop_stock;
+        const requestedQty = this.order.quantity;
 
-            self.order = {
-              paymentType: paymentType,
-              client: null,
-              item: null,
-              priceType: priceType,
-              quantity: 1
-            };
+        if (stockQty <= 0) {
+          this.$awn.warning('Сделайте приход товара перед добавлением');
+          NProgress.done();
+          return;
+        }
 
-            self.client = null;
-            self.productsQuery = null;
-            self.selectedProduct = null;
-            self.getReport();
-            self.updateProductsData();
-            NProgress.done();
-          }).catch(function (error) {
-        console.log(error.response.data.message);
-        self.$awn.error(error.response.data.message);
+        if (requestedQty > stockQty) {
+          const neededQty = requestedQty - stockQty;
+          this.$awn.warning(`На складе не хватает товара. Текущее: ${stockQty} шт. Необходимо добавить не менее: ${neededQty} шт.`);
+          NProgress.done();
+          return;
+        }
+
+        // Если проверки пройдены, создаем заказ
+        const orderResponse = await axios.post('/api/order/', self.order);
+        console.log(orderResponse);
+        self.$awn.success(`${self.order.item.sku} добавлен`);
+
+        let paymentType = self.order.paymentType + '';
+        let priceType = self.order.priceType + '';
+
+        self.order = {
+          paymentType: paymentType,
+          client: null,
+          item: null,
+          priceType: priceType,
+          quantity: 1
+        };
+
+        self.client = null;
+        self.productsQuery = null;
+        self.selectedProduct = null;
+        self.getReport();
+        self.updateProductsData();
+
+      } catch (error) {
+        console.error(error.response?.data?.message || error.message);
+        self.$awn.error(error.response?.data?.message || 'Произошла ошибка при создании заказа');
+      } finally {
         NProgress.done();
-      });
+      }
     },
     getReport: function () {
       NProgress.start();
