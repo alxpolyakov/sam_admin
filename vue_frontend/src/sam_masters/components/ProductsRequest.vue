@@ -111,7 +111,7 @@
       </div>
     </div>
 
-    <h6 class="">Заявка <span v-if="request.document_id">
+    <h6 class="">Позиции для Заявки <span v-if="request.document_id">
       №{{ request.document_id }} от {{ request.ts ? moment(request.ts).format('DD.MM.YYYY HH:mm') : '' }}
     </span>
       <button class="btn btn-primary float-right" :disabled="request.items.length === 0" @click="save()">Отправить
@@ -153,7 +153,7 @@
     </div>
     <div class="row mb-5" v-else>
       <div class="col-12">
-        <p>Список пуст. Добавьте товары с помощью поиска выше или выбрав из списка.</p>
+        <p style="color: #c6c8ca">Список пуст. Добавьте товары с помощью поиска выше или выбрав из списка.</p>
       </div>
     </div>
 

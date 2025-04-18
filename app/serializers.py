@@ -244,9 +244,14 @@ class ProductsRequestItemSerializer(serializers.ModelSerializer):
         data = super().to_representation(instance)
         # Получаем значение is_stock из контекста
         is_stock = self.context.get('is_stock')
-        if is_stock is not None:
-            # Если фильтрация по is_stock задана, проверяем соответствие
-            if is_stock != data['item']['stock_only']:
+        stock_only = data['item']['stock_only']
+        # Если фильтрация по is_stock задана, проверяем соответствие
+        _do = is_stock != stock_only
+        if is_stock:
+            if _do:
+                return None  # Пропускаем этот элемент
+        elif is_stock is False:
+            if _do:
                 return None  # Пропускаем этот элемент
         return data
 

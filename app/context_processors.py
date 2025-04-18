@@ -37,7 +37,7 @@ def common_datas(request):
         user_data = {'id': 0, 'gids': [], 'username': None}
     for x in cities:
         x['active'] = True
-    print(cities)
+
     users = User.objects.order_by('username').distinct()
     users_ser = UserSerializer(users, many=True)
     res = {

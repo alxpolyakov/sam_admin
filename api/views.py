@@ -1998,7 +1998,6 @@ class StorageAdminView(APIView):
 
                 if self.to_storage:
                     raise NotImplementedError("Приемка на склад")
-                print(2)
                 # unprocessed
                 qs = ProductRequestDocument.objects.filter(
                     product_requests__items__is_sent_to_supplier=False,
@@ -2009,7 +2008,6 @@ class StorageAdminView(APIView):
 
                 if self.to_storage:
                     raise NotImplementedError("")
-                print(3)
                 base_filters['is_sent'] = True
 
                 qs = ProductRequestDocument.objects.filter(**base_filters)
@@ -2018,9 +2016,7 @@ class StorageAdminView(APIView):
                 qs = qs.exclude(shop__order=0)
         else:
             # requests - equip - storage/suppliers
-            print(4)
             qs = ProductRequestDocument.objects.filter(**base_filters)
-        print(len(qs))
         return qs.distinct().order_by('-ts')
 
     def get(self, request, *args, **kwargs):
@@ -2032,17 +2028,21 @@ class StorageAdminView(APIView):
 
         # print(qs.query)
         store = Shop.objects.get(sort=0)
-
+        context_ser = {
+            'request': request,
+            'shop_id': store.id,
+        }
         qs = self.get_queryset()
+
+        if self.from_suppliers != 'off':
+            context_ser.update(
+                {'is_stock': False if self.from_suppliers else True,
+                 'from_suppliers': self.from_suppliers, })  # делим заявки
+
         ser = ProductRequestDocumentSerializer(
             qs,
             many=True,
-            context={
-                'request': request,
-                'shop_id': store.id,
-                'from_suppliers': self.from_suppliers,
-                'is_stock': False if self.from_suppliers else True
-            }
+            context=context_ser
         )
         # Фильтруем (пустые документы)
         data_ser = [d for d in ser.data if d is not None]
@@ -2116,7 +2116,25 @@ class AddItemToDocView(APIView):
         product = Product.objects.get(id=product_id)
         qty = int(request.data.get('qty', None))
         doc = ProductRequestDocument.objects.get(id=pk)
-        req = ProductRequest.objects.create(shop=doc.shop, user=request.user, document=doc)
+
+        # Вычисляем следующее воскресенье в 19:15
+        now = timezone.now()
+        sunday = now + timedelta(days=(6 - now.weekday()) % 7)
+        sunday = sunday.replace(hour=19, minute=15, second=0, microsecond=0)
+
+        # Ищем или создаем запрос на продукты
+        req = ProductRequest.objects.filter(
+            ts__range=(sunday - timedelta(days=7), sunday),
+            shop=doc.shop,
+        ).first()
+
+        if not req:
+            req = ProductRequest.objects.create(
+                ts=now,
+                shop_id=doc.shop,
+                user=request.user
+            )
+
         ProductRequestItem.objects.create(request=req, document=doc, qty=qty, item=product)
         return Response({'success': True})
 

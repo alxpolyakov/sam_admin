@@ -42,8 +42,10 @@ urlpatterns = [
     path('city/', CityView.as_view()),
     path('city/<pk>/', CityView.as_view()),
     path('position/', PositionView.as_view()),
-    path('position/<pk>/', PositionView.as_view()),
-    path('storage-admin/unprocessed/', StorageAdminView.as_view(new_only=True, all=False, to_storage=False)),
+    path('position/<pk>/', PositionView.as_view())
+    ,
+    path('storage-admin/unprocessed/',
+         StorageAdminView.as_view(from_suppliers='off', new_only=True, all=False, to_storage=False)),
     path('storage-admin/from-supplier/', StorageAdminView.as_view(from_suppliers=True), name='requests-equip-supplier'),
     path('storage-admin/from-storage/', StorageAdminView.as_view(from_suppliers=False), name='requests-equip-storage'),
 

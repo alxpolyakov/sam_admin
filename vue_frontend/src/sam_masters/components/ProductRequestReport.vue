@@ -103,7 +103,6 @@
                         class="btn btn-sm btn-info">Сохранить
                 </button>
               </div>
-
               <table class="table table-sm table-condensed table-responsive">
                 <thead>
                 <tr>
@@ -117,13 +116,12 @@
                 </tr>
                 </thead>
                 <tbody>
-                <tr v-for="(x, idx) in doc.product_requests[0].items" :key="x.id">
+                <tr v-for="(x, idx) in doc.items" :key="x.id">
                   <td>{{ idx + 1 }}</td>
                   <td>{{ x.item.group_name }}</td>
                   <td>{{ x.item.sku }}</td>
                   <td>
-                    <div
-                        class="form-group form-group-sm mb-0 w-5em">
+                    <div class="form-group form-group-sm mb-0 w-5em">
                       <input type="number" class="form-control form-control-sm"
                              step="1" v-model="x.qty">
                     </div>
@@ -186,38 +184,43 @@ export default {
     }
   },
   mounted() {
-    this.initData()
-    // let dateFrom = moment(self.dateFrom).format('YYYY-MM-DD');
-    // let dateTo = moment(self.dateTo).format('YYYY-MM-DD');
-    // let self = this;
-    // self.dateFrom = dateFrom
-    // self.dateTo = dateTo
-    // self.sourceURL = `/api/product-requests-list/?dateFrom=${self.dateFrom}&dateTo=${self.dateTo}`
+    this.initData();
 
   },
   methods: {
-    initData() {
-      let self = this;
+    async initData() {
+      try {
+        const dateFrom = moment(this.dateFrom).format('YYYY-MM-DD');
+        const dateTo = moment(this.dateTo).format('YYYY-MM-DD');
 
-      // self.dateFrom = new Date().getDate()
-      let dateFrom = moment(self.dateFrom).format('YYYY-MM-DD')
-      let dateTo = moment(self.dateTo).format('YYYY-MM-DD')
-      axios.get(`/api/product-requests-list/?dateFrom=${dateFrom}&dateTo=${dateTo}`).then(function (resp) {
-        resp.data.forEach(function (doc) {
-          doc.product_requests.forEach(function (r) {
-            r.items.forEach(function (item) {
-              if (doc.can_edit_accepted_qty && item.accepted_qty === null) {
+        const response = await axios.get(`/api/product-requests-list/?dateFrom=${dateFrom}&dateTo=${dateTo}`);
 
-                item.accepted_qty = 0
-                // console.log(item)
+        if (!response.data || response.data.length === 0) {
+          console.warn('Получен пустой ответ от сервера');
+          this.documents = [];
+          return;
+        }
+
+        // Обработка данных
+        this.documents = response.data.map(doc => {
+          if (doc.product_requests && doc.product_requests.length > 0) {
+            doc.product_requests.forEach(req => {
+              if (req.items) {
+                req.items.forEach(item => {
+                  if (doc.can_edit_accepted_qty && item.accepted_qty === null) {
+                    item.accepted_qty = 0;
+                  }
+                });
               }
-            })
-          })
-        })
-        self.documents = resp.data
-      }).catch(function (err) {
-        console.log(err)
-      })
+            });
+          }
+          return doc;
+        });
+
+      } catch (error) {
+        console.error('Ошибка при загрузке данных:', error);
+        this.$awn.alert('Ошибка при загрузке данных');
+      }
     },
     updateQty(doc) {
       let self = this
@@ -278,13 +281,16 @@ export default {
       return moment(value).format('DD.MM.YYYY kk:mm:ss')
     },
     delItem(id) {
-      let self = this
-      axios.delete(`/api/product-requests-list/${id}/`,).then(function (resp) {
-        console.log(resp.data)
-        self.initData()
-      }).catch(function (err) {
-        console.log(err)
-      })
+      if (confirm('Вы уверены, что хотите удалить этот товар?')) {
+        let self = this
+        axios.delete(`/api/product-requests-list/${id}/`,).then(function (resp) {
+          console.log(resp.data)
+          self.initData()
+        }).catch(function (err) {
+          console.log(err)
+          alert('Ошибка при удалении товара')
+        })
+      }
     },
     addItem(docID) {
       let self = this
