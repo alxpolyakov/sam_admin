@@ -1,17 +1,10 @@
 <template>
   <div class="container-fluid">
     <div class="row">
-
       <div class="list-group list-group-horizontal-sm">
         <div class="d-inline-flex">
           <div class="list-group-item p-1 ml-0">
             <input type="date" class="form-control input-sm" v-model="date">
-          </div>
-
-          <div class="list-group-item p-1 ml-0">
-            <button class="btn btn-info btn-z" @click="getSchedule">
-              <i class="fa fa-refresh align-content-center" aria-hidden="true"></i>
-            </button>
           </div>
         </div>
         <div class="list-group-item p-1 ml-3">
@@ -26,9 +19,7 @@
             </label>
           </div>
         </div>
-
       </div>
-
     </div>
 
     <div class="row">
@@ -45,29 +36,38 @@
           </tr>
           </thead>
           <tbody>
-          <tr v-for="(x, idx) in activeShops" :key="idx" :class="getClass(x)">
-            <td :class="'num-'+idx">{{ x.sort }}</td>
-            <td v-text="x.name"></td>
-            <td :class="(x.login_data !== null && user.id === x.login_data.id ) ? 'own': ''">
-              <span v-if="x.assigned === null">нет</span>
-              <span v-if="x.assigned && x.assigned.username !== undefined"
-                    :title="x.assigned.phone">{{ x.assigned.username }}</span>
+          <tr v-for="(shop, index) in activeShops" :key="shop.id || index" :class="getRowClass(shop)">
+            <td :class="'num-' + index">{{ shop.sort }}</td>
+            <td>{{ shop.name }}</td>
+
+            <!-- Назначенный сотрудник -->
+            <td :class="{ 'own': isCurrentUser(shop.login_data) }">
+              <template v-if="shop.assigned">
+                <span :title="shop.assigned.phone">{{ shop.assigned.username }}</span>
+              </template>
+              <template v-else>
+                нет
+              </template>
             </td>
-            <td :class="(x.login_data !== null && user.id === x.login_data.id)? 'own': ''">
-              <span v-if="x.login_data === null">нет</span>
-              <span v-if="x.login_data !== null">{{ x.login_data.username }}</span>
+
+            <!-- Фактически пришедший сотрудник -->
+            <td :class="{ 'own': isCurrentUser(shop.login_data) }">
+              <template v-if="shop.login_data">
+                {{ shop.login_data.user.username }}
+              </template>
+              <template v-else>
+                нет
+              </template>
             </td>
+
+            <!-- Время входа -->
             <td>
-              <span v-if="x.login_data !== null && x.login_data.login_time !== undefined">
-                {{ x.login_data.login_time }}
-              </span>
-              <span v-else>нет</span>
+              {{ shop.login_data?.login_time || 'нет' }}
             </td>
+
+            <!-- Время выхода -->
             <td>
-              <span v-if="x.login_data !== null && x.login_data.logout_time !== undefined">
-                {{ x.login_data.logout_time }}
-              </span>
-              <span v-else>нет</span>
+              {{ shop.login_data?.logout_time || 'нет' }}
             </td>
           </tr>
           </tbody>
@@ -113,9 +113,15 @@ export default {
   watch: {
     minskOrRegion(newVal) {
       this.filterSchedule(newVal);
+    },
+    date() {
+      this.getSchedule();
     }
   },
   methods: {
+    isCurrentUser(loginData) {
+      return loginData !== null && this.user.id === loginData.id;
+    },
     getSchedule() {
       NProgress.start();
       let self = this;
@@ -143,7 +149,7 @@ export default {
         this.filteredSchedule = this.schedule.filter(el => el.is_capital === false);
       }
     },
-    getClass(row) {
+    getRowClass(row) {
       if (row.login_data === null) {
         return 'unopened';
       }

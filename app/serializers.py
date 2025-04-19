@@ -4,7 +4,7 @@ from .models import KeyType, Product, Shop, ShopStock, OrgClient, \
     ProductRequestDocument, Position, City, SupplierOrder, Supplier, ShopUserAssign, AuthLog
 from django.db.models import Count, Q, F, Sum
 from decimal import Decimal
-from django.utils.timezone import now
+from django.utils.timezone import now, localtime
 from datetime import timedelta, datetime
 
 
@@ -301,10 +301,10 @@ class AuthLogSerializer(serializers.ModelSerializer):
         }
 
     def get_login_time(self, obj):
-        return obj.login_ts.strftime("%H:%M:%S") if obj.login_ts else None
+        return localtime(obj.logout_ts).strftime("%H:%M:%S") if obj.login_ts else None
 
     def get_logout_time(self, obj):
-        return obj.logout_ts.strftime("%H:%M:%S") if obj.logout_ts else None
+        return localtime(obj.logout_ts).strftime("%H:%M:%S") if obj.logout_ts else None
 
     class Meta:
         model = AuthLog
