@@ -42,6 +42,9 @@
                   <p class="" >
                     <button v-if="newOnly"
                             @click="sendToShop(doc)" class="btn btn-sm btn-info">Отгрузить</button>
+                    <button class="btn btn-sm btn-success" @click="updateQty(doc)">
+                      <i class="far fa-save"></i>
+                    </button>
                   </p>
                     <table class="table table-sm table-condensed width-auto">
                       <thead>
@@ -56,47 +59,26 @@
                           <th></th>
                         </tr>
                       </thead>
-                      <tbody>
-                        <tr v-for="(x, idx) in doc.items" :key="x.id">
+                      <tbody v-for="req in doc.product_requests" :key="req.id">
+                        <tr v-for="(x, idx) in req.items" :key="x.id">
                           <td>{{idx+1}}</td>
                           <td>{{x.item.group_name}}</td>
                           <td>{{x.item.sku}}</td>
                           <td>
-                            <span v-if="!newOnly" v-text="x.qty"></span>
-                            <div v-if="newOnly"
-                                 class="form-group form-group-sm mb-0 w-5em">
+                            <div class="form-group form-group-sm mb-0 w-5em">
                               <input  type="number" class="form-control form-control-sm"
                                    step="1" v-model="x.qty">
                             </div>
-                            <span class="btn-group-xs float-right">
-                              <button class="btn btn-secondary btn-xs" title="Подставить значение"
-                                v-if="!newOnly"
-                                    @click="x.accepted_qty = x.qty"
-                            >
-                              <i class="fa fa-forward"></i>
-                            </button>
-
-                            </span>
-
-                          </td>
-                          <td class="" v-if="!newOnly">
-                            <div class="form-group form-group-sm w-5em mb-0" v-if="doc.can_edit_accepted_qty">
-                              <input class="form-control form-control-xs"
-                                   type="number" min="0" step="1" v-model="x.accepted_qty">
-                            </div>
-                            <span v-if="doc.accepted_at !== null" v-text="x.accepted_qty"></span>
-
                           </td>
                           <td>{{x.user_name}}</td>
                           <td>{{x.user.phone}}</td>
+
                           <td>
                             <div class="form-group form-group-sm mb-0" v-if="doc">
                               <input type="text" v-model="x.comment" class="form-control form-control-xs">
                             </div>
                           </td>
-                          <td><button title="Сохранить количество"
-                            @click="updateQty(doc)"
-                        class="btn btn-sm btn-info"><i class="far fa-save"></i></button></td>
+
                         </tr>
                       </tbody>
                     </table>
