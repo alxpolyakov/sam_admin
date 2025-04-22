@@ -26,19 +26,29 @@
               <div class="d-inline-flex">
                 <div class="list-group-item p-1 ml-3">
                   <div class="btn-group btn-group-toggle" data-toggle="buttons">
-                    <label class="btn btn-outline-info btn-z" @click="minskOrRegion = 1" for="minskOrRegion1">
+                    <label class="btn btn-outline-info btn-z" @click="minskOrRegion = '1'" for="minskOrRegion1">
                       Минск
                       <input type="radio"
-                             v-model="minskOrRegion" :value="1"
-                             :name="'minskOrRegion'"
-                             id="minskOrRegion1">
+                             v-model="minskOrRegion"
+                             value="1"
+                             id="minskOrRegion1"
+                             name="minskOrRegion">
                     </label>
-                    <label class="btn btn-outline-info btn-z" @click="minskOrRegion = 0" for="minskOrRegion2">
+                    <label class="btn btn-outline-info btn-z" @click="minskOrRegion = '0'" for="minskOrRegion2">
                       Регионы
                       <input type="radio"
                              v-model="minskOrRegion"
-                             :value="0" id="minskOrRegion2"
-                             :name="'minskOrRegion'">
+                             value="0"
+                             id="minskOrRegion2"
+                             name="minskOrRegion">
+                    </label>
+                    <label class="btn btn-outline-info btn-z" @click="minskOrRegion = null" for="minskOrRegionAll">
+                      Все
+                      <input type="radio"
+                             v-model="minskOrRegion"
+                             :value="null"
+                             id="minskOrRegionAll"
+                             name="minskOrRegion">
                     </label>
                   </div>
                 </div>
@@ -483,10 +493,11 @@ export default {
     window.removeEventListener('beforeunload', this.handleBeforeUnload);
   },
   watch: {
-    minskOrRegion(newVal) {
-      this.is_capital = newVal > 0;
-      console.log(this.is_capital);
-      this.init()
+    minskOrRegion() {
+      this.init(); // просто вызываем init при любом изменении
+    },
+    filterState() {
+      this.init(); // также перезагружаем данные при изменении фильтра состояния
     }
   },
   methods: {
@@ -496,8 +507,15 @@ export default {
       isLoading = true;
       NProgress.start();
       try {
+        let url = `/api/workers/?task=edit&state=${this.filterState}`;
+        console.log(this.minskOrRegion)
+        // Добавляем параметр is_capital только если minskOrRegion не null
+        if (this.minskOrRegion !== null) {
+          url += `&is_capital=${this.minskOrRegion === '1'}`;
+        }
+
         const [workersResponse, positionsResponse, citiesResponse] = await Promise.all([
-          axios.get(`/api/workers/?task=edit&is_capital=${this.is_capital}&state=${this.filterState}`),
+          axios.get(url),
           axios.get('/api/position/'),
           axios.get('/api/city/'),
         ]);
