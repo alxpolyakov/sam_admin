@@ -2125,6 +2125,10 @@ class StorageAdminView(APIView):
         else:
             pass
 
+    def delete(self, request, pk):
+        ProductRequestItem.objects.filter(id=pk).delete()
+        return Response({'success': True})
+
 
 class AddItemToDocView(APIView):
     def post(self, request, pk, **kwargs):

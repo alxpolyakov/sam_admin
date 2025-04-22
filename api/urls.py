@@ -51,6 +51,8 @@ urlpatterns = [
 
     path('storage-admin/processed/', StorageAdminView.as_view(new_only=False, all=False, to_storage=False,
                                                               from_suppliers=False, report_title='processed')),
+    path('storage-admin/processed/<pk>', StorageAdminView.as_view(new_only=False, all=False, to_storage=False,
+                                                                  from_suppliers=False, report_title='processed')),
     path('storage-admin/all-requests/', StorageAdminView.as_view(new_only=False, all=True, to_storage=False,
                                                                  from_suppliers=False, report_title='by_range')),
     path('storage-admin/supplier-requests/', StorageAdminView.as_view(new_only=False, all=True, from_suppliers=True,

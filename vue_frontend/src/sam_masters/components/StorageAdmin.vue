@@ -42,9 +42,6 @@
                   <p class="" >
                     <button v-if="newOnly"
                             @click="sendToShop(doc)" class="btn btn-sm btn-info">Отгрузить</button>
-                    <button class="btn btn-sm btn-success" @click="updateQty(doc)">
-                      <i class="far fa-save"></i>
-                    </button>
                   </p>
                     <table class="table table-sm table-condensed width-auto">
                       <thead>
@@ -77,6 +74,14 @@
                             <div class="form-group form-group-sm mb-0" v-if="doc">
                               <input type="text" v-model="x.comment" class="form-control form-control-xs">
                             </div>
+                          </td>
+                          <td>
+                            <button class="btn btn-danger btn-sm">
+                              <i class="fa-solid fa-trash" @click="delItem(x.id)"></i>
+                            </button>
+                            <button class="btn btn-sm btn-success" @click="updateQty(doc)">
+                              <i class="far fa-save"></i>
+                            </button>
                           </td>
 
                         </tr>
@@ -153,6 +158,14 @@ export default {
           })
         })
         self.documents = resp.data
+      }).catch(function (err) {
+        console.log(err)
+      })
+    },
+    delItem(requestItemId){
+      let url = `/api/storage-admin/processed/${requestItemId}`
+      axios.delete(url).then(function (resp) {
+        console.log(resp)
       }).catch(function (err) {
         console.log(err)
       })

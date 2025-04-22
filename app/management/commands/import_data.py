@@ -169,9 +169,9 @@ class Command(BaseCommand):
                 self.services_id,  # group_id
                 x[0],  # service_id
                 x[1],  # sku
-                x[2],  # price2
-                x[3],  # price2_d
-                x[4],  # price2_d2
+                x[2],  # price1
+                x[3],  # price1_d
+                x[4],  # price1_d2
                 True,  # is_active
                 'S',
                 False  # stock_only
@@ -179,8 +179,8 @@ class Command(BaseCommand):
             values += r
             n += 1
 
-        sql = 'INSERT INTO app_product (group_id, service_id, sku, price2, price2_d, ' \
-              'price2_d2, is_active, "type", stock_only) ' \
+        sql = 'INSERT INTO app_product (group_id, service_id, sku, price1, price1_d, ' \
+              'price1_d2, is_active, "type", stock_only) ' \
               'VALUES {} ON CONFLICT DO NOTHING RETURNING (service_id, id)'
         fmt = ', '.join(['(%s, %s, %s, %s, %s, %s, %s, %s, %s)'] * n)
         sql = sql.format(fmt)
@@ -373,9 +373,6 @@ class Command(BaseCommand):
             if r[4] == 'K':
                 total1 = r[15]
                 price1 = total1 / r[5]
-            elif r[5] == 'U':
-                total2 = r[15]
-                price2 = total2 / r[5]
 
             row = [
                 r[0],  # id
@@ -400,11 +397,11 @@ class Command(BaseCommand):
             self._insert_orders()
         goods_pid = list(Product.objects.filter(group__product_type='G').values_list('id', flat=True))
         qs = Order.objects.filter(product_id__in=goods_pid)
-        qs.update(price1=F('price1') + F('price2'))
-        qs.update(price2=0)
-        service_pid = list(Product.objects.filter(group__product_type='S').values_list('id', flat=True))
-        qs = Order.objects.filter(product_id__in=service_pid)
-        qs.update(price2=F('price1') + F('price2'))
+        # qs.update(price1=F('price1') + F('price2'))
+        # qs.update(price2=0)
+        # service_pid = list(Product.objects.filter(group__product_type='S').values_list('id', flat=True))
+        # qs = Order.objects.filter(product_id__in=service_pid)
+        # qs.update(price2=F('price1') + F('price2'))
         print('job complete', now() - self.start)
 
     def _insert_orders(self):
