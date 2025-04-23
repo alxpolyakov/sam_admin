@@ -1159,7 +1159,7 @@ class UserListAPIView(APIView):
             is_capital = is_capital.lower() == 'true'
             qs = qs.filter(Q(city__is_capital=is_capital)).distinct()
         else:
-            qs = qs.filter(Q(city_id__isnull=True)).distinct()
+            qs = qs.distinct()
 
         filter_state = request.GET.get('state', None)
         if filter_state == '1':
