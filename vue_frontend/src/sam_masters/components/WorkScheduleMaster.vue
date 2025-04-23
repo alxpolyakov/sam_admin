@@ -74,7 +74,7 @@
           <tbody v-if="showRows">
           <tr v-for="(x, num) in schedule.users" :key="x.id" :class="(user.id === x.id)?'currentUser':''">
             <td v-text="num+1" class="sticky-first-col" style="width: 20px"></td>
-            <td class="sticky-second-col" style="width: 100px">
+            <td class="sticky-second-col">
               {{ x.username }}
             </td>
             <td v-for="(r, _i) in x.assign" :key="_i" style="max-width: 100px">
@@ -230,6 +230,8 @@ table {
   left: 22px;
   background-color: white;
   z-index: 1;
+  width: 14%;
+  max-width: 250px;
 }
 
 .table thead th {

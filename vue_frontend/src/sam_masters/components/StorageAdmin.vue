@@ -104,6 +104,8 @@ const categories = JSON.parse(document.getElementById('key-types').innerText)
 const axios = require('axios')
 axios.defaults.xsrfHeaderName = "X-CSRFToken";
 axios.defaults.xsrfCookieName = 'csrftoken';
+let dateFrom =  moment().format('YYYY-MM') + '-01'
+
 
 export default {
   name: 'StorageAdmin',
@@ -118,7 +120,7 @@ export default {
       staticRoot: '',
       categories: categories,
       documents: [],
-      dateFrom: moment().subtract(1, 'M').format('YYYY-MM-DD'),
+      dateFrom: dateFrom,
       dateTo:  moment().format('YYYY-MM-DD'),
       sourceURL: null,
     }

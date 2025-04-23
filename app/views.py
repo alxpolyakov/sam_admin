@@ -691,7 +691,6 @@ class RequestsEquipView(TemplateView):
         ctx = super().get_context_data(**kwargs)
         ctx['from_suppliers_js'] = json.dumps(self.from_suppliers)
         ctx['from_suppliers'] = self.from_suppliers
-        print(ctx)
         return ctx
 
 

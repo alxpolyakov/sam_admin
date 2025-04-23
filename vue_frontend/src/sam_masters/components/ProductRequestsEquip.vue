@@ -127,7 +127,7 @@ export default {
       staticRoot: '',
       categories: categories,
       documents: [],
-      dateFrom: moment().subtract(1, 'M').format('YYYY-MM-DD'),
+      dateFrom: moment().format('YYYY-MM-') + '01',
       dateTo:  moment().format('YYYY-MM-DD'),
       sourceURL: null,
       orderedDocs: [],

@@ -659,7 +659,7 @@ class WorkScheduleView(APIView):
             users_query = users_query.filter(city_id=city_id)
 
         users = users_query.all()
-
+        print(is_capital, users)
         user_serializer = UserSerializer(users, many=True, context={'date_from': date_from, 'date_to': date_to})
         shop_serializer = ShopSerializer(shops, many=True)
 

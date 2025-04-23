@@ -377,7 +377,7 @@ class UserSerializer(serializers.ModelSerializer):
     shops = serializers.SerializerMethodField('get_shops')
     is_capital = serializers.SerializerMethodField()
     cities = serializers.SerializerMethodField('get_cities')
-    assign = serializers.SerializerMethodField()
+    assign = serializers.SerializerMethodField('get_assign')
 
     def get_cities(self, obj):
         res = []
