@@ -1,33 +1,54 @@
 <template>
-  <div class="container-fluid columns-container">
-    <div class="text-left">
-      <h5>Не участвуют в расписании</h5>
-      <div class="scrollable-column">
-        <draggable v-model.lazy="inactive" group="people" @start="drag=true" @end="drag=false" @change="logInactive">
-          <button class="btn btn-outline-secondary btn-sm btn-block text-left"
-                  v-for="(u, idx) in inactive" :key="idx">
-            {{ u.username }}
-          </button>
-        </draggable>
-      </div>
-    </div>
+  <div class="p-1">
+    <div class="d-inline-flex">
+      <div class="btn-group btn-group-toggle mb-3 ml-3" data-toggle="buttons">
 
-    <div class="text-left">
-      <h5>Участвуют в расписании</h5>
-      <div class="scrollable-column">
-        <draggable v-model.lazy="active" group="people" @start="drag=true" @end="drag=false" @change="logActive">
-          <button class="btn btn-outline-secondary btn-sm btn-block text-left"
-                  v-for="(u, idx) in active" :key="idx">
-            {{ u.sort_schedule }}. {{ u.username }}
-          </button>
-        </draggable>
-      </div>
-    </div>
+        <button class="btn btn-outline-info btn-z"
+                :class="{'btn-info text-white': showCapital, 'btn-outline-info': !showCapital}"
+                @click="setCapitalFilter(true)">
+          Минск
+        </button>
 
-    <div class="col text-left">
-      <button class="btn btn-info btn-z" @click="save()">
+        <button class="btn btn-outline-info btn-z"
+                :class="{'btn-info text-white': !showCapital, 'btn-outline-info': showCapital}"
+                @click="setCapitalFilter(false)">
+          Регионы
+        </button>
+      </div>
+
+      <button class="btn btn-info btn-z ml-5" style="height: 26px"
+              @click="save()">
         <i class="fa-solid fa-floppy-disk"></i>&nbsp;Сохранить
       </button>
+    </div>
+
+
+    <div class="container-fluid columns-container">
+      <div class="text-left">
+        <h5>Не участвуют в расписании</h5>
+        <div class="scrollable-column">
+          <draggable v-model.lazy="inactive" group="people" @start="drag=true" @end="drag=false" @change="logInactive">
+            <button class="btn btn-outline-secondary btn-sm btn-block text-left"
+                    v-for="(u, idx) in inactive" :key="idx">
+              {{ u.username }}
+            </button>
+          </draggable>
+        </div>
+      </div>
+
+      <div class="text-left">
+        <h5>Участвуют в расписании</h5>
+        <div class="scrollable-column">
+          <draggable v-model.lazy="active" group="people" @start="drag=true" @end="drag=false" @change="logActive">
+            <button class="btn btn-outline-secondary btn-sm btn-block text-left"
+                    v-for="(u, idx) in active" :key="idx">
+              {{ u.sort_schedule }}. {{ u.username }}
+            </button>
+          </draggable>
+        </div>
+      </div>
+
+
     </div>
   </div>
 </template>
@@ -50,7 +71,8 @@ export default {
       drag: false,
       active: [],
       inactive: [],
-      hasUnsavedChanges: false
+      hasUnsavedChanges: false,
+      showCapital: true // Default to Minsk
     }
   },
   computed: {
@@ -58,6 +80,13 @@ export default {
       return this.active.slice().sort((a, b) => a.sort_schedule - b.sort_schedule);
     }
   },
+  watch: {
+    showCapital() {
+      this.init();
+    }
+  },
+
+
   mounted() {
     this.init();
     window.addEventListener('beforeunload', this.handleBeforeUnload);
@@ -68,19 +97,16 @@ export default {
   methods: {
     init() {
       NProgress.start();
-      axios.get('/api/workers/?task=schedule-config&is_capital=true').then(resp => {
+      axios.get('/api/workers/?task=schedule-config&is_capital=' + this.showCapital).then(resp => {
         this.active = [];
         this.inactive = [];
         this.users = resp.data;
         this.users.forEach(u => {
-          if (u.is_capital === true) {   //Выводим пока только Минск
-            if (u.sort_schedule === null) {
-              this.inactive.push(u);
-            } else {
-              this.active.push(u);
-            }
+          if (u.sort_schedule === null) {
+            this.inactive.push(u);
+          } else {
+            this.active.push(u);
           }
-
         });
         this.hasUnsavedChanges = false;
         NProgress.done();
@@ -88,6 +114,20 @@ export default {
         console.error(err);
       });
     },
+    setCapitalFilter(isCapital) {
+      if (this.showCapital === isCapital) return;
+
+      if (this.hasUnsavedChanges) {
+        if (!confirm('У вас есть несохраненные изменения. Переключение сбросит их. Продолжить?')) {
+          return;
+        }
+      }
+
+      this.showCapital = isCapital;
+      this.init();
+    },
+
+
     save() {
       const data = [...this.active, ...this.inactive];
       axios.post('/api/workers/sort/', data).then(resp => {
@@ -143,7 +183,6 @@ export default {
 .columns-container {
   display: inline-flex;
   gap: 20px;
-
 }
 
 .scrollable-column {
