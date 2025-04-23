@@ -74,51 +74,43 @@
           {% endif %}
         </ul>
       
+        <div class="d-flex flex-column align-items-end">
+          <div class="d-flex align-items-center">
+            {% if 1 in request.user.get_gids %}
+              <div class="nav-item current-shop mr-2">
+                <form method="post" action="{% url 'set-shop' %}?next={{ request.path }}" class="shop-select-form">
+                  {% csrf_token %}
+                  <select name="shop" class="form-control form-control-sm" onchange="this.form.submit()" style="height: 25px; font-size: 12px">
+                    {% for choice in shop_form.shop.field.choices %}
+                      <option value="{{ choice.0 }}" {% if choice.0 == shop_form.shop.value %}selected{% endif %}>
+                        {{ choice.1 }}
+                      </option>
+                    {% endfor %}
+                  </select>
+                </form>
+              </div>
+            {% else %}
+              <strong class="mr-2" style="font-size: 14px;">{{ shop.name }}</strong>
+            {% endif %}
+            
+            <form class="form-inline" method="post" action="{% url 'account_logout' %}?next=/">
+              {% csrf_token %}
+              <button class="btn btn-secondary btn-z">
+                <i class="fa fa-power-off fa-sm" aria-hidden="true"></i>
+              </button>
+            </form>
+          </div>
 
-<div class="d-flex flex-column align-items-end">
-  <div class="d-flex align-items-center">
-  
-    <div class="nav-item current-shop mr-2">
-      {% if 1 in request.user.get_gids %}
-        <div class="dropdown">
-          <a class="btn btn-secondary dropdown-toggle btn-z" style="font-size: 16px;"
-             id="dropdown01"
-             href="#" role="button" data-toggle="dropdown"
-             aria-expanded="false" >{{ shop.name }}</a>
-          <div class="dropdown-menu" aria-labelledby="dropdown01">
-            <div class="dropdown-item" >
-              <form method="post" action="{% url 'set-shop' %}?next={{ request.path }}" style="font-size: 14px;">
-                {% csrf_token %}
-                {% bootstrap_field shop_form.shop addon_after='<button class="btn btn-primary" type="submit">&gt;&gt;</button>' addon_after_class=None field_class="custom-select-shop"%}
-              </form>
-            </div>
+          <div class="nav-item username text-right" style="font-size: 12px;">{{ request.user.username }}</div>
+          
+          <div class="nav-item login-date text-right" style="font-size: 12px;">
+            {% if request.user.last_login %} 
+              Последний вход: {{ request.user.last_login }}
+            {% else %}
+              Нет данных.
+            {% endif %}
           </div>
         </div>
-      {% else %}
-        <strong style="font-size: 14px;">{{ shop.name }}</strong>
-      {% endif %}
-    </div>
-    <form class="form-inline" method="post" action="{% url 'account_logout' %}?next=/">
-      {% csrf_token %}
-      <button class="btn btn-secondary btn-z">
-        <i class="fa fa-power-off fa-sm" aria-hidden="true"></i>
-      </button>
-    </form>
-  </div>
-
-  <div class="nav-item username text-right" style="font-size: 13px;">{{ request.user.username }}</div>
-  
-  <div class="nav-item login-date text-right" style="font-size: 12px;">
-    {% if request.user.last_login %} 
-      Последний вход: {{ request.user.last_login }}
-    {% else %}
-      Нет данных.
-    {% endif %}
-  </div>
-</div>
-      
-      
-
       </div>
     {% endif %}
   </nav>
