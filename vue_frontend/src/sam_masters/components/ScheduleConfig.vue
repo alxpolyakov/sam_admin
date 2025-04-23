@@ -68,7 +68,7 @@ export default {
   methods: {
     init() {
       NProgress.start();
-      axios.get('/api/workers/?task=schedule-config').then(resp => {
+      axios.get('/api/workers/?task=schedule-config&is_capital=true').then(resp => {
         this.active = [];
         this.inactive = [];
         this.users = resp.data;
