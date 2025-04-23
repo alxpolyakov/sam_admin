@@ -21,9 +21,8 @@
                :class="doc.accepted_at === null ?'':'bg-light-green'"
           >
             <h6 class="title">
-              <span>{{ doc.id }} - {{ doc.shop.name }} ({{doc.shop.phone}})</span>
-              <span v-if="doc.accepted_at !== null ">
-                    (получено {{ formatDate(doc.accepted_at) }}, {{ doc.accepted_by.username }})</span>
+              {{doc.id}},&nbsp;№ {{doc.shop.sort}}, {{doc.shop.name}} ({{doc.shop.phone}})
+
             </h6>
           </div>
           <div :id="'collapse-'+doc.id" class="collapse"

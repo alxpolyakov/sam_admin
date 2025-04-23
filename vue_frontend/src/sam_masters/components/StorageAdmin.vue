@@ -1,7 +1,7 @@
 <template>
-  <div class="container-fluid">
+  <div class="container">
     <div class="row" v-if="!newOnly">
-      <div class="col-4 input-group">
+      <div class="col-6 input-group">
         <div class="input-group-prepend">
           <span id="" class="input-group-text">Диапазон дат</span>
         </div>
@@ -27,12 +27,7 @@
                  :class="doc.accepted_at === null ?'':'bg-light-green'"
             >
                 <h6 class="title">
-                  Заявка №{{doc.id}}&nbsp;Мастерская №{{doc.shop.sort}} {{doc.shop.name}}
-                  <span v-if="doc.is_sent ">
-                    (отгружено)</span>
-                  <span class="accicon">
-                  <i class="fas fa-angle-down rotate-icon"></i>
-                </span>
+                  {{doc.id}},&nbsp;№ {{doc.shop.sort}}, {{doc.shop.name}} ({{doc.shop.phone}})
                 </h6>
             </div>
             <div :id="'collapse-'+doc.id" class="collapse"

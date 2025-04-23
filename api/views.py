@@ -1997,6 +1997,7 @@ class StorageAdminView(APIView):
     date_from = None
     date_to = None
     from_suppliers = None
+    sent_only = False
     all = False
     report_title = ''
 
@@ -2009,11 +2010,11 @@ class StorageAdminView(APIView):
 
         if self.from_suppliers is None:
             if self.all:
-
+                print(2012)
                 qs = ProductRequestDocument.objects.filter(**base_filters)
                 print(1)
             elif self.new_only:
-
+                print(2016)
                 if self.to_storage:
                     raise NotImplementedError("Приемка на склад")
                 # unprocessed
@@ -2023,7 +2024,7 @@ class StorageAdminView(APIView):
                 ).prefetch_related('product_requests', 'product_requests__items')
 
             else:
-
+                print(2026)
                 if self.to_storage:
                     raise NotImplementedError("")
                 base_filters['is_sent'] = True
@@ -2035,14 +2036,19 @@ class StorageAdminView(APIView):
         else:
             # requests - equip - storage/suppliers
             qs = ProductRequestDocument.objects.filter(**base_filters)
+        print(self.sent_only)
+        if self.sent_only:
+            qs = qs.filter(is_sent=True)
         return qs.distinct().order_by('-ts')
 
     def get(self, request, *args, **kwargs):
+        print(kwargs)
         self.date_from = request.GET.get('dateFrom', now().date().strftime('%Y-%m-%d'))
         self.date_from = datetime.strptime(self.date_from, '%Y-%m-%d')
         self.date_to = request.GET.get('dateTo', now().date().strftime('%Y-%m-%d'))
         self.date_to = datetime.strptime(self.date_to, '%Y-%m-%d')
         self.all = kwargs.get('all', False)
+        self.sent_only = kwargs.get('sent_only', False)
 
         # print(qs.query)
         store = Shop.objects.get(sort=0)

@@ -29,11 +29,7 @@
                  :class="doc.accepted_at === null ?'':'bg-light-green'"
             >
                 <h6 class="title">
-                  Заявка №{{doc.id}}
-
-                  <span class="accicon">
-                  <i class="fas fa-angle-down rotate-icon"></i>
-                </span>
+                  {{doc.id}},&nbsp;№ {{doc.shop.sort}}, {{doc.shop.name}} ({{doc.shop.phone}})
                 </h6>
             </div>
             <div :id="'collapse-'+doc.id" class="collapse"
