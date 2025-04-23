@@ -1,5 +1,5 @@
 <template>
-  <div class="container-fluid">
+  <div class="container">
     <div class="row">
       <div class="col-2 form-group">
         <input type="date" class="form-control" v-model="dateFrom">
@@ -21,12 +21,9 @@
                :class="doc.accepted_at === null ?'':'bg-light-green'"
           >
             <h6 class="title">
-              <span>Заявка №{{ doc.id }} от {{ formatDate(doc.ts) }}</span>
+              <span>{{ doc.id }} - {{ doc.shop.name }} ({{doc.shop.phone}})</span>
               <span v-if="doc.accepted_at !== null ">
                     (получено {{ formatDate(doc.accepted_at) }}, {{ doc.accepted_by.username }})</span>
-              <span class="accicon">
-                  <i class="fas fa-angle-down rotate-icon"></i>
-                </span>
             </h6>
           </div>
           <div :id="'collapse-'+doc.id" class="collapse"

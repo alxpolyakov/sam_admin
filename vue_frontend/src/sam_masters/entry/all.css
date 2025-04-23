@@ -137,4 +137,12 @@ td.btn-group-xs {
     margin-right: 0 !important;
 }
 
-
+.card .card-header h6:after {
+    content: "\f107";
+    font-family: 'Font Awesome 5 Free';
+    font-weight: 900;
+    float: right;
+}
+.card .card-header.collapsed h6:after {
+    content: "\f106";
+}
