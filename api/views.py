@@ -1847,7 +1847,7 @@ class ProductView(APIView):
         p = Product.objects.get(id=pk)
         qs = Order.objects.filter(product=p)
         if qs.exists():
-            return Response({'error': 'Для данного продукта(услуги) оформлены продажи'}, status=400)
+            return Response({'message': 'Для данного продукта(услуги) оформлены продажи'}, status=400)
         p.delete()
         return Response({'success': True})
 

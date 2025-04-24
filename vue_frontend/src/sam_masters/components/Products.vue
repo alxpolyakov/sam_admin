@@ -18,11 +18,6 @@ saveGroupnewProduct
                 <select v-model="catID" class="form-control" @change="setCategory()">
                   <option v-for="x in categories" :key="x.id" :value="x.id" v-text="x.name"></option>
                 </select>
-                <div class="input-group-append">
-                  <button class="btn btn-outline-secondary" type="button"
-                          @click="getProducts()">Показать
-                  </button>
-                </div>
               </div>
             </div>
             <div class="row mb-2">
@@ -475,7 +470,7 @@ export default {
         self.$awn.success('Продукт успешно удален')
         self.getProducts()
       }).catch(function (err) {
-        self.$awn.alert(err.data.error)
+        self.$awn.warning(err.data.message)
       })
     },
     deleteCategory(grp) {
