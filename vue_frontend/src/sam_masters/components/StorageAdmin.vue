@@ -74,6 +74,7 @@
                             <button class="btn btn-danger btn-sm">
                               <i class="fa-solid fa-trash" @click="delItem(x.id)"></i>
                             </button>
+                            &nbsp;
                             <button class="btn btn-sm btn-success" @click="updateQty(doc)">
                               <i class="far fa-save"></i>
                             </button>

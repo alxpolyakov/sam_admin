@@ -81,6 +81,7 @@
                             <button class="btn btn-sm btn-success" title="Обновить количество" @click="updateQty(doc)">
                               <i class="fa fa-save"></i>
                             </button>
+                            &nbsp;
                             <button class="btn btn-sm btn-danger" title="Удалить позицию" @click="deleteRecord(x.id)">
                               <i class="fa fa-trash"></i>
                             </button>
