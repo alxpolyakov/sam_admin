@@ -1,5 +1,5 @@
 <template>
-  <div class="container-fluid">
+  <div class="container">
     <div class="row mb-1">
       <div class="col-4 input-group">
         <div class="input-group-prepend">
@@ -60,8 +60,8 @@
                           <th></th>
                         </tr>
                       </thead>
-                      <tbody>
-                        <tr v-for="(x, idx) in doc.items" :key="x.id" >
+                      <tbody v-for="req in doc.product_requests" :key="req.id">
+                        <tr v-for="(x, idx) in req.items" :key="x.id" >
                           <td>{{idx+1}}</td>
                           <td>{{x.item.group_name}}</td>
                           <td>{{x.item.sku}}</td>
@@ -73,10 +73,9 @@
                           </td>
                           <td>{{x.user_name}}</td>
                           <td>
-                            <div class="form-group form-group-sm mb-0" v-if="doc.can_edit_qty">
+                            <div class="form-group form-group-sm mb-0" >
                               <input type="text" v-model="x.comment" class="form-control form-control-xs">
                             </div>
-                            <span v-if="!doc.can_edit_qty">{{x.comment}}</span>
                           </td>
                           <td>
                             <button class="btn btn-sm btn-success" title="Обновить количество" @click="updateQty(doc)">
