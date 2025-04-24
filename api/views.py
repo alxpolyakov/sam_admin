@@ -810,20 +810,18 @@ class ProductSearchView(ListAPIView):
 
 class ProductListEditView(ListAPIView):
     permission_classes = [AllowAny]
+    serializer_class = ProductSerializer
 
     def get(self, request, *args, **kwargs):
         res = super().get(request, *args, **kwargs)
-        print('here')
         return res
 
     def get_queryset(self):
         cat_id = self.request.GET.get('cat_id', None)
         qs = Product.objects.order_by('group__name', 'sku')
-        if cat_id is None:
-            return qs
-        return qs.filter(group_id=cat_id)
-
-    serializer_class = ProductSerializer
+        if cat_id is not None:
+            qs = qs.filter(group_id=cat_id)
+        return qs
 
     def post(self, request, *args, **kwargs):
         shop_id = self.request.session.get('shop_id', None)
@@ -832,6 +830,7 @@ class ProductListEditView(ListAPIView):
             in_stock = x['shop_stock']
             del x['shop_stock']
             del x['group_name']
+            del x['is_discounted']
             Product.objects.filter(id=pid).update(**x)
             ShopStock.objects.update_or_create(shop_id=shop_id, product_id=pid, defaults={'in_stock': in_stock})
 
@@ -1167,6 +1166,7 @@ class UserListAPIView(APIView):
         elif filter_state == '2':
             qs = qs.filter(is_active=False)
         ser = UserSerializer(qs, many=True)
+        print(ser.data)
         return Response(ser.data)
 
     @transaction.atomic

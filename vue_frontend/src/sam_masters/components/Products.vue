@@ -10,14 +10,12 @@ saveGroupnewProduct
           <li class="nav-item">
             <a class="nav-link" data-toggle="tab" href="#groups">Группы</a>
           </li>
-
         </ul>
-        <div class="tab-content mt-5">
+        <div class="tab-content mt-2">
           <div id="products" class="tab-pane active">
             <div class="row">
               <div class="col-12 input-group">
                 <select v-model="catID" class="form-control" @change="setCategory()">
-                  <option>Выберите тип</option>
                   <option v-for="x in categories" :key="x.id" :value="x.id" v-text="x.name"></option>
                 </select>
                 <div class="input-group-append">
@@ -27,11 +25,10 @@ saveGroupnewProduct
                 </div>
               </div>
             </div>
-            <h3>Групповые операции</h3>
-            <div class="row mb-3">
+            <div class="row mb-2">
               <div class="col-2 ">
                 <label class="col-form-label control-label">
-                  Цена
+                  Цена (%)
                 </label>
                 <div class="input-group">
                   <input v-model="newPrice" type="number" class="form-control">
@@ -43,7 +40,9 @@ saveGroupnewProduct
                 </div>
               </div>
               <div class="col-2">
-                <label class="col-form-label control-label">Скидка 1</label>
+                <label class="col-form-label control-label">
+                  Скидка-1 (%)
+                </label>
                 <div class="input-group">
                   <input v-model="multi_d" type="number" class="form-control">
                   <div class="input-group-append">
@@ -54,7 +53,9 @@ saveGroupnewProduct
                 </div>
               </div>
               <div class="col-2">
-                <label class="col-form-label control-label">Скидка 2</label>
+                <label class="col-form-label control-label">
+                  Скидка-2 (%)
+                </label>
                 <div class=" input-group">
                   <input v-model="multi_d2" type="number" class="form-control">
                   <div class="input-group-append">
@@ -284,6 +285,8 @@ import '@trevoreyre/autocomplete-vue/dist/style.css'
 import {HotTable, HotColumn} from '@handsontable/vue';
 import {registerAllModules} from 'handsontable/registry';
 import 'handsontable/dist/handsontable.full.css';
+import NProgress from 'nprogress';
+import 'nprogress/nprogress.css';
 
 import {
   registerCellType, // cell types' registering function
@@ -423,9 +426,15 @@ export default {
     }
   },
   mounted() {
-    this.getProducts()
+    // Загружаем первый раздел при загрузке страницы
+    if (this.categories.length > 0) {
+      this.catID = this.categories[0].id
+      this.setCategory()
+      this.getProducts()
+    }
   },
   methods: {
+
     setChecked(key, options) {
 
       let idx;
@@ -463,16 +472,16 @@ export default {
       let self = this
       let product = self.products[idx]
       axios.delete(`/api/product/${product.id}/`).then(function () {
-        alert('Продукт успешно удален')
+        self.$awn.success('Продукт успешно удален')
         self.getProducts()
       }).catch(function (err) {
-        alert(err.data.error)
+        self.$awn.alert(err.data.error)
       })
     },
     deleteCategory(grp) {
       let self = this;
       axios.delete(`/api/group/${grp.id}/edit/`).then(function () {
-        alert('Группа удалена')
+        self.$awn.success('Группа удалена')
         let n;
         for (let c = 0; c < self.categories.length; c++) {
           if (self.categories[c].id === grp.id) {
@@ -484,18 +493,18 @@ export default {
           self.categories.splice(n, 1);
         }
       }).catch(function (err) {
-        alert(err.response.data.error)
+        self.$awn.alert(err.response.data.error)
       })
 
     },
     setPrice() {
       let pt = this.category.product_type
-      let price = parseFloat(this.newPrice)
+      let multi = parseFloat(this.newPrice) // теперь это процент, а не абсолютное значение
       this.products.forEach(function (p) {
         if (pt === 'S') {
-          p.price1 = price
+          p.price2 = Math.round(p.price2 * 2 * multi / 100) / 2
         } else {
-          p.price2 = price
+          p.price1 = Math.round(p.price1 * 2 * multi / 100) / 2
         }
       })
       this.$refs.hotTableComponent.hotInstance.loadData(this.products)
@@ -525,6 +534,7 @@ export default {
 
     },
     getProducts() {
+      NProgress.start();
       let url = `/api/products/`
       if (!this.catID) {
         this.products = []
@@ -543,6 +553,7 @@ export default {
       axios.get(url).then(function (resp) {
         self.products = resp.data
         console.log(self.products)
+        NProgress.done();
         self.$refs.hotTableComponent.hotInstance.loadData(self.products)
         // self.products.unshift({id: null, name: "Все"})
       }).catch(function (err) {
@@ -559,7 +570,7 @@ export default {
         }
       })
       axios.put('/api/products/', self.newProduct).then(function () {
-        alert('Продукт добавлен')
+        self.$awn.success('Продукт добавлен')
         self.newProduct.sku = null
         self.newProduct.price = null
         self.newProduct.price_d = null
@@ -577,7 +588,7 @@ export default {
     saveProducts() {
       let self = this
       axios.post('/api/products/', self.products).then(function () {
-        alert('Данные сохранены')
+        self.$awn.success('Данные сохранены')
         self.getProducts()
       }).catch(function (err) {
         console.log(err)
@@ -588,7 +599,7 @@ export default {
       axios.put('/api/group/add/', self.newGroup).then(function () {
         axios.get('/api/group/').then(function (resp) {
           self.categories = resp.data
-          alert('Группа сохранена')
+          self.$awn.success('Группа сохранена')
         }).catch(function (err) {
           console.log(err)
         })
@@ -601,18 +612,18 @@ export default {
       for (let c = 0; c < this.categories.length; c++) {
         if (this.categories[c].id === this.catID) {
           this.category = this.categories[c];
-
+          // Загружаем продукты сразу при выборе раздела
+          this.getProducts()
           return
         }
       }
-      // console.log(this.category)
     },
     saveGroup(grp) {
       let self = this
       axios.post(`/api/group/${grp.id}/edit/`, grp).then(function () {
         axios.get('/api/group/').then(function (resp) {
           self.categories = resp.data
-          alert('Группа сохранена')
+          self.$awn.success('Группа сохранена')
         }).catch(function (err) {
           console.log(err)
         })
