@@ -101,58 +101,65 @@
 
           </template>
         </vue-bootstrap-autocomplete>
-        <div class="row ">
+        <div class="row">
           <div class="col-12">
-
             <div class="btn-group btn-group-toggle mt-2">
-              <!-- Стандартная цена - всегда показываем -->
+              <!-- Стандартная цена -->
               <label
                   v-if="selectedProduct && (selectedProduct.price1 !== undefined || selectedProduct.price2 !== undefined)"
                   class="btn btn-sm"
                   style="width: 100px; font-size: 13px"
-                  title="Стандарт"
                   :class="{'btn-info': order.priceType === 'S', 'btn-outline-info': order.priceType !== 'S'}">
                 <input type="radio"
                        v-model="order.priceType"
                        name="priceType"
                        class="d-none"
-                       value="S">
+                       value="S"
+                       title="Стандарт">
                 {{ (parseFloat(selectedProduct.price1 || 0) + parseFloat(selectedProduct.price2 || 0)).toFixed(2) }}
+                <span class="price-type-label">
+                  Стандарт
+                </span>
               </label>
 
-              <!-- Скидка 1 - показываем если есть is_discounted и хотя бы одно из цен со скидкой -->
+              <!-- Скидка 1 -->
               <label
                   v-if="selectedProduct && selectedProduct.is_discounted && (selectedProduct.price1_d !== undefined || selectedProduct.price2_d !== undefined)"
                   class="btn btn-sm"
                   style="width: 100px; font-size: 13px"
-                  title="Скидка-1"
                   :class="{'btn-info': order.priceType === 'D', 'btn-outline-info': order.priceType !== 'D'}">
                 <input type="radio"
                        v-model="order.priceType"
                        name="priceType"
                        class="d-none"
-                       value="D">
+                       value="D"
+                       title="Скидка-1">
                 {{ (parseFloat(selectedProduct.price1_d || 0) + parseFloat(selectedProduct.price2_d || 0)).toFixed(2) }}
+                <span class="price-type-label">
+                  Скидка-1
+                </span>
               </label>
 
-              <!-- Скидка 2 - показываем если есть is_discounted и хотя бы одно из цен со скидкой -->
+              <!-- Скидка 2 -->
               <label
                   v-if="selectedProduct && selectedProduct.is_discounted && (selectedProduct.price1_d2 !== undefined || selectedProduct.price2_d2 !== undefined)"
                   class="btn btn-sm"
                   style="width: 100px; font-size: 13px"
-                  title="Скидка-2"
                   :class="{'btn-info': order.priceType === 'D2', 'btn-outline-info': order.priceType !== 'D2'}">
                 <input type="radio"
                        v-model="order.priceType"
                        name="priceType"
                        class="d-none"
-                       value="D2">
+                       value="D2"
+                       title="Скидка-2">
                 {{
                   (parseFloat(selectedProduct.price1_d2 || 0) + parseFloat(selectedProduct.price2_d2 || 0)).toFixed(2)
                 }}
+                <span class="price-type-label">
+                  Скидка-2
+                </span>
               </label>
             </div>
-
           </div>
         </div>
 
@@ -259,7 +266,7 @@
               <span v-if="item.product.type === 'G'">Продажа</span>
               <span v-if="item.product.type === 'S' ">Услуги</span>
             </td>
-            <td>
+            <td style="width: auto; white-space: nowrap; text-align: center !important;">
               <span v-if="item.payment_type === 'N'">
                 Нал
               </span>
@@ -274,8 +281,16 @@
 
             </td>
             <td class="text-center">{{ item.quantity }}</td>
-            <td class="price text-center" :class="'price-' +  item.price_type.toLowerCase()">
-              {{ item.price.toFixed(2) }}
+            <td class="price">
+              <div class="price-with-icon">
+                <span class="price-text">{{ item.price.toFixed(2) }}</span>
+                <template v-if="item.price_type === 'D'">
+                  <img src="/static/images/discont_icon.jpg" class="price-icon" style="opacity: 0.5">
+                </template>
+                <template v-if="item.price_type === 'D2'">
+                  <img src="/static/images/discont_icon2.jpg" class="price-icon" style="opacity: 0.5">
+                </template>
+              </div>
             </td>
             <td class="text-center">{{ item.total.toFixed(2) }}</td>
             <td class="text-center">{{ item.worker_sub_total }}</td>
@@ -532,42 +547,56 @@ export default {
 
 
     acceptOrder: function () {
-      let data = []
-      let self = this
-      if (!this.order.item || !this.order.item.id) {
-        this.$awn.warning('Выберите продукт для приходования')
-        return
-      }
-      if (!this.acceptQuantity || this.acceptQuantity < 1) {
-        this.$awn.warning('Укажите корректное количество')
-        return
-      }
-
-      // Получаем текущее количество из shop_stock
-      const currentQty = this.order.item.shop_stock || 0
-      const newQty = parseInt(currentQty) + parseInt(this.acceptQuantity)
-
-      // Подтверждение перед приходованием с указанием текущего и нового количества
-      const confirmMessage = `Вы уверены, что хотите добавить продукцию?\nТекущее кол-во: ${currentQty}\nДобавляемое кол-во: ${this.acceptQuantity}\nИтоговое кол-во: ${newQty}`;
-
-      if (!confirm(confirmMessage)) {
+      if (!this.order.item?.id) {
+        this.$awn.warning('Выберите продукт для приходования');
         return;
       }
 
-      data.push({id: self.order.item.id, qty: self.acceptQuantity})
+      if (!this.acceptQuantity || this.acceptQuantity < 1) {
+        this.$awn.warning('Укажите корректное количество');
+        return;
+      }
 
-      axios.post('/api/products-accept/', data)
-          .then(function (resp) {
-            if (resp.data) {
-              self.$awn.success('Продукция добавлена в мастерскую')
-              self.acceptQuantity = 1 // Сбрасываем значение на 1
-              self.updateProductsData()
-            }
-          })
-          .catch(function (err) {
-            self.$awn.alert(err.response.data)
-            console.log(err)
-          })
+      const currentQty = this.order.item.shop_stock || 0;
+      const newQty = currentQty + parseInt(this.acceptQuantity);
+
+      const confirmMessage = `
+    <div style="font-size: 16px; line-height: 1.5;">
+      <p>Вы уверены, что хотите добавить продукцию?</p>
+      <p>Текущее кол-во: <b>${currentQty}</b></p>
+      <p>Добавляемое кол-во: <b>${this.acceptQuantity}</b></p>
+      <p>Итоговое кол-во: <b>${newQty}</b></p>
+    </div>
+  `;
+
+      const confirmOptions = {
+        labels: {
+          confirm: 'Подтвердите действие',
+          cancel: 'Отмена'
+        },
+        modalClass: 'custom-confirm-modal'
+      };
+
+      // Показываем confirm-окно
+      this.$awn.confirm(
+          confirmMessage,
+          () => { // onOk
+            const data = [{id: this.order.item.id, qty: this.acceptQuantity}];
+
+            axios.post('/api/products-accept/', data)
+                .then(() => {
+                  this.$awn.success('Продукция добавлена в мастерскую');
+                  this.acceptQuantity = 1;
+                  this.updateProductsData();
+                })
+                .catch(err => {
+                  this.$awn.alert(err.response?.data || 'Ошибка при сохранении');
+                });
+          },
+          () => {
+          }, // onCancel
+          confirmOptions
+      );
     },
     saveOrder: async function () {
       NProgress.start();
@@ -739,4 +768,33 @@ export default {
   padding-right: 10px;
 }
 
+.price-type-label {
+  font-weight: 350;
+  font-size: 11px;
+  display: block;
+  text-align: center;
+  margin-bottom: 6px;
+  line-height: 0.5;
+}
+
+.custom-confirm-modal {
+  font-size: 16px !important;
+}
+
+.custom-confirm-modal .awn-popup-body {
+  font-size: 16px !important;
+  line-height: 1.5 !important;
+}
+
+.custom-confirm-modal .awn-buttons .awn-btn {
+  font-size: 14px !important;
+  padding: 8px 16px !important;
+  margin: 0 10px !important;
+}
+
+.price-d {
+  padding-right: 18px; /* Место для иконки */
+  position: relative;
+  margin-left: 10px;
+}
 </style>
