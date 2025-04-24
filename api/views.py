@@ -20,10 +20,12 @@ from rest_framework.generics import ListAPIView
 from rest_framework.views import APIView
 from rest_framework.response import Response
 
-from app.serializers import ProductSerializer, ShopSerializer, OrgClientSerializer, OrderSerializer, \
-    ProductAcceptSerializer, WasteSerializer, \
-    ProductRequestDocumentSerializer, UserSerializer, ProductCreateSerializer, UserCreateSerializer, \
-    UserUpdateSerializer, KeyTypeEditSerializer, CitySerializer, PositionSerializer, ShopControlSerializer
+from app.serializers import (ProductSerializer, ShopSerializer, OrgClientSerializer, OrderSerializer, \
+                             ProductAcceptSerializer, WasteSerializer, \
+                             ProductRequestDocumentSerializer, UserSerializer, ProductCreateSerializer,
+                             UserCreateSerializer,
+                             KeyTypeEditSerializer, CitySerializer, PositionSerializer, ShopControlSerializer, \
+                             ProductsRequestSerializer)
 from app.models import Product, Order, ShopUserAssign, Shop, User, UserShops, City, OrgClient, \
     ProductRequest, ProductRequestItem, Waste, ShopStock, ProductAccept, ProductRequestDocument, \
     KeyType, AuthLog, CARD, BANK, CACHE, Position, SupplierOrder, Supplier
@@ -872,13 +874,26 @@ class ProductListEditView(ListAPIView):
 
 
 class ProductsRequestView(APIView):
+    def get(self, request, *args, **kwargs):
+        shop_id = self.request.session.get('shop_id', 1)
+        sunday = now() + timedelta(days=(6 - now().date().weekday()) % 7)
+        sunday = sunday.replace(hour=19, minute=15, second=0, microsecond=0)
+
+        doc = ProductRequestDocument.objects.filter(
+            ts__lte=sunday,
+            ts__gte=sunday - timedelta(days=7),
+            shop_id=shop_id,
+        ).order_by('items__item__sku')
+        if doc:
+            product_req = ProductRequest.objects.filter(document=doc.first())
+            if product_req:
+                ser = ProductsRequestSerializer(instance=product_req.first())
+                return Response(ser.data)
+        return Response({})
+
     def post(self, request, *args, **kwargs):
         data = request.data
         shop_id = self.request.session.get('shop_id')
-
-        # Проверяем, есть ли товары в запросе
-        if not data.get('items'):
-            return Response({'message': 'Пустой список нельзя отправить'}, status=400)
 
         # Вычисляем следующее воскресенье в 19:15
         now = timezone.now()
@@ -908,6 +923,28 @@ class ProductsRequestView(APIView):
         # Привязываем документ к запросу
         product_req.document = doc
         product_req.save()
+
+        # Получаем текущие элементы заявки
+        current_items = ProductRequestItem.objects.filter(
+            document=doc,
+            request__shop_id=shop_id
+        )
+
+        # Собираем ID товаров из отправленного запроса
+        sent_item_ids = [item['item']['id'] for item in data['items'] if 'item' in item and 'id' in item['item']]
+
+        # Удаляем элементы, которых нет в отправленном запросе
+        deleted_count = 0
+        deleted_products = []
+        for current_item in current_items:
+            if current_item.item_id not in sent_item_ids:
+                deleted_products.append({
+                    'id': current_item.id,
+                    'sku': current_item.item.sku,
+                    'qty': current_item.qty
+                })
+                current_item.delete()
+                deleted_count += 1
 
         # Обрабатываем товары из запроса
         for item_data in data['items']:
@@ -941,7 +978,13 @@ class ProductsRequestView(APIView):
             context={'request': request, 'shop_id': shop_id}
         )
 
-        return Response({'success': True, 'id': product_req.id, 'data': serializer.data})
+        return Response({
+            'success': True,
+            'id': product_req.id,
+            'data': serializer.data,
+            'deleted_count': deleted_count,
+            'deleted_products': deleted_products
+        })
 
 
 class ProductRequestsListAPIView(APIView):

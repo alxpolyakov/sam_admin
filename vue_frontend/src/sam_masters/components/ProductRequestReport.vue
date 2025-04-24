@@ -21,7 +21,7 @@
                :class="doc.accepted_at === null ?'':'bg-light-green'"
           >
             <h6 class="title">
-              {{doc.id}},&nbsp;№ {{doc.shop.sort}}, {{doc.shop.name}} ({{doc.shop.phone}})
+              {{ doc.id }},&nbsp;№ {{ doc.shop.sort }}, {{ doc.shop.name }} ({{ doc.shop.phone }})
 
             </h6>
           </div>
@@ -219,25 +219,30 @@ export default {
       }
     },
     updateQty(doc) {
-      let self = this
-      console.log(doc)
-      let data = {request: doc.id, items: []}
-      doc.product_requests.forEach(function (req) {
-        req.items.forEach(function (item) {
-          data.items.push({id: item.id, qty: item.qty, comment: item.comment, item_id: item.item.id})
-        })
-      })
-      axios.put('/api/product-requests-list/', data).then(function (resp) {
-        console.log(resp.data)
-        self.$awn.success('Данные успешно обновлены')
-        if (resp.data.result) {
-          self.initData()
-        }
-      }).catch(function (err) {
-        console.log(err);
-        self.$awn.success(err.response.data)
-        alert('Заполните все значения')
-      })
+      let self = this;
+      let data = {request: doc.id, items: []};
+
+      doc.items.forEach(function (item) {
+        data.items.push({
+          id: item.id,
+          qty: item.qty,
+          comment: item.comment,
+          item_id: item.item.id
+        });
+      });
+
+      axios.put('/api/product-requests-list/', data)
+          .then(function (resp) {
+            console.log(resp.data);
+            self.$awn.success('Данные успешно обновлены');
+            if (resp.data.result) {
+              self.initData();
+            }
+          })
+          .catch(function (err) {
+            console.log(err);
+            self.$awn.alert(err.response.data || 'Ошибка при обновлении данных');
+          });
     },
     searchProduct: debounce(function () {
       let self = this

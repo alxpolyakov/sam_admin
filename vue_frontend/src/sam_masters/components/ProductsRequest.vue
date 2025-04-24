@@ -1,5 +1,4 @@
 <template>
-
   <div class="container">
     <div class="row mb-3">
       <div class="col-12 ">
@@ -114,7 +113,7 @@
     <h6 class="">Позиции для Заявки <span v-if="request.document_id">
       №{{ request.document_id }} от {{ request.ts ? moment(request.ts).format('DD.MM.YYYY HH:mm') : '' }}
     </span>
-      <button class="btn btn-primary float-right" :disabled="request.items.length === 0" @click="save()">Отправить
+      <button class="btn btn-primary float-right" @click="save()">Сохранить
       </button>
     </h6>
     <div class="row mb-5" v-if="request.items.length > 0">
@@ -150,12 +149,9 @@
           </tbody>
         </table>
       </div>
+
     </div>
-    <div class="row mb-5" v-else>
-      <div class="col-12">
-        <p style="color: #c6c8ca">Список пуст. Добавьте товары с помощью поиска выше или выбрав из списка.</p>
-      </div>
-    </div>
+
 
   </div>
 
@@ -172,6 +168,16 @@ const axios = require('axios')
 axios.defaults.xsrfHeaderName = "X-CSRFToken";
 axios.defaults.xsrfCookieName = 'csrftoken';
 import VueBootstrapAutocomplete from '@vue-bootstrap-components/vue-bootstrap-autocomplete';
+
+const initialRequest = {
+  id: null,
+  ts: null,
+  user: null,
+  items: [],
+  is_received: false,
+  user_id: null,
+  document_id: null
+}
 
 function getNextSunday(date = new Date()) {
   const dateCopy = new Date(date.getTime());
@@ -195,31 +201,56 @@ export default {
       currentCategory: null,
       categoryProducts: null,
       lastSales: [],
-      request: {
-        id: null,
-        document_id: null,
-        ts: null,
-        items: []
-      },
+      request: JSON.parse(JSON.stringify(initialRequest)),
+      originalRequest: JSON.parse(JSON.stringify(initialRequest)),
       showSelect: false,
       productsQuery: null,
       searchedProducts: [],
+      hasUnsavedChanges: false,
     }
   },
   mounted() {
-    let current = JSON.parse(document.getElementById('products-request').innerText)
-    if (current) {
-      // Сохраняем только document_id и ts, items оставляем пустым
-      this.request.document_id = current.document_id
-      this.request.ts = current.ts
-    }
-    let sales = JSON.parse(document.getElementById('last-sales').innerText)
+    let self = this;
+    axios.get('/api/products-request/')
+        .then(function (response) {
+          self.request = response.data;
+          self.originalRequest = JSON.parse(JSON.stringify(response.data));
+        })
+        .catch(function (error) {
+          console.error(error);
+        });
+
+    let sales = JSON.parse(document.getElementById('last-sales').innerText);
     if (sales) {
-      this.lastSales = sales
+      this.lastSales = sales;
+    }
+
+    // Добавляем обработчик beforeunload
+    window.addEventListener('beforeunload', this.beforeWindowUnload);
+  },
+  beforeDestroy() {
+    // Удаляем обработчик при уничтожении компонента
+    window.removeEventListener('beforeunload', this.beforeWindowUnload);
+  },
+  watch: {
+    request: {
+      handler() {
+        this.hasUnsavedChanges = JSON.stringify(this.request) !== JSON.stringify(this.originalRequest);
+      },
+      deep: true
     }
   },
   methods: {
-
+    checkForChanges() {
+      this.hasUnsavedChanges = JSON.stringify(this.request) !== JSON.stringify(this.originalRequest);
+    },
+    beforeWindowUnload(e) {
+      if (this.hasUnsavedChanges) {
+        e.preventDefault();
+        e.returnValue = 'У вас есть несохраненные изменения. Вы уверены, что хотите покинуть страницу?';
+        return e.returnValue;
+      }
+    },
     setCategory: function (category) {
       NProgress.start();
       this.currentCategory = category;
@@ -228,7 +259,6 @@ export default {
         params: {
           shopOnly: true,
         },
-
       }).then(function (resp) {
         NProgress.done();
         console.log(resp)
@@ -239,17 +269,20 @@ export default {
       })
     },
     addItem(item) {
-      this.request.items.push({qty: 1, item: item, comment: null})
+      this.request.items.push({qty: 1, item: item, comment: null});
+      this.checkForChanges();
     },
     delItem(idx) {
-      this.request.items.splice(idx, 1)
+      this.request.items.splice(idx, 1);
+      this.checkForChanges();
     },
     getProductSearchValue(result) {
       return result.sku
     },
     onProductSelect(item) {
       this.request.items.push({qty: 1, item: item, comment: null})
-      this.productsQuery = null
+      this.productsQuery = null;
+      this.checkForChanges();
     },
     searchProduct: debounce(function () {
       let self = this
@@ -264,26 +297,38 @@ export default {
       })
     }, 0),
 
-    save() {
+    loadRequestData() {
+      let self = this;
+      axios.get('/api/products-request/')
+          .then(function (response) {
+            self.request = response.data;
+            self.originalRequest = JSON.parse(JSON.stringify(response.data));
+            self.hasUnsavedChanges = false;
+          })
+          .catch(function (error) {
+            console.error(error);
+          });
+    },
+
+    async save() {
       NProgress.start();
-      let self = this
-      axios.post('/api/products-request/', self.request).then(function (resp) {
-        console.log(resp.data)
+      const self = this;
+      try {
+        const postResponse = await axios.post('/api/products-request/', self.request);
+        self.request = postResponse.data;
+        self.originalRequest = JSON.parse(JSON.stringify(postResponse.data));
+        self.hasUnsavedChanges = false;
         NProgress.done();
-        self.$awn.success('Данные успешно сохранены')
-        self.request = {
-          id: null,
-          document_id: null,
-          ts: null,
-          items: []
+        await this.loadRequestData();
+        if (postResponse.data.deleted_count > 0) {
+          self.$awn.success(`Сохранено, удалено ${postResponse.data.deleted_count} элементов`);
+        } else {
+          self.$awn.success('Изменения успешно сохранены');
         }
-        NProgress.start();
-        window.location = '/product-request-report/'
-        NProgress.done();
-      }).catch(function (err) {
-        console.log(err)
-        self.$awn.alert(err.response.data)
-      })
+      } catch (error) {
+        console.error('Ошибка сохранения:', error);
+        self.$awn.alert(error.response?.data?.message || error.message || 'Ошибка при сохранении');
+      }
     },
     nextSunday() {
       return moment(getNextSunday()).format('DD.MM.YYYY')
@@ -326,4 +371,5 @@ export default {
 .table input {
   height: 22px;
 }
+
 </style>

@@ -4,10 +4,10 @@
       <div class="list-group list-group-horizontal-sm">
         <div class="d-inline-flex">
           <div class="list-group-item p-1 ml-3">
-            <input type="date" class="form input-sm" v-model="dateFrom">
+            <input type="date" class="form input-sm" v-model="dateFrom" :max="dateTo">
           </div>
           <div class="list-group-item p-1 ml-0">
-            <input type="date" class="form input-sm" v-model="dateTo">
+            <input type="date" class="form input-sm" v-model="dateTo" :min="dateFrom">
           </div>
           <div class="list-group-item p-1 ml-0">
             <button class="btn btn-info btn-z" type="button" @click="getReport()">
@@ -216,12 +216,14 @@ export default {
     TruncatedText,
   },
   data() {
+    const today = moment();
+    const firstDayOfMonth = moment().startOf('month');
     return {
       staticRoot: '',
       priceTypes: priceTypes,
       showSelect: false,
-      dateFrom: moment().format('YYYY-MM-DD'),
-      dateTo: moment().format('YYYY-MM-DD'),
+      dateFrom: firstDayOfMonth.format('YYYY-MM-DD'), // Установка 1 числа месяца по умолчанию
+      dateTo: today.format('YYYY-MM-DD'),             // Установка текущей даты по умолчанию
       report: null,
       selected: true,
       options: [
@@ -232,6 +234,19 @@ export default {
       productsQuery: null,
       selectedProduct: null,
       currentQty: 1
+    }
+  },
+  watch: {
+    // Добавляем вотчеры для валидации дат
+    dateFrom(newVal) {
+      if (moment(newVal).isAfter(moment(this.dateTo))) {
+        this.dateTo = newVal;
+      }
+    },
+    dateTo(newVal) {
+      if (moment(newVal).isBefore(moment(this.dateFrom))) {
+        this.dateFrom = newVal;
+      }
     }
   },
   mounted() {
