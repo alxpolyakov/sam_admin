@@ -3,23 +3,54 @@
     <div class="row">
 
       <div class="mb-2">
-             <div class="list-group list-group-horizontal-sm">
-        <div class="d-inline-flex">
-          <div class="list-group-item p-1 ml-3">
-         <button class="btn btn-info btn-z" data-toggle="modal" data-target="#add-shop-modal">
-           +&nbsp;Добавить
-         </button></div>
-          <div class="list-group-item p-1 ml-3">
-        <button class="btn btn-info btn-z" @click="save()">
-          <i class="fa-solid fa-floppy-disk"></i>&nbsp;Сохранить
-        </button></div>
-        </div>
+        <div class="list-group list-group-horizontal-sm">
+          <div class="d-inline-flex">
+            <!-- Добавленные кнопки переключения -->
+            <div class="list-group-item p-1 ml-3">
+              <div class="btn-group">
+
+                <button
+                    class="btn btn-outline-info btn-z"
+                    :class="{ 'active': isCapitalFilter === 1 }"
+                    @click="toggleCapitalFilter(1)"
+                >
+                  Минск
+                </button>
+                <button
+                    class="btn btn-outline-info btn-z"
+                    :class="{ 'active': isCapitalFilter === 0 }"
+                    @click="toggleCapitalFilter(0)"
+                >
+                  Регионы
+                </button>
+                <button
+                    class="btn btn-outline-info btn-z"
+                    :class="{ 'active': isCapitalFilter === null }"
+                    @click="toggleCapitalFilter(null)"
+                >
+                  Все
+                </button>
+              </div>
+            </div>
+
+            <div class="list-group-item p-1 ml-3">
+              <button class="btn btn-info btn-z" data-toggle="modal" data-target="#add-shop-modal">
+                +&nbsp;Добавить
+              </button>
+            </div>
+            <div class="list-group-item p-1 ml-3">
+              <button class="btn btn-info btn-z" @click="save()">
+                <i class="fa-solid fa-floppy-disk"></i>&nbsp;Сохранить
+              </button>
+            </div>
+          </div>
         </div>
       </div>
 
       <!--start модальное окно добавлениЯ мастерской-->
       <div class="col-6 text-right">
-        <div class="modal fade" id="add-shop-modal" tabindex="-1" role="dialog" aria-labelledby="add-shop-modal-lbl" aria-hidden="true">
+        <div class="modal fade" id="add-shop-modal" tabindex="-1" role="dialog" aria-labelledby="add-shop-modal-lbl"
+             aria-hidden="true">
           <div class="modal-dialog" role="document">
             <div class="modal-content">
               <div class="modal-header">
@@ -36,31 +67,31 @@
                 </div>
                 <div class="">
                   <div class="form-group">
-                  <label>Город</label>
-                  <select class="form-control input-sm" v-model="newShop.city_id" style="font-size: 14px">
-                    <option></option>
-                    <option v-for="c in cities" :key="c.id" v-text="c.name" :value="c.id"></option>
-                  </select>
-                </div>
+                    <label>Город</label>
+                    <select class="form-control input-sm" v-model="newShop.city_id" style="font-size: 14px">
+                      <option></option>
+                      <option v-for="c in cities" :key="c.id" v-text="c.name" :value="c.id"></option>
+                    </select>
+                  </div>
                   <div class="form-group ">
-                  <label>Создать город</label>
-                  <input type="text" class="form-control input-sm" v-model="newShop.new_city">
-                </div>
+                    <label>Создать город</label>
+                    <input type="text" class="form-control input-sm" v-model="newShop.new_city">
+                  </div>
                 </div>
                 <div class="">
                   <div class="form-group">
-                  <label>Телефон для SMS</label>
-                  <input type="text" class="form-control input-sm" v-model="newShop.phone">
-                </div>
+                    <label>Телефон для SMS</label>
+                    <input type="text" class="form-control input-sm" v-model="newShop.phone">
+                  </div>
                   <div class="form-group">
-                  <label>Время открытия</label>
-                  <input class="form-control input-sm" type="time" v-model="newShop.time_on">
+                    <label>Время открытия</label>
+                    <input class="form-control input-sm" type="time" v-model="newShop.time_on">
+                  </div>
+                  <div class="form-group">
+                    <label>Время закрытия</label>
+                    <input class="form-control input-sm" type="time" v-model="newShop.time_off">
+                  </div>
                 </div>
-                <div class="form-group">
-                  <label>Время закрытия</label>
-                  <input class="form-control input-sm" type="time" v-model="newShop.time_off">
-                </div>
-              </div>
               </div>
               <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-dismiss="modal">Закрыть</button>
@@ -103,17 +134,17 @@
                      style="min-width: 25rem">
             </td>
             <td class="form-group">
-            <select class="form-control input-small input-sm"
-                    v-model="shop.city_id"
-                    style="width: 100%">
-                    <option></option>
-                    <option v-for="c in cities"
-                            :key="c.id"
-                            :value="c.id"
-                            v-text="c.name">
+              <select class="form-control input-small input-sm"
+                      v-model="shop.city_id"
+                      style="width: 100%">
+                <option></option>
+                <option v-for="c in cities"
+                        :key="c.id"
+                        :value="c.id"
+                        v-text="c.name">
 
-                    </option>
-            </select>
+                </option>
+              </select>
             </td>
             <td class="form-group">
               <input class="form-control input-small input-sm"
@@ -133,9 +164,10 @@
                      name="phone"
                      type="text"
                      class="form-control input-small input-sm"
-                     required >
+                     required>
               <div class="text-danger small"
-                   v-if="shop.errors && shop.errors.phone !== undefined" >{{shop.errors.phone[0]}}</div>
+                   v-if="shop.errors && shop.errors.phone !== undefined">{{ shop.errors.phone[0] }}
+              </div>
             </td>
 
             <td class="form-group">
@@ -167,6 +199,7 @@ export default {
   name: 'Shops',
   data() {
     return {
+      isCapitalFilter: 1,
       shops: allShops,
       user: JSON.parse(document.getElementById('userData').innerText),
       errors: [],
@@ -187,9 +220,14 @@ export default {
     this.init()
   },
   methods: {
-    init(){
-      let self = this
-      axios.get('/api/shops/').then(function (resp) {
+    init() {
+      let self = this;
+      axios.get('/api/shops/', {
+        params: {
+          is_capital: this.isCapitalFilter,
+          city: this.city
+        }
+      }).then(function (resp) {
         console.log(resp)
         self.shops = resp.data
         self.shops.forEach(function (e, i) {
@@ -199,9 +237,14 @@ export default {
         console.log(err)
       })
     },
+
+    toggleCapitalFilter(value) {
+      this.isCapitalFilter = value
+      this.init()
+    },
     save() {
       let self = this;
-      axios.post('/api/shops/',this.shops).then(function (resp) {
+      axios.post('/api/shops/', this.shops).then(function (resp) {
         console.log(resp.data)
         self.init()
         self.$awn.success('Мастерская сохранена')
@@ -218,13 +261,13 @@ export default {
       axios.put('/api/shops/', self.newShop).then(function (resp) {
         console.log(resp)
         self.newShop = {
-        name: null,
-        city_id: null,
-        phone: null,
-        time_on: null,
-        time_off: null,
-        new_city: null
-      }
+          name: null,
+          city_id: null,
+          phone: null,
+          time_on: null,
+          time_off: null,
+          new_city: null
+        }
         document.querySelector(".modal-backdrop").style.display = "none"
         document.getElementById("add-shop-modal").style.display = "none"
         document.getElementById("add-shop-modal").classList.remove("show")
@@ -249,7 +292,7 @@ export default {
 <style>
 
 table td, table th {
-            height: 10px; /* Установка высоты ячейки */
+  height: 10px; /* Установка высоты ячейки */
 }
 
 select, option {
@@ -285,6 +328,12 @@ h4 {
 
 i:hover {
   transform: scale(1.16);
+}
+
+/* Стили для активной кнопки фильтра */
+.btn-outline-primary.active {
+  background-color: #007bff;
+  color: white;
 }
 
 
