@@ -132,7 +132,7 @@
 
     <div class="">
       <div class="tbl-scroll mt-2 table-responsive">
-        <table class="table table-striped table-sm"
+        <table class="table table-sm"
                v-if="Object.keys(schedule).length">
           <thead>
           <tr>
@@ -165,7 +165,8 @@
             <td v-for="(r, _i) in x.assign"
                 :key="_i"
                 @click="handleCellClick(r, x, $event)"
-                :class="{'bg-pink': r.shop_id === null, 'bg-green': r.shop_id !== null && r.shop_id > 0}">
+                :class="{'bg-pink': r.shop_id === null, 'bg-green': r.shop_id !== null && r.shop_id > 0}"
+                :title="getCellTitle(r)">
               <div class="form-group mb-0 h-100">
     <span v-if="!r.editing" @click.stop="handleCellClick(r, x, $event)">
       <span v-if="r.shop_id===null"></span>
@@ -348,6 +349,13 @@ export default {
     },
   },
   methods: {
+    getCellTitle(r) {
+      if (r.shop_id === null) return 'Не назначено';
+      if (r.shop_id === -3) return 'Больничный';
+      if (r.shop_id === -1) return 'Выходной';
+      if (r.shop_id === -2) return 'Отпуск';
+      return this.schedule.shop_x[r.shop_id]?.name || '';
+    },
 
     getCellClass(r) {
       return r.shop_id === null ? 'cell-empty' : 'cell-filled';
@@ -674,9 +682,10 @@ td select {
   height: 20px;
   width: 100%;
   box-sizing: border-box;
-  border: 1px solid #ccc; /* опционально, для лучшего визуального отображения */
+  border: 1px solid #ccc;
   max-width: 100%;
   overflow: hidden;
+  color: black;
 }
 
 .list-group-item {
@@ -766,20 +775,6 @@ td[data-clickable="true"] {
   cursor: pointer;
 }
 
-.cell-empty {
-  background-color: #f5c6cb; /* Розовый для пустых ячеек */
-  height: 100%;
-  display: block;
-  padding: 8px 5px;
-}
-
-.cell-filled {
-  background-color: #b2dba1; /* Салатовый для заполненных ячеек */
-  height: 100%;
-  display: block;
-  padding: 8px 5px;
-}
-
 /* Убираем стандартные отступы у ячеек */
 td > div {
   padding: 0 !important;
@@ -793,11 +788,11 @@ td > div {
 }
 
 .bg-pink {
-  background-color: #f5c6cb !important; /* Розовый */
+  background-color: #f6e3e5 !important;
 }
 
 .bg-green {
-  background-color: #b2dba1 !important; /* Салатовый */
+  background-color: #bdd5b6 !important;
 }
 
 </style>
