@@ -161,30 +161,37 @@
             <td class="sticky-second-col" style="width: 120px">
               <TruncatedText :fullString="x.username" :maxLength="14"/>
             </td>
-            <td v-for="(r, _i) in x.assign" :key="_i">
+            <td v-for="(r, _i) in x.assign" :key="_i" @click="handleCellClick(r, x, $event)">
               <div class="form-group mb-0">
-                <select v-model.lazy="r.shop_id"
+          <span v-if="!r.editing" @click.stop="handleCellClick(r, x, $event)">
+            <span v-if="r.shop_id===null">Не назначено</span>
+            <span v-else-if="r.shop_id===-3">Больничный</span>
+            <span v-else-if="r.shop_id===-1">Выходной</span>
+            <span v-else-if="r.shop_id===-2">Отпуск</span>
+            <span v-else v-text="schedule.shop_x[r.shop_id]?.name"></span>
+          </span>
+
+                <select v-if="r.editing && user.gids.indexOf(1) !== -1"
+                        v-model="r.shop_id"
                         name="shop_id"
                         class="form-control form-control-sm"
-                        v-if="user.gids.indexOf(1) !== -1">
+                        @change="handleSelectChange(r, x)"
+                        @blur="handleSelectBlur(r)"
+                        v-click-outside="() => cancelEdit(r)"
+                        ref="selectElement"
+                        v-focus>
                   <option :value="null"></option>
-                  <option v-for="(s, _j) in shop_options(x.shops)"
+                  <option v-for="(s, _j) in getShopOptions(x.shops, r.date)"
                           :key="_j"
-                          :value="s.id" v-text="formatSort(s.sort) + ' - ' + s.name"
-                          :disabled="(assignedShops[r.date].assigned.indexOf(s.id+'') !== -1 && r.shop_id +'' !== s.id + '')"
-                          :class="{ 'strikethrough': (assignedShops[r.date].assigned.indexOf(s.id+'') !== -1 && r.shop_id +'' !== s.id + '') }"
-                  ></option>
+                          :value="s.id"
+                          v-text="formatSort(s.sort) + ' - ' + s.name"
+                          :disabled="isShopDisabled(s.id, r.date, r.shop_id)"
+                          :class="{ 'strikethrough': isShopDisabled(s.id, r.date, r.shop_id) }">
+                  </option>
                   <option :value="-3">Больничный</option>
                   <option :value="-1">Выходной</option>
                   <option :value="-2">Отпуск</option>
                 </select>
-                <span v-else>
-                  <span v-if="r.shop_id===null">Не назначено</span>
-                  <span v-else-if="r.shop_id===-3">Больничный</span>
-                  <span v-else-if="r.shop_id===-1">Выходной</span>
-                  <span v-else-if="r.shop_id===-2">Отпуск</span>
-                  <span v-else v-text="schedule.shop_x[r.shop_id].name"></span>
-                </span>
               </div>
             </td>
           </tr>
@@ -282,8 +289,23 @@ cities.forEach(function (c) {
 })
 let prevMonday = new Date();
 prevMonday.setDate(prevMonday.getDate() - (prevMonday.getDay() + 6) % 7);
-
+const clickOutside = {
+  beforeMount(el, binding) {
+    el.clickOutsideEvent = function (event) {
+      if (!(el === event.target || el.contains(event.target))) {
+        binding.value();
+      }
+    };
+    document.addEventListener('click', el.clickOutsideEvent);
+  },
+  unmounted(el) {
+    document.removeEventListener('click', el.clickOutsideEvent);
+  }
+};
 export default {
+  directives: {
+    'click-outside': clickOutside
+  },
   name: 'WorkSchedule',
   components: {
     TruncatedText,
@@ -322,6 +344,76 @@ export default {
     },
   },
   methods: {
+    handleCellClick(r, user, event) {
+      if (this.user.gids.indexOf(1) === -1) return;
+
+      // Если кликнули на уже открытый список, не делаем ничего
+      if (r.editing) return;
+
+      // Убираем редактирование у всех других ячеек
+      this.schedule.users.forEach(u => {
+        u.assign.forEach(a => {
+          if (a !== r) {
+            this.$set(a, 'editing', false);
+          }
+        });
+      });
+
+      // Устанавливаем флаг редактирования для текущей ячейки
+      this.$set(r, 'editing', true);
+
+      // Фокусируемся на select
+      setTimeout(() => {
+        const select = event.target.closest('td').querySelector('select');
+        if (select) select.focus();
+      }, 0);
+    },
+
+    handleSelectChange(r, user) {
+      // Сохраняем изменения
+      this.$set(r, 'editing', false);
+
+      // Проверяем, было ли изменение
+      const original = this.originalSchedule.users
+          .find(u => u.id === user.id).assign
+          .find(a => a.date === r.date);
+
+      if (original.shop_id !== r.shop_id) {
+        this.hasChanges = true;
+      }
+    },
+
+    handleSelectBlur(r) {
+      this.$set(r, 'editing', false);
+    },
+
+    cancelEdit(r) {
+      this.$set(r, 'editing', false);
+    },
+
+    getShopOptions(shopIds, date) {
+      const options = [];
+      for (let c = 0; c < shopIds.length; c++) {
+        if (this.schedule.shop_x[shopIds[c]] !== undefined) {
+          options.push(this.schedule.shop_x[shopIds[c]]);
+        }
+      }
+
+      function cmp(a, b) {
+        if (a.sort < b.sort) return -1;
+        if (a.sort > b.sort) return 1;
+        return 0;
+      }
+
+      return options.sort(cmp);
+    },
+
+    isShopDisabled(shopId, date, currentShopId) {
+      return (
+          this.assignedShops[date]?.assigned.indexOf(shopId + '') !== -1 &&
+          currentShopId + '' !== shopId + ''
+      );
+    },
     async getSchedule(reset) {
       if (!this.validateDates()) {
         return;
@@ -519,14 +611,14 @@ export default {
 <style scoped>
 
 table {
-  min-width: 1000px; /* Минимальная ширина таблицы */
+  min-width: 1000px;
 }
 
 .tbl-scroll {
   width: 100%;
-  overflow-x: auto; /* Восстанавливаем горизонтальную прокрутку */
-  overflow-y: auto; /* Добавляем вертикальную прокрутку */
-  max-height: 75vh; /* Ограничиваем высоту таблицы */
+  overflow-x: auto;
+  overflow-y: auto;
+  max-height: 75vh;
 }
 
 .rest {
@@ -571,15 +663,15 @@ td select {
 .sticky-first-col {
   position: sticky;
   left: 1px;
-  background-color: white; /* Цвет фона, чтобы текст не просвечивал */
+  background-color: white;
   z-index: 1;
 }
 
 /* Фиксация второй колонки */
 .sticky-second-col {
   position: sticky;
-  left: 22px; /* Ширина первой колонки */
-  background-color: white; /* Цвет фона, чтобы текст не просвечивал */
+  left: 22px;
+  background-color: white;
   z-index: 1;
 }
 
@@ -587,7 +679,7 @@ td select {
 .table thead th {
   position: sticky;
   top: 1px;
-  background-color: white; /* Цвет фона, чтобы текст не просвечивал */
+  background-color: white;
   z-index: 2;
 }
 
@@ -636,5 +728,11 @@ td select {
   border-top: 1px solid #ddd;
   padding-top: 10px;
   margin-top: 10px;
+}
+
+
+/* Стиль для ячеек, по которым можно кликать */
+td[data-clickable="true"] {
+  cursor: pointer;
 }
 </style>
