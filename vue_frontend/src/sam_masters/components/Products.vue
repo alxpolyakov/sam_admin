@@ -216,7 +216,7 @@ saveGroupnewProduct
             </div>
           </div>
           <div id="groups" class="tab-pane">
-            <table class="table table-sm">
+            <table class="table table-striped table-sm table-responsive">
               <thead>
               <tr>
                 <th>#</th>
@@ -421,11 +421,11 @@ export default {
     }
   },
   mounted() {
-    // Загружаем первый раздел при загрузке страницы
+
     if (this.categories.length > 0) {
       this.catID = this.categories[0].id
       this.setCategory()
-      this.getProducts()
+
     }
   },
   methods: {
@@ -470,7 +470,7 @@ export default {
         self.$awn.success('Продукт успешно удален')
         self.getProducts()
       }).catch(function (err) {
-        self.$awn.warning(err.data.message)
+        self.$awn.warning(err.response.data.message || 'Для данного продукта(услуги) оформлены продажи')
       })
     },
     deleteCategory(grp) {
@@ -607,7 +607,6 @@ export default {
       for (let c = 0; c < this.categories.length; c++) {
         if (this.categories[c].id === this.catID) {
           this.category = this.categories[c];
-          // Загружаем продукты сразу при выборе раздела
           this.getProducts()
           return
         }
@@ -639,12 +638,13 @@ export default {
 </script>
 
 <style>
-htpml, body {
-  overflow: scroll !important;
-}
 
 .input-3-digits {
   width: 3rem;
+}
+
+.ht_master .wtHolder {
+  overflow: hidden !important;
 }
 
 .handsontable .btn-group-xs .btn-xs {

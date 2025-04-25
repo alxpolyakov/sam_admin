@@ -1159,6 +1159,13 @@ class LoginControlView(APIView):
 class ShopListAPIView(APIView):
     def get(self, request, *args, **kwargs):
         qs = Shop.objects.filter(id__gt=0).order_by('sort')
+        is_capital = request.query_params.get('is_capital', None)
+        city = request.query_params.get('city', None)
+        if is_capital:
+            qs = qs.filter(city__is_capital=is_capital.lower() in ['true', '1'])
+        if city:
+            qs = qs.filter(city_id=int(city))
+
         ser = ShopSerializer(qs, many=True)
         return Response(ser.data)
 
