@@ -150,7 +150,8 @@
                   class="btn btn-sm btn-danger btn-block text-left"
                   @click="openModal('unassigned-modal-' + idx)"
                   v-if="assignedShops[x.string].unassigned.length > 0">
-                Не назначено({{ assignedShops[x.string].unassigned.length }})
+                Не назначено
+                ({{ assignedShops[x.string].unassigned.length }})
               </button>
             </th>
           </tr>
@@ -161,15 +162,18 @@
             <td class="sticky-second-col" style="width: 120px">
               <TruncatedText :fullString="x.username" :maxLength="14"/>
             </td>
-            <td v-for="(r, _i) in x.assign" :key="_i" @click="handleCellClick(r, x, $event)">
-              <div class="form-group mb-0">
-          <span v-if="!r.editing" @click.stop="handleCellClick(r, x, $event)">
-            <span v-if="r.shop_id===null">Не назначено</span>
-            <span v-else-if="r.shop_id===-3">Больничный</span>
-            <span v-else-if="r.shop_id===-1">Выходной</span>
-            <span v-else-if="r.shop_id===-2">Отпуск</span>
-            <span v-else v-text="schedule.shop_x[r.shop_id]?.name"></span>
-          </span>
+            <td v-for="(r, _i) in x.assign"
+                :key="_i"
+                @click="handleCellClick(r, x, $event)"
+                :class="{'bg-pink': r.shop_id === null, 'bg-green': r.shop_id !== null && r.shop_id > 0}">
+              <div class="form-group mb-0 h-100">
+    <span v-if="!r.editing" @click.stop="handleCellClick(r, x, $event)">
+      <span v-if="r.shop_id===null"></span>
+      <span v-else-if="r.shop_id===-3">Больничный</span>
+      <span v-else-if="r.shop_id===-1">Выходной</span>
+      <span v-else-if="r.shop_id===-2">Отпуск</span>
+      <span v-else v-text="schedule.shop_x[r.shop_id]?.name"></span>
+    </span>
 
                 <select v-if="r.editing && user.gids.indexOf(1) !== -1"
                         v-model="r.shop_id"
@@ -344,6 +348,10 @@ export default {
     },
   },
   methods: {
+
+    getCellClass(r) {
+      return r.shop_id === null ? 'cell-empty' : 'cell-filled';
+    },
     handleCellClick(r, user, event) {
       if (this.user.gids.indexOf(1) === -1) return;
 
@@ -391,7 +399,7 @@ export default {
       this.$set(r, 'editing', false);
     },
 
-    getShopOptions(shopIds, date) {
+    getShopOptions(shopIds) {
       const options = [];
       for (let c = 0; c < shopIds.length; c++) {
         if (this.schedule.shop_x[shopIds[c]] !== undefined) {
@@ -612,6 +620,30 @@ export default {
 
 table {
   min-width: 1000px;
+  table-layout: fixed; /* Фиксированная ширина колонок */
+  width: 100%; /* Растягиваем на всю доступную ширину */
+}
+
+/* Фиксируем ширину первых двух колонок */
+th:nth-child(1),
+td:nth-child(1) {
+  width: 40px !important; /* № */
+}
+
+th:nth-child(2),
+td:nth-child(2) {
+  width: 150px !important; /* Сотрудник/Мастерская */
+}
+
+/* Остальные колонки (даты) будут равномерно распределены */
+th:nth-child(n+3),
+td:nth-child(n+3) {
+  width: auto;
+  min-width: 120px; /* Минимальная ширина для дат */
+  max-width: 200px; /* Максимальная (если нужно ограничить) */
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap; /* Запрещаем перенос текста */
 }
 
 .tbl-scroll {
@@ -634,19 +666,17 @@ option.busy {
 }
 
 
-select {
-  font-size: 13px;
-  padding: 0;
-  margin: 0;
-  border-radius: 5px;
-}
-
 td select {
-  font-size: 12px;
+  font-size: 13px;
   padding: 0;
   margin: 0;
   border-radius: 0;
   height: 20px;
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #ccc; /* опционально, для лучшего визуального отображения */
+  max-width: 100%;
+  overflow: hidden;
 }
 
 .list-group-item {
@@ -735,4 +765,39 @@ td select {
 td[data-clickable="true"] {
   cursor: pointer;
 }
+
+.cell-empty {
+  background-color: #f5c6cb; /* Розовый для пустых ячеек */
+  height: 100%;
+  display: block;
+  padding: 8px 5px;
+}
+
+.cell-filled {
+  background-color: #b2dba1; /* Салатовый для заполненных ячеек */
+  height: 100%;
+  display: block;
+  padding: 8px 5px;
+}
+
+/* Убираем стандартные отступы у ячеек */
+td > div {
+  padding: 0 !important;
+  margin: 0 !important;
+  height: 100%;
+}
+
+.form-group {
+  margin: 0 !important;
+  height: 100%;
+}
+
+.bg-pink {
+  background-color: #f5c6cb !important; /* Розовый */
+}
+
+.bg-green {
+  background-color: #b2dba1 !important; /* Салатовый */
+}
+
 </style>
