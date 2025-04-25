@@ -95,7 +95,7 @@
                 </div>
                 &nbsp;
                 <button title="Сохранить количество"
-                        @click="updateQty(doc)"
+                        @click="saveDocument(doc)"
                         class="btn btn-sm btn-info">Сохранить
                 </button>
               </div>
@@ -111,8 +111,8 @@
                   <th></th>
                 </tr>
                 </thead>
-                <tbody>
-                <tr v-for="(x, idx) in doc.items" :key="x.id">
+                <tbody v-for="req in doc.product_requests" :key="req.id">
+                <tr v-for="(x, idx) in req.items" :key="x.id">
                   <td>{{ idx + 1 }}</td>
                   <td>{{ x.item.group_name }}</td>
                   <td>{{ x.item.sku }}</td>
@@ -128,9 +128,13 @@
                       <input type="text" v-model="x.comment" class="form-control form-control-sm">
                     </div>
                   </td>
-                  <td>
-                    <button class="btn btn-danger btn-sm">
-                      <i class="fa-solid fa-trash" @click="delItem(x.id)"></i>
+                  <td style="white-space: nowrap;">
+                    <button class="btn btn-success btn-sm" title="Обновить количество" @click="saveRow(x)">
+                      <i class="fa fa-save"></i>
+                    </button>
+                    &nbsp;
+                    <button class="btn btn-danger btn-sm" @click="delItem(x.id)">
+                      <i class="fa-solid fa-trash" ></i>
                     </button>
                   </td>
                 </tr>
@@ -218,31 +222,37 @@ export default {
         this.$awn.alert('Ошибка при загрузке данных');
       }
     },
-    updateQty(doc) {
-      let self = this;
-      let data = {request: doc.id, items: []};
 
-      doc.items.forEach(function (item) {
-        data.items.push({
-          id: item.id,
-          qty: item.qty,
-          comment: item.comment,
-          item_id: item.item.id
-        });
-      });
+    saveRow(row){
+      let url = `/api/product-requests-item/${row.id}`
+      let self = this
+      axios.put(url, row).then(function () {
+        self.initData()
+      }).catch(function (err) {
+        console.log(err)
+      })
+    },
+    saveDocument(doc) {
+      let self = this
+      console.log(doc)
+      let data = {request: doc.id, items: []}
+      doc.product_requests.forEach(function (req) {
+        req.items.forEach(function (item) {
+          data.items.push({id: item.id, qty: item.qty, comment: item.comment, item_id: item.item.id})
+        })
+      })
+      axios.put('/api/product-requests-list/', data).then(function (resp) {
+        // console.log(resp.data)
+        self.$awn.success('Данные успешно обновлены')
+        if (resp.data.result) {
+          self.initData()
+        }
+      }).catch(function (err) {
+        console.log(err);
+        self.$awn.success(err.response.data)
+        alert('Заполните все значения')
+      })
 
-      axios.put('/api/product-requests-list/', data)
-          .then(function (resp) {
-            console.log(resp.data);
-            self.$awn.success('Данные успешно обновлены');
-            if (resp.data.result) {
-              self.initData();
-            }
-          })
-          .catch(function (err) {
-            console.log(err);
-            self.$awn.alert(err.response.data || 'Ошибка при обновлении данных');
-          });
     },
     searchProduct: debounce(function () {
       let self = this

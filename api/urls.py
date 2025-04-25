@@ -3,7 +3,7 @@ from .views import CategoryProductsListAPIView, OrderView, ReportView, WorkSched
     ProductRequestsListAPIView, ProductAcceptAPIView, LoginControlView, ShopListAPIView, \
     UserListAPIView, UserSortView, ReportCardsView, ReportWorkersView, ReportShopsView, \
     ReportShopView, GroupView, ProductsBalanceReport, ProductView, CityView, PositionView, StorageAdminView, \
-    AddItemToDocView, SendDoxToSuppliers
+    AddItemToDocView, SendDoxToSuppliers, ProductRequestItemView
 
 from django.urls import path
 
@@ -61,6 +61,7 @@ urlpatterns = [
     path('storage-admin/storage-requests/', StorageAdminView.as_view(new_only=False, all=True, from_suppliers=False,
                                                                      to_storage=False, report_title='storage')),
 
-    path('storage-admin/mail-suppliers/', SendDoxToSuppliers.as_view())
+    path('storage-admin/mail-suppliers/', SendDoxToSuppliers.as_view()),
 
+    path('product-requests-item/<pk>', ProductRequestItemView.as_view(), name='product-requests-item')
 ]

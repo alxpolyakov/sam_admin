@@ -1085,6 +1085,18 @@ class ProductRequestsListAPIView(APIView):
         return Response({'result': 'Ok'})
 
 
+class ProductRequestItemView(APIView):
+    def put(self, request, pk, *args, **kwargs):
+
+        row = ProductRequestItem.objects.get(id=pk)
+        try:
+            row.qty = int(request.data.get('qty', None))
+        except ValueError:
+            return Response({'result': 'error'}, status=400)
+        row.save()
+        return Response({'result': 'Ok'})
+
+
 class ProductAcceptListView(APIView):
     def get(self, request, *args, **kwargs):
         date_from = request.GET.get('dateFrom', now().date())
