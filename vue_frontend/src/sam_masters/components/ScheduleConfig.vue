@@ -24,8 +24,22 @@
 
 
     <div class="container-fluid columns-container">
+
       <div class="text-left">
-        <h5>Не участвуют в расписании</h5>
+        <h5>Участвуют в графике</h5>
+        <div class="scrollable-column">
+          <draggable v-model.lazy="active" group="people" @start="drag=true" @end="drag=false" @change="logActive">
+            <button class="btn btn-outline-secondary btn-sm btn-block text-left"
+                    v-for="(u, idx) in active" :key="idx">
+              <!--              {{ u.sort_schedule }}.-->
+              {{ u.username }}
+            </button>
+          </draggable>
+        </div>
+      </div>
+
+      <div class="text-left">
+        <h5>Не участвуют в графике</h5>
         <div class="scrollable-column">
           <draggable v-model.lazy="inactive" group="people" @start="drag=true" @end="drag=false" @change="logInactive">
             <button class="btn btn-outline-secondary btn-sm btn-block text-left"
@@ -35,19 +49,6 @@
           </draggable>
         </div>
       </div>
-
-      <div class="text-left">
-        <h5>Участвуют в расписании</h5>
-        <div class="scrollable-column">
-          <draggable v-model.lazy="active" group="people" @start="drag=true" @end="drag=false" @change="logActive">
-            <button class="btn btn-outline-secondary btn-sm btn-block text-left"
-                    v-for="(u, idx) in active" :key="idx">
-              {{ u.sort_schedule }}. {{ u.username }}
-            </button>
-          </draggable>
-        </div>
-      </div>
-
 
     </div>
   </div>
