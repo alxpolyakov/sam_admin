@@ -27,15 +27,15 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         self.start = now()
         self.init_db()
-        self.shops()
-        self.users()
+        # self.shops()
+        # self.users()
         self.categories()
         self.products()
-        self.stock()
+        # self.stock()
         self.services()
-        self.requests()
-        self.org()
-        self.orders()
+        # self.requests()
+        # self.org()
+        # self.orders()
 
     def users(self):
         grp = Group.objects.get_or_create(name='Мастера')[0]
@@ -96,7 +96,8 @@ class Command(BaseCommand):
                 id=r.id, defaults={'name': r.name_group, 'is_active': r.active,
                                    'percent': r.procent_rabochego})[0]
             key_types_x[str(t.id)] = t
-        self.new_cursor.execute('''SELECT setval(pg_get_serial_sequence('"app_keytype"','id'), coalesce(max("id"), 1), max("id") IS NOT null) FROM "app_keytype"''')
+        self.new_cursor.execute('''SELECT setval(pg_get_serial_sequence('"app_keytype"','id'), coalesce(max("id"), 1), 
+        max("id") IS NOT null) FROM "app_keytype"''')
         st = KeyType.objects.update_or_create(name='Услуги', defaults={'is_active': True, 'percent': 50})[0]
         self.services_id = st.id
         key_types_x[str(st.id)] = st
@@ -116,15 +117,20 @@ class Command(BaseCommand):
                 bool(r[8]),  # is_active
                 bool(r[9]),  # stock_only
                 r[5],  # price1
-                r[3],  # price1_d
-                r[4],  # price1_d2
+                r[3] if r[3] > 0 else r[5],  # price1_d
+                r[4] if r[4] > 0 else r[5],  # price1_d2
+                0,  # price2
+                0,  # price2_d
+                0,  # price2_d2
                 'G',
             ])
         if len(product_data) > 0:
             sql = 'INSERT INTO app_product (id, group_id, sku, stock_qty, ' \
-                  'stock_reserve, is_active, stock_only, price1, price1_d, price1_d2, "type") ' \
-                  'VALUES {} ON CONFLICT DO NOTHING'
-            fmt = ', '.join(['(%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)'] * len(product_data))
+                  'stock_reserve, is_active, stock_only, price1, price1_d, price1_d2, ' \
+                  'price2, price2_d, price2_d2, "type") ' \
+                  'VALUES {} ON CONFLICT (id) DO UPDATE SET price1=EXCLUDED.price1, price1_d=EXCLUDED.price1_d, '\
+                  'price1_d2=EXCLUDED.price1_d2, price2=0, price2_d=0, price2_d2=0, stock_qty=EXCLUDED.stock_qty'
+            fmt = ', '.join(['(%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)'] * len(product_data))
             sql = sql.format(fmt)
             values = []
             for x in product_data:
@@ -170,8 +176,8 @@ class Command(BaseCommand):
                 x[0],  # service_id
                 x[1],  # sku
                 x[2],  # price1
-                x[3],  # price1_d
-                x[4],  # price1_d2
+                x[3] if x[3] > 0 else x[2],  # price1_d
+                x[4] if x[4] > 0 else x[2],  # price1_d2
                 True,  # is_active
                 'S',
                 False  # stock_only
