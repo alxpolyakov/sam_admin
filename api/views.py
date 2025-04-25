@@ -322,7 +322,7 @@ class ReportView(APIView):
         self.dateTo = date_to
         self.dateFrom = date_from
 
-        qs = (Order.objects.filter(ts__date__gte=date_from, ts__date__lte=date_to)
+        qs = (Order.objects.filter(ts__date__gte=date_from, ts__date__lte=date_to, product__isnull=False)
               .select_related('product', 'product__group', 'user')
               .annotate(waste_qty=Sum('waste__waste_qty'), back_qty=Sum('waste__back_qty')))
 
