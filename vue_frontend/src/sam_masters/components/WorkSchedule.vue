@@ -149,6 +149,7 @@
                   style="font-size: 13px"
                   class="btn btn-sm btn-danger btn-block text-left"
                   @click="openModal('unassigned-modal-' + idx)"
+                  title="Не назначено"
                   v-if="assignedShops[x.string].unassigned.length > 0">
                 Не назначено
                 ({{ assignedShops[x.string].unassigned.length }})
@@ -160,7 +161,7 @@
           <tr v-for="(x, num) in schedule.users" :key="x.id" :class="(user.id === x.id)?'currentUser':''">
             <td v-text="num+1" class="sticky-first-col" style="width: 20px"></td>
             <td class="sticky-second-col" style="width: 120px">
-              <TruncatedText :fullString="x.username" :maxLength="14"/>
+              {{ x.username }}
             </td>
             <td v-for="(r, _i) in x.assign"
                 :key="_i"
@@ -278,7 +279,7 @@
 <script>
 import NProgress from 'nprogress';
 import 'nprogress/nprogress.css';
-import TruncatedText from "../components/snippets/TruncaterdText.vue";
+
 
 const axios = require('axios')
 axios.defaults.xsrfHeaderName = "X-CSRFToken";
@@ -312,9 +313,7 @@ export default {
     'click-outside': clickOutside
   },
   name: 'WorkSchedule',
-  components: {
-    TruncatedText,
-  },
+  components: {},
   data() {
     return {
       originalSchedule: {}, // Храним исходные данные
@@ -628,26 +627,30 @@ export default {
 
 table {
   min-width: 1000px;
-  table-layout: fixed; /* Фиксированная ширина колонок */
-  width: 100%; /* Растягиваем на всю доступную ширину */
+
+
 }
 
 /* Фиксируем ширину первых двух колонок */
 th:nth-child(1),
 td:nth-child(1) {
-  width: 40px !important; /* № */
+  width: 20px !important; /* № */
+  min-width: 20px !important;
+  max-width: 20px !important;
 }
 
 th:nth-child(2),
 td:nth-child(2) {
-  width: 150px !important; /* Сотрудник/Мастерская */
+  width: 250px !important; /* Сотрудник/Мастерская */
+  min-width: 250px !important;
+  max-width: 250px !important;
 }
 
 /* Остальные колонки (даты) будут равномерно распределены */
 th:nth-child(n+3),
 td:nth-child(n+3) {
   width: auto;
-  min-width: 120px; /* Минимальная ширина для дат */
+  min-width: 200px; /* Минимальная ширина для дат */
   max-width: 200px; /* Максимальная (если нужно ограничить) */
   overflow: hidden;
   text-overflow: ellipsis;
@@ -679,11 +682,12 @@ td select {
   padding: 0;
   margin: 0;
   border-radius: 0;
-  height: 20px;
+  height: 100%;
   width: 100%;
   box-sizing: border-box;
   border: 1px solid #ccc;
   max-width: 100%;
+  max-height: 100%;
   overflow: hidden;
   color: black;
 }

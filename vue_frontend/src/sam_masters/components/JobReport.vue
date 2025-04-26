@@ -54,11 +54,11 @@
           <tr v-for="(item, idx) in report.orders" :key="idx">
             <td>{{ idx + 1 }}</td>
             <td>
-              <TruncatedText :fullString="item.product.group_name" :maxLength="45"/>
+              {{ item.product.group_name }}
             </td>
 
             <td>
-              <TruncatedText :fullString="item.name" :maxLength="35"/>
+              {{ item.name }}
             </td>
             <td>
               <span v-if="item.payment_type === 'N'">
@@ -96,10 +96,10 @@
               {{ parseFloat(item.worker_sub_total) !== 0 ? parseFloat(item.worker_sub_total).toFixed(2) : '' }}
             </td>
             <td>
-              <TruncatedText :fullString="item.user.username" :maxLength="15"/>
+              {{ item.user.username }}
             </td>
             <td>
-              <TruncatedText :fullString="item.shop.name" :maxLength="15"/>
+              {{ item.shop.name }}
             </td>
             <td>
               {{ formatDate(item.ts).split(' ')[0] }}
@@ -194,7 +194,7 @@
 
 import NProgress from 'nprogress';
 import 'nprogress/nprogress.css';
-import TruncatedText from '././snippets/TruncaterdText';
+
 
 // const products = JSON.parse(document.getElementById('AllProducts').innerText)
 const axios = require('axios')
@@ -212,9 +212,7 @@ const priceTypes = [
 // })
 export default {
   name: 'JobReport',
-  components: {
-    TruncatedText,
-  },
+  components: {},
   data() {
     const today = moment();
     const firstDayOfMonth = moment().startOf('month');
