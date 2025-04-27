@@ -35,14 +35,14 @@
             <div class="list-group-item p-1 ml-0">
               <button class="btn btn-info btn-z"
                       title="Назад"
-                      @click="changeWeek(-1)">
+                      @click="changeDays(-1)">
                 <i class="fa fa-arrow-left" aria-hidden="true"></i>
               </button>
             </div>
             <div class="list-group-item p-1 ml-0">
               <button class="btn btn-info btn-z"
                       title="Вперед"
-                      @click="changeWeek(1)">
+                      @click="changeDays(1)">
                 <i class="fa fa-arrow-right" aria-hidden="true"></i>
               </button>
             </div>
@@ -166,14 +166,14 @@
             <td v-for="(r, _i) in x.assign"
                 :key="_i"
                 @click="handleCellClick(r, x, $event)"
-                :class="{'bg-pink': r.shop_id === null, 'bg-green': r.shop_id !== null && r.shop_id > 0}"
+                :class="getCellClass(r)"
                 :title="getCellTitle(r)">
               <div class="form-group mb-0 h-100">
     <span v-if="!r.editing" @click.stop="handleCellClick(r, x, $event)">
       <span v-if="r.shop_id===null"></span>
-      <span v-else-if="r.shop_id===-3">Больничный</span>
-      <span v-else-if="r.shop_id===-1">Выходной</span>
-      <span v-else-if="r.shop_id===-2">Отпуск</span>
+      <span v-else-if="r.shop_id===-3" class="sick-leave">Больничный</span>
+      <span v-else-if="r.shop_id===-1" class="day-off">Выходной</span>
+      <span v-else-if="r.shop_id===-2" class="vacation">Отпуск</span>
       <span v-else v-text="schedule.shop_x[r.shop_id]?.name"></span>
     </span>
 
@@ -357,7 +357,11 @@ export default {
     },
 
     getCellClass(r) {
-      return r.shop_id === null ? 'cell-empty' : 'cell-filled';
+      if (r.shop_id === null) return 'not-assigned';
+      if (r.shop_id === -3) return 'sick-leave';
+      if (r.shop_id === -1) return 'day-off';
+      if (r.shop_id === -2) return 'vacation';
+      return 'bg-green'; // Стандартный цвет для назначенных мастерских
     },
     handleCellClick(r, user, event) {
       if (this.user.gids.indexOf(1) === -1) return;
@@ -482,10 +486,11 @@ export default {
       });
       return changes;
     },
-    changeWeek(direction) {
-      this.dateFrom = moment(this.dateFrom).add(7 * direction, 'days').format('YYYY-MM-DD');
-      this.dateTo = moment(this.dateTo).add(7 * direction, 'days').format('YYYY-MM-DD');
-      this.getSchedule(true); // Перезагружаем расписание
+    changeDays(direction) {
+      const daysDiff = moment(this.dateTo).diff(moment(this.dateFrom), 'days') + 1;
+      this.dateFrom = moment(this.dateFrom).add(daysDiff * direction, 'days').format('YYYY-MM-DD');
+      this.dateTo = moment(this.dateTo).add(daysDiff * direction, 'days').format('YYYY-MM-DD');
+      this.getSchedule(true);
     },
     formatSort(n) {
       return n
@@ -791,12 +796,34 @@ td > div {
   height: 100%;
 }
 
-.bg-pink {
-  background-color: #f6e3e5 !important;
-}
 
 .bg-green {
   background-color: #bdd5b6 !important;
+  color: black;
+}
+
+/* Стиль для больничного */
+.sick-leave {
+  background-color: #f6b47e !important; /* Светло-красный */
+  color: #721c24;
+}
+
+/* Стиль для выходного */
+.day-off {
+  background-color: #bee3ff !important; /* Светло-голубой */
+  color: #004085;
+}
+
+/* Стиль для отпуска */
+.vacation {
+  background-color: #ffeb89 !important; /* Светло-желтый */
+  color: #856404;
+}
+
+/* Стиль для не назначенных ячеек */
+.not-assigned {
+  background-color: #f8f9fa !important; /* Светло-серый */
+  color: #6c757d;
 }
 
 </style>

@@ -29,19 +29,19 @@
             </button>
           </div>
 
-          <!-- Кнопки для переключения недель -->
+          <!-- Кнопки для переключения дней -->
           <div class="d-inline-flex">
             <div class="list-group-item p-1 ml-0">
               <button class="btn btn-info btn-z"
                       title="Назад"
-                      @click="changeWeek(-1)">
+                      @click="changeDays(-1)">
                 <i class="fa fa-arrow-left" aria-hidden="true"></i>
               </button>
             </div>
             <div class="list-group-item p-1 ml-0">
               <button class="btn btn-info btn-z"
                       title="Вперед"
-                      @click="changeWeek(1)">
+                      @click="changeDays(1)">
                 <i class="fa fa-arrow-right" aria-hidden="true"></i>
               </button>
             </div>
@@ -79,13 +79,14 @@
             </td>
             <td v-for="(r, _i) in x.assign" :key="_i" style="max-width: 100px">
               <div class="form-group mb-0">
-                <span>
-                  <span v-if="r.shop_id===null"></span>
-                  <span v-else-if="r.shop_id===-3">Больничный</span>
-                  <span v-else-if="r.shop_id===-1">Выходной</span>
-                  <span v-else-if="r.shop_id===-2">Отпуск</span>
-                  <span v-else v-text="schedule.shop_x[r.shop_id].name"></span>
-                </span>
+  <span>
+    <span v-if="r.shop_id===null"></span>
+    <span v-else-if="r.shop_id===-3">Больничный</span>
+    <span v-else-if="r.shop_id===-1">Выходной</span>
+    <span v-else-if="r.shop_id===-2">Отпуск</span>
+    <span v-else v-text="schedule.shop_x[r.shop_id].name"
+          :title="schedule.shop_x[r.shop_id].name"></span>
+  </span>
               </div>
             </td>
           </tr>
@@ -170,9 +171,10 @@ export default {
       return true;
     },
 
-    changeWeek(direction) {
-      this.dateFrom = moment(this.dateFrom).add(7 * direction, 'days').format('YYYY-MM-DD');
-      this.dateTo = moment(this.dateTo).add(7 * direction, 'days').format('YYYY-MM-DD');
+    changeDays(direction) {
+      const daysDiff = moment(this.dateTo).diff(moment(this.dateFrom), 'days') + 1;
+      this.dateFrom = moment(this.dateFrom).add(daysDiff * direction, 'days').format('YYYY-MM-DD');
+      this.dateTo = moment(this.dateTo).add(daysDiff * direction, 'days').format('YYYY-MM-DD');
       this.getSchedule(true);
     },
 
@@ -197,6 +199,31 @@ export default {
 <style scoped>
 table {
   min-width: 1000px;
+}
+
+th:nth-child(1),
+td:nth-child(1) {
+  width: 20px !important; /* № */
+  min-width: 20px !important;
+  max-width: 20px !important;
+}
+
+th:nth-child(2),
+td:nth-child(2) {
+  width: 250px !important; /* Сотрудник/Мастерская */
+  min-width: 250px !important;
+  max-width: 250px !important;
+}
+
+/* Остальные колонки (даты) будут равномерно распределены */
+th:nth-child(n+3),
+td:nth-child(n+3) {
+  width: auto;
+  min-width: 200px; /* Минимальная ширина для дат */
+  max-width: 200px; /* Максимальная (если нужно ограничить) */
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap; /* Запрещаем перенос текста */
 }
 
 .tbl-scroll {
@@ -244,5 +271,14 @@ table {
 .badge {
   font-size: 0.9rem;
   padding: 0.5em 0.75em;
+}
+
+.btn-z {
+  width: 34px;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
 }
 </style>
