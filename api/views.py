@@ -25,7 +25,7 @@ from app.serializers import (ProductSerializer, ShopSerializer, OrgClientSeriali
                              ProductRequestDocumentSerializer, UserSerializer, ProductCreateSerializer,
                              UserCreateSerializer,
                              KeyTypeEditSerializer, CitySerializer, PositionSerializer, ShopControlSerializer, \
-                             ProductsRequestSerializer)
+                             ProductsRequestSerializer, ProductsRequestItemSerializer)
 from app.models import Product, Order, ShopUserAssign, Shop, User, UserShops, City, OrgClient, \
     ProductRequest, ProductRequestItem, Waste, ShopStock, ProductAccept, ProductRequestDocument, \
     KeyType, AuthLog, CARD, BANK, CACHE, Position, SupplierOrder, Supplier
@@ -308,7 +308,7 @@ class OrderView(APIView):
             document=doc,
         )
 
-        ProductRequestItem.objects.create(request=product_req, item=order.product, qty=qty)
+        ProductRequestItem.objects.create(request=product_req, item=order.product, qty=qty, document=doc)
 
 
 class ReportView(APIView):
@@ -927,17 +927,21 @@ class ProductsRequestView(APIView):
         # Получаем текущие элементы заявки
         current_items = ProductRequestItem.objects.filter(
             document=doc,
-            request__shop_id=shop_id
+
         )
 
-        # Собираем ID товаров из отправленного запроса
-        sent_item_ids = [item['item']['id'] for item in data['items'] if 'item' in item and 'id' in item['item']]
+        # Собираем ID записей из отправленного запроса
+        sent_item_record_ids = []
+        if data and isinstance(data.get('items'), list):
+            for item in filter(lambda x: x and isinstance(x, dict), data['items']):
+                if 'id' in item:  # Если у элемента есть ID записи (не товара)
+                    sent_item_record_ids.append(item['id'])
 
         # Удаляем элементы, которых нет в отправленном запросе
         deleted_count = 0
         deleted_products = []
         for current_item in current_items:
-            if current_item.item_id not in sent_item_ids:
+            if current_item.id not in sent_item_record_ids:
                 deleted_products.append({
                     'id': current_item.id,
                     'sku': current_item.item.sku,
