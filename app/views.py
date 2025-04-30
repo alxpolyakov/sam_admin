@@ -218,61 +218,28 @@ class ProductsRequestView(TemplateView):
         shop_id = self.request.session.get('shop_id', 1)
         sunday = now() + timedelta(days=(6 - now().date().weekday()) % 7)
         sunday = sunday.replace(hour=19, minute=15, second=0, microsecond=0)
-        # try:
-        #     req = ProductRequest.objects.get(
-        #         shop_id=shop_id,
-        #         is_created=False)
-        # except ProductRequest.DoesNotExist:
-        #     req = None
-        # except ProductRequest.MultipleObjectsReturned:
-        #     qs = ProductRequest.objects.filter(
-        #         shop_id=shop_id,
-        #         is_created=False)
-        #     req = qs.first()
-        #     qs.exclude(id=req.id).update(is_created=True)
-        # if req is not None:
-        #     ser = ProductsRequestSerializer(instance=req)
-        #     ctx['products_request'] = json.loads(json.dumps(ser.data))
-        # else:
-        #     ctx['products_request'] = None
+
         ctx['products_request'] = None
 
-        doc = ProductRequestDocument.objects.filter(
-            ts__lte=sunday,
-            ts__gte=sunday - timedelta(days=7),
-            shop_id=shop_id,
+        doc = (
+                ProductRequestDocument.objects.filter(
+                    ts__lte=sunday,
+                    ts__gte=sunday - timedelta(days=7),
+                    shop_id=shop_id,
+                ).first()
+                or
+                ProductRequestDocument.objects.create(
+                    ts=now(),
+                    shop_id=shop_id
+                )
         )
+
         if doc:
-            product_req = ProductRequest.objects.filter(document=doc.first(), )
+            product_req = ProductRequest.objects.filter(document=doc, )
             if product_req:
                 ser = ProductsRequestSerializer(instance=product_req.first())
                 ctx['products_request'] = json.loads(json.dumps(ser.data))
 
-        # today = now().date()
-        # last_monday = today + relativedelta(weekday=MO(-1))
-        # qs = Order.objects.filter(shop_id=shop_id,
-        #                           ts__date__gte=last_monday
-        #                           ).values('product_id').annotate(
-        #     sold=Sum('quantity'))
-        # pids = []
-        # qty_x = {}
-        # for _ in qs:
-        #     pids.append(_['product_id'])
-        #     qty_x[_['product_id']] = _['sold']
-        # qs = Product.objects.filter(id__in=pids) \
-        #     .annotate(
-        #     group_name=F('group__name'),
-        #     in_stock=RawSQL(
-        #         'SELECT st.in_stock FROM app_shopstock AS st '
-        #         'WHERE st.product_id=app_product.id AND st.shop_id=%s',
-        #         (shop_id,)
-        #     ),
-        # ).values('id', 'group_name', 'sku', 'in_stock')
-        # qs = list(qs)
-        # for x in qs:
-        #     x['sold_qty'] = qty_x[x['id']]
-        # sorted_items = sorted(qs, key=lambda d: d['sold_qty'])
-        # ctx['sold_qty'] = sorted_items
         return ctx
 
 
