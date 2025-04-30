@@ -1,12 +1,12 @@
 <template>
   <div class="container-fluid">
-    <div class="row mb-5">
-      <div class="col-12 mb-3">
-        <button class="btn btn-sm btn-secondary" @click="showShops=!showShops">
+    <div class="row">
+      <div class="col-12 mb-1">
+        <button class="btn btn-sm btn-secondary mb-2" @click="showShops=!showShops">
           <span v-text="showShops?'Скрыть':'Показать'"></span> мастерские
         </button>
       </div>
-      <div class="col-12" v-if="showShops">
+      <div class="col-12 mt-2" v-if="showShops">
         <div class="row">
           <div class="col-12">
             <button @click="checkAll()" class="btn btn-secondary mr-2">Выделить все</button>
@@ -38,11 +38,10 @@
            :href="`/api/reports/shops/?report=excel&dateFrom=${dateFrom}&dateTo=${dateTo}&shops=${sid.join(',')}`">
           <i class="fa fa-download"></i>
         </a>
-
       </div>
     </div>
     <div class="row">
-      <table class="table-condensed table table-sm" v-if="shops.length > 0">
+      <table class="table-condensed table table-sm m-3" v-if="shops.length > 0">
         <thead>
         <tr>
           <th>№</th>
@@ -80,34 +79,38 @@
         </tfoot>
       </table>
     </div>
-    <div class="rot mt-2 mb-2">
+    <div class="row mt-2 mb-2">
       <div class="col-12">
         <button class="btn btn-secondary mr-2" @click="expandAll(true)">Развернуть все</button>
         <button class="btn btn-secondary mr-2" @click="expandAll(false)">Свернуть все</button>
       </div>
     </div>
     <div class="row">
-      <div class="accordion col-12" id="accordionExample">
-        <div class="card" v-for="s in sid" :key="s"
-        >
-          <div class="card-header" data-toggle="collapse"
-               :data-target="'#collapse-'+ s"
-               :aria-expanded="allShopsX[s].showDetails"
-               @click="checkShopReady(s)"
-          >
+      <div class="accordion col-12">
+        <div class="card" v-for="s in sid" :key="s">
+          <div class="card-header" @click="toggleShopDetails(s)">
             <h6 class="title">
               {{ getShopLabel(allShopsX[s]) }}
               <span class="accicon">
-                  <i class="fas fa-angle-down rotate-icon"></i>
-              </span>
+            <i class="fas fa-angle-down rotate-icon"
+               :class="{'rotate-180': allShopsX[s].showDetails}"></i>
+          </span>
             </h6>
           </div>
-          <div :id="'collapse-'+s" class="collapse" :class="allShopsX[s].showDetails?'show':''">
+          <div class="collapse" :class="{'show': allShopsX[s].showDetails}">
             <div class="card-body">
               <p class="mb-0">Отчет о выполненной работе с {{ formatDate(dateFrom) }} по {{ formatDate(dateTo) }}.
                 Мастерская: {{ allShopsX[s].name }}</p>
 
-              <table class="table-condensed table table-sm width-auto" v-if="shopsX[s] !== undefined">
+              <div v-if="shopsX[s] === undefined && loadingShops.includes(s)" class="text-center py-3">
+                <div class="spinner-border text-secondary" role="status">
+                  <span class="sr-only">Загрузка...</span>
+                </div>
+              </div>
+              <div v-else-if="shopsX[s] === undefined" class="text-center py-3">
+                Данные не загружены
+              </div>
+              <table v-else class="table-condensed table table-sm width-auto">
                 <thead>
                 <tr>
                   <th>Дата</th>
@@ -148,39 +151,30 @@
                 </tr>
                 </tfoot>
               </table>
-              <div v-else class="text-center">Пожалуйста подождите</div>
             </div>
           </div>
         </div>
       </div>
     </div>
-
   </div>
 </template>
+
 <script>
-
-// const products = JSON.parse(document.getElementById('AllProducts').innerText)
-// const productX = {}
 import moment from "moment/moment";
+import axios from 'axios';
+import NProgress from 'nprogress';
+import 'nprogress/nprogress.css';
 
-const axios = require('axios')
-axios.defaults.xsrfHeaderName = "X-CSRFToken";
-axios.defaults.xsrfCookieName = 'csrftoken';
-// const currentShop = JSON.parse(document.getElementById('current-shop').innerText)
-// const allShops = JSON.parse(document.getElementById('all-shops').innerText)
+// Настройка NProgress
+NProgress.configure({showSpinner: false});
+
 let df = new Date()
 df.setDate(1);
-
 let dateFrom = `${df.getFullYear()}-${(df.getMonth() + 1 + '').padStart(2, '0')}-${('' + df.getDate()).padStart(2, '0')}`
-df = new Date()
-df.setDate(1);
-df.setHours(-1)
 
 let today = new Date();
-
-
 let dateTo = `${today.getFullYear()}-${(today.getMonth() + 1 + '').padStart(2, '0')}-${('' + today.getDate()).padStart(2, '0')}`
-// console.log(dateTo)
+
 const allShops = []
 let allShopsX = {}
 JSON.parse(document.getElementById('all-shops').innerText).forEach(function (s) {
@@ -193,21 +187,25 @@ JSON.parse(document.getElementById('all-shops').innerText).forEach(function (s) 
   allShops.push(s)
 })
 
+axios.defaults.xsrfHeaderName = "X-CSRFToken";
+axios.defaults.xsrfCookieName = 'csrftoken';
+
 export default {
   name: 'ReportShops',
   data() {
     return {
+      isExpanding: false, // Флаг для отслеживания процесса раскрытия
+      cancelExpanding: false, // Флаг для прерывания процесса
       user: JSON.parse(document.getElementById('userData').innerText),
       dateFrom: dateFrom,
       dateTo: dateTo,
-      days: [],
-      users: [],
       showShops: false,
       allShops: allShops,
       allShopsX: allShopsX,
       shops: [],
       sid: [],
       shopsX: {},
+      loadingShops: [], // Массив для отслеживания загружающихся мастерских
       totals: {
         total: 0,
         cache: 0,
@@ -218,108 +216,172 @@ export default {
       }
     }
   },
-  components: {},
   mounted() {
     this.getReport()
-
   },
   methods: {
-    getReport() {
-      let self = this
-      if (self.dateFrom === null || self.dateTo === null) {
+    async loadShopData(shopId) {
+      this.loadingShops.push(shopId);
+      try {
+        const dateFrom = moment(this.dateFrom).format('YYYY-MM-DD');
+        const dateTo = moment(this.dateTo).format('YYYY-MM-DD');
+        const response = await axios.get(`/api/reports/shop/${shopId}/?dateFrom=${dateFrom}&dateTo=${dateTo}`);
+        this.$set(this.shopsX, shopId, response.data);
+      } catch (error) {
+        console.error('Ошибка загрузки:', error);
+      } finally {
+        this.loadingShops = this.loadingShops.filter(id => id !== shopId);
+      }
+    },
+
+    async toggleShopDetails(shopId) {
+      // Если уже открыт - просто закрываем
+      if (this.allShopsX[shopId].showDetails) {
+        this.allShopsX[shopId].showDetails = false;
+        return;
+      }
+
+      // Проверяем, не идет ли общий процесс раскрытия
+      if (this.isExpanding) {
+        return;
+      }
+
+      // Сразу открываем
+      this.allShopsX[shopId].showDetails = true;
+
+      // Загружаем данные если нужно
+      if (this.shopsX[shopId] === undefined) {
+        await this.loadShopData(shopId);
+      }
+    },
+
+    async getReport() {
+      if (this.dateFrom === null || this.dateTo === null) {
         return
       }
-      let dateFrom = moment(self.dateFrom).format('YYYY-MM-DD')
-      let dateTo = moment(self.dateTo).format('YYYY-MM-DD')
-      let sid = []
-      self.sid = []
-      self.allShops.forEach(function (s) {
-        if (s.showReport) {
-          sid.push(s.id)
-          self.sid.push(s.id)
-        }
-      })
 
-      sid = sid.join(',')
-      axios.get(`/api/reports/shops/?dateFrom=${dateFrom}&dateTo=${dateTo}&shops=${sid}`).then(function (resp) {
-        self.shops = resp.data
-        let keys = ['total', 'cache', 'bank', 'card', 'goods', 'services']
-        keys.forEach(function (k) {
-          self.totals[k] = 0
-        })
-        resp.data.forEach(function (el) {
-          keys.forEach(function (k) {
-            self.totals[k] += parseFloat(el[k])
-          })
-        })
-      }).catch(function (err) {
-        console.log(err)
-      })
-      self.sid.forEach(function (s) {
-        self.getShopReport(s)
-      })
-    },
-    getShopReport(shopId) {
-      let self = this
-      let dateFrom = moment(self.dateFrom).format('YYYY-MM-DD')
-      let dateTo = moment(self.dateTo).format('YYYY-MM-DD')
-      let url = `/api/reports/shop/${shopId}/?dateFrom=${dateFrom}&dateTo=${dateTo}`
-      axios.get(url).then(function (resp) {
-        self.shopsX[shopId] = resp.data
-        // self.shopsX = JSON.parse(JSON.stringify(self.shopsX))
-      }).catch(function (err) {
-        console.log(err)
-      })
-    },
-    checkShopReady(s) {
-      console.log(this.shopsX[s])
-      if (!this.shopsX[s]) {
-        this.getShopReport(s)
+      NProgress.start();
+
+      try {
+        const dateFrom = moment(this.dateFrom).format('YYYY-MM-DD');
+        const dateTo = moment(this.dateTo).format('YYYY-MM-DD');
+        const sid = this.allShops.filter(s => s.showReport).map(s => s.id);
+        this.sid = [...sid];
+
+        // Сбрасываем данные при новом запросе
+        this.shopsX = {};
+
+        // Загружаем основной отчет
+        const response = await axios.get(`/api/reports/shops/?dateFrom=${dateFrom}&dateTo=${dateTo}&shops=${sid.join(',')}`);
+        this.shops = response.data;
+
+        // Считаем итоги
+        const keys = ['total', 'cache', 'bank', 'card', 'goods', 'services'];
+        keys.forEach(k => this.totals[k] = 0);
+
+        response.data.forEach(el => {
+          keys.forEach(k => {
+            this.totals[k] += parseFloat(el[k]);
+          });
+        });
+      } catch (err) {
+        console.error(err);
+      } finally {
+        NProgress.done();
       }
     },
+
     getShopLabel(shop) {
-      return `${String(shop.sort)}-${shop.name}`
+      return `${String(shop.sort)}-${shop.name}`;
     },
+
     formatNumber(n) {
-      if (n === null) {
-        return '0.00'
-      }
-      return (Math.round(n * 100) / 100).toFixed(2)
+      if (n === null) return '0.00';
+      return (Math.round(n * 100) / 100).toFixed(2);
     },
+
     checkAll() {
-      this.allShops.forEach(function (s) {
-        s.showReport = true
-      })
+      this.allShops.forEach(s => s.showReport = true);
     },
+
     unCheckAll() {
-      this.allShops.forEach(function (s) {
-        s.showReport = false
-      })
+      this.allShops.forEach(s => s.showReport = false);
     },
+
     formatDate(value) {
-      return moment(value).format('DD.MM.YYYY')
+      return moment(value).format('DD.MM.YYYY');
     },
-    expandAll(val) {
-      let self = this
-      Object.keys(self.allShopsX).forEach(function (k) {
-        self.allShopsX[k].showDetails = val
-      })
+
+    async expandAll(shouldExpand) {
+      // Немедленно сворачиваем все при клике "Свернуть все"
+      if (!shouldExpand) {
+        // Сбрасываем флаги процесса раскрытия
+        this.isExpanding = false;
+        this.cancelExpanding = true;
+
+        // Мгновенно закрываем все мастерские
+        this.sid.forEach(id => {
+          this.allShopsX[id].showDetails = false;
+        });
+        return;
+      }
+
+      // Если уже идет процесс раскрытия - ничего не делаем
+      if (this.isExpanding) return;
+
+      // Начинаем процесс раскрытия
+      this.isExpanding = true;
+      this.cancelExpanding = false;
+
+      // Открываем и загружаем последовательно
+      for (const shopId of this.sid) {
+        // Проверяем флаг отмены
+        if (this.cancelExpanding) break;
+
+        this.allShopsX[shopId].showDetails = true;
+        if (this.shopsX[shopId] === undefined) {
+          await this.loadShopData(shopId);
+        }
+        await new Promise(resolve => setTimeout(resolve, 200));
+      }
+
+      // Завершаем процесс
+      this.isExpanding = false;
     },
   },
   computed: {
     activeShopsID() {
-      let ret = [];
-      this.allShops.forEach(function (s) {
-        if (s.showReport) {
-          ret.push(s.id)
-        }
-      })
-      return ret;
+      return this.allShops.filter(s => s.showReport).map(s => s.id);
     }
   }
 }
 </script>
 
 <style scoped>
+.rotate-icon {
+  transition: transform 0.3s ease;
+}
 
+.rotate-180 {
+  transform: rotate(180deg);
+}
+
+.card-header {
+  cursor: pointer;
+  padding: 0.5rem 0.5rem;
+  height: 30px;
+  align-items: center;
+}
+
+.h6, h6 {
+  font-size: 14px;
+}
+
+.card .card-header h6:after {
+  visibility: hidden;
+}
+
+.accicon {
+  float: right;
+}
 </style>
