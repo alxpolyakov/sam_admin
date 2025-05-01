@@ -34,27 +34,33 @@
             <li class="nav-item dropdown mr-4">
               <a class="nav-link dropdown-toggle" id="dropdown03" href="#" role="button" data-toggle="dropdown" aria-expanded="false">Администратор</a>
               <div class="dropdown-menu" aria-labelledby="dropdown03">
-                <a class="dropdown-item" href="{% url 'work-schedule' %}">График работы</a>
-                <a class="dropdown-item" href="{% url 'schedule-config' %}">Настройки графика</a>
                 <a class="dropdown-item" href="{% url 'login-control' %}">Контроль графика</a>
                 <a class="dropdown-item" href="{% url 'workers-list' %}">Мастера</a>
                 <a class="dropdown-item" href="{% url 'shops-list' %}">Мастерские</a>
-                <a class="dropdown-item" href="{% url 'report-card' %}">Табель</a>
                 <a class="dropdown-item" href="{% url 'products' %}">Редактирование базы данных</a>
                 <a class="dropdown-item" href="{% url 'suppliers' %}">Поставщики</a>
               </div>
             </li>
+              
+              <li class="nav-item dropdown mr-4">
+              <a class="nav-link dropdown-toggle" id="dropdown07" href="#" role="button" data-toggle="dropdown" aria-expanded="false">Бух-учет</a>
+              <div class="dropdown-menu" aria-labelledby="dropdown07">
+                  <a class="dropdown-item" href="{% url 'work-schedule' %}">График работы</a>
+                  <a class="dropdown-item" href="{% url 'schedule-config' %}">Настройки графика</a>
+                  <a class="dropdown-item" href="{% url 'report-card' %}">Табель</a>
+                  <a class="dropdown-item" href="{% url 'products-balance' %}">Приход-Расход</a>
+              </div>
+              </li>
 
             <li class="nav-item dropdown mr-4">
               <a class="nav-link dropdown-toggle" id="dropdown06" href="#" role="button" data-toggle="dropdown" aria-expanded="false">Отчеты</a>
               <div class="dropdown-menu" aria-labelledby="dropdown06">
                 <a class="dropdown-item" href="{% url 'report-shops' %}">Отчет по мастерским</a>
                 <a class="dropdown-item" href="{% url 'report-workers' %}">Отчет по мастерам</a>
-                <a class="dropdown-item" href="{% url 'products-balance' %}">Приход-Расход</a>
-                <a class="dropdown-item" href="{% url 'stock-on-date' %}">Остатки по группам</a>
               </div>
             </li>
-
+              
+              
             <li class="nav-item dropdown mr-4">
               <a class="nav-link dropdown-toggle" id="dropdown04" href="#" role="button" data-toggle="dropdown" aria-expanded="false">Склад</a>
               <div class="dropdown-menu" aria-labelledby="dropdown04">
@@ -69,6 +75,7 @@
                   <a class="dropdown-item" href="{% url 'order-request-to-supplier' %}" >Отчет по заявкам на пополнение склада</a>
                   <a class="dropdown-item" href="{% url 'request-statistics' %}">Статистика заявок от поставщика</a>
                   <a class="dropdown-item" href="{% url 'stock-current' %}" >Остатки</a>
+                  <a class="dropdown-item" href="{% url 'stock-on-date' %}">Остатки по группам</a>
               </div>
             </li>
           {% endif %}
