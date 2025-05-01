@@ -214,10 +214,18 @@ export default {
     axios.get('/api/products-request/')
         .then(function (response) {
           self.request = response.data;
+          // Убедимся, что items всегда массив
+          if (!self.request.items) {
+            self.request.items = [];
+          }
           self.originalRequest = JSON.parse(JSON.stringify(response.data));
         })
         .catch(function (error) {
           console.error(error);
+          // Инициализируем request с пустым массивом items при ошибке
+          self.request = JSON.parse(JSON.stringify(initialRequest));
+          self.request.items = [];
+          self.originalRequest = JSON.parse(JSON.stringify(initialRequest));
         });
 
     let sales = JSON.parse(document.getElementById('last-sales').innerText);
@@ -269,7 +277,22 @@ export default {
       })
     },
     addItem(item) {
+      if (!this.request.items) {
+        this.request.items = [];
+      }
+
+      // Проверим, не добавлен ли уже этот товар
+      const isAlreadyAdded = this.request.items.some(
+          (x) => x.item.id === item.id
+      );
+
+      if (isAlreadyAdded) {
+        this.$awn.warning("Этот товар уже в заявке!");
+        return;
+      }
+
       this.request.items.push({qty: 1, item: item, comment: null});
+      this.$awn.success("Товар добавлен!");
       this.checkForChanges();
     },
     delItem(idx) {
@@ -280,7 +303,22 @@ export default {
       return result.sku
     },
     onProductSelect(item) {
-      this.request.items.push({qty: 1, item: item, comment: null})
+      if (!this.request.items) {
+        this.request.items = [];
+      }
+
+      // Проверка на дубликат
+      const isAlreadyAdded = this.request.items.some(
+          (x) => x.item.id === item.id
+      );
+
+      if (isAlreadyAdded) {
+        this.$awn.warning("Этот товар уже в заявке!");
+        return;
+      }
+
+      this.request.items.push({qty: 1, item: item, comment: null});
+      this.$awn.success("Товар добавлен!");
       this.productsQuery = null;
       this.checkForChanges();
     },
@@ -302,6 +340,9 @@ export default {
       axios.get('/api/products-request/')
           .then(function (response) {
             self.request = response.data;
+            if (!self.request.items) {
+              self.request.items = [];
+            }
             self.originalRequest = JSON.parse(JSON.stringify(response.data));
             self.hasUnsavedChanges = false;
           })

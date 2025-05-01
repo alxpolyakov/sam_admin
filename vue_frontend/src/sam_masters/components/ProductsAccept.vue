@@ -148,12 +148,18 @@ export default {
       })
     },
     onProductSelect(item) {
+      const isDuplicate = this.items.some(i => i.product.id === item.id);
+      if (isDuplicate) {
+        this.$awn.warning("Этот товар уже добавлен!");
+        return;
+      }
+
       this.items.push({
         product: item,
         qty: 1
-      })
-      this.productsQuery = null
-
+      });
+      this.productsQuery = null;
+      this.$awn.success("Товар добавлен!");
     },
     searchProduct: debounce(function () {
       let self = this
@@ -169,30 +175,66 @@ export default {
 
     }, 0),
     delItem(idx) {
-      this.items.splice(idx, 1)
+      this.items.splice(idx, 1);
+      this.$awn.info("Товар удалён из списка");
     },
     addItem(item) {
+      const isDuplicate = this.items.some(i => i.product.id === item.id);
+      if (isDuplicate) {
+        this.$awn.warning("Этот товар уже добавлен!");
+        return;
+      }
+
       this.items.push({
         product: item,
         qty: 1
-      })
+      });
+      this.$awn.success("Товар добавлен!");
     },
     saveAccept() {
-      let data = []
-      let self = this
+      if (this.items.length === 0) {
+        this.$awn.alert("Нет товаров для сохранения!");
+        return;
+      }
+
+      let data = [];
+      let self = this;
+
       self.items.forEach(function (el) {
-        data.push({id: el.product.id, qty: el.qty})
-      })
-      axios.post('/api/products-accept/', data).then(function (resp) {
-        if (resp.data) {
-          self.items = []
-          self.$awn.success('Продукция добавлена в мастерскую')
-        }
-      }).catch(function (err) {
-        console.log(err)
-        self.$awn.alert('Ошибка при сохранении ' + err.response.data)
-      })
-    }
+        data.push({id: el.product.id, qty: el.qty});
+      });
+
+      NProgress.start();
+      axios.post('/api/products-accept/', data)
+          .then(function (resp) {
+            if (resp.data) {
+              self.items = [];
+              self.$awn.success('Продукция добавлена в мастерскую');
+
+              // Обновляем данные о продукции
+              self.updateProductData();
+            }
+          })
+          .catch(function (err) {
+            console.log(err);
+            self.$awn.alert('Ошибка при сохранении: ' + (err.response?.data || err.message));
+          })
+          .finally(() => {
+            NProgress.done();
+          });
+    },
+    
+    updateProductData() {
+      // Если открыта категория - обновляем ее продукты
+      if (this.currentCategory) {
+        this.setCategory(this.currentCategory);
+      }
+
+      // Обновляем результаты поиска, если был запрос
+      if (this.productsQuery) {
+        this.searchProduct();
+      }
+    },
 
   },
   computed: {},
