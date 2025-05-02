@@ -116,7 +116,7 @@
       <button class="btn btn-primary float-right" @click="save()">Сохранить
       </button>
     </h6>
-    <div class="row mb-5" v-if="request?.items?.length > 0">
+    <div class="row mb-5" v-if="request.items.length > 0">
       <div class="col-12">
         <table class="table table-condensed table-sm">
           <thead>
