@@ -823,3 +823,7 @@ class OrderRequestToSupplierEditView(UpdateView):
 
 class StorageRefillReportView(TemplateView):
     template_name = 'app/report_storage_refill.html'
+
+
+def robots_txt(request):
+    return HttpResponse("User-agent: *\nDisallow: /", content_type="text/plain")

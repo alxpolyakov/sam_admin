@@ -14,9 +14,10 @@ from app.views import LoginView, HomeView, SMSRedirectView, LogoutView, \
     StockOnDateView, RequestsEquipView, RequestFromStockView, SuppliersView, \
     SupplierAddView, SupplierUpdateView, SupplierDeleteView, \
     OrderRequestToSupplierView, OrderRequestToSupplierEditView, StorageRefillReportView, StockCurrentView, \
-    WorkScheduleMasterView
+    WorkScheduleMasterView, robots_txt
 
 urlpatterns = [
+    path('robots.txt', robots_txt),
     path('', HomeView.as_view(), name='home'),
     path('login/', LoginView.as_view(), name='account_login'),
     path('logout/', LogoutView.as_view(), name='account_logout'),
