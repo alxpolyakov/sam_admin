@@ -2170,6 +2170,7 @@ class StorageAdminView(APIView):
         if data.get('equip', False):
             return self.equip(data)
         doc = ProductRequestDocument.objects.get(id=data['id'])
+        # items_qs = ProductRequestItem.objects.filter(request__document=doc, item__stock_only=True)
         doc.is_sent = True
         doc.save()
         return Response({'success': True})
@@ -2178,6 +2179,7 @@ class StorageAdminView(APIView):
         doc = ProductRequestDocument.objects.get(id=data['id'])
         doc.is_equipped = True
         doc.save()
+        # Только складские позиции
         for x in data['items']:
             z = ProductRequestItem.objects.get(id=x['id'])
             if not z.item.stock_only:
