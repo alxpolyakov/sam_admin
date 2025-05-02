@@ -62,12 +62,12 @@
 
             <!-- Время входа -->
             <td>
-              {{ shop.login_data.login_time ? shop.login_data.login_time: 'нет' }}
+              {{ shop.login_data?.login_time || 'нет' }}
             </td>
 
             <!-- Время выхода -->
             <td>
-              {{ shop.login_data.logout_time?shop.login_data.logout_time:'нет' }}
+              {{ shop.login_data?.logout_time || 'нет' }}
             </td>
           </tr>
           </tbody>
