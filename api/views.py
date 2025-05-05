@@ -1043,11 +1043,17 @@ class ProductRequestsListAPIView(APIView):
 
     def delete(self, request, pk, *args, **kwargs):
         item = ProductRequestItem.objects.get(id=pk)
+        doc = item.document
+        if doc.accepted_by:
+            return Response({'message': 'Нельзя внести изменения в приходованную заявку!'}, status=400)
+
         item.delete()
         return Response({'result': 'Ok'})
 
     def put(self, request, *args, **kwargs):
         doc = ProductRequestDocument.objects.prefetch_related("product_requests").get(id=request.data['request'])
+        if doc.accepted_by:
+            return Response({'message': 'Нельзя внести изменения в приходованную заявку!'}, status=400)
         shop_id = int(self.request.session.get('shop_id', None))
         if doc.shop_id != shop_id and 1 not in request.user.get_gids():
             return Response({'error': 'Incorrect shop %s' % (shop_id,)}, status=400)
@@ -1068,13 +1074,17 @@ class ProductRequestsListAPIView(APIView):
                 .filter(id=item_id)
                 .update(qty=value["qty"], comment=value["comment"])
             )
-        return Response({'result': 'Ok'})
+        return Response({'message': 'Сохранено'}, status=200)
 
 
 class ProductRequestItemView(APIView):
     def put(self, request, pk, *args, **kwargs):
-
         row = ProductRequestItem.objects.get(id=pk)
+        doc = row.document
+
+        if doc.accepted_by:
+            return Response({'message': 'Нельзя внести изменения в приходованную заявку!'}, status=400)
+
         try:
             row.qty = int(request.data.get('qty', None))
             row.comment = str(request.data.get('comment', ''))
@@ -2077,8 +2087,10 @@ class StorageAdminView(APIView):
         else:
             # requests - equip - storage/suppliers
             qs = ProductRequestDocument.objects.filter(**base_filters)
+
         if self.sent_only:
-            qs = qs.filter(is_sent=True)
+            #  proccessed
+            qs = qs.filter(is_equipped=True)
         return qs.distinct().order_by('-ts')
 
     def get(self, request, *args, **kwargs):
@@ -2086,8 +2098,6 @@ class StorageAdminView(APIView):
         self.date_from = datetime.strptime(self.date_from, '%Y-%m-%d')
         self.date_to = request.GET.get('dateTo', now().date().strftime('%Y-%m-%d'))
         self.date_to = datetime.strptime(self.date_to, '%Y-%m-%d')
-        self.all = kwargs.get('all', False)
-        self.sent_only = kwargs.get('sent_only', False)
 
         store = Shop.objects.get(sort=0)
         context_ser = {
@@ -2186,6 +2196,8 @@ class AddItemToDocView(APIView):
             ts=now(),
             shop_id=request.session.get('shop_id', None),
         )
+        if doc.accepted_by:
+            return Response({'message': 'Нельзя внести изменения в приходованную заявку!'}, status=400)
 
         if not doc:
             return Response({'message': 'Мастерская не найдена'})

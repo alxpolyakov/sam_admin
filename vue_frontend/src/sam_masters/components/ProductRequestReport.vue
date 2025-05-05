@@ -231,6 +231,7 @@ export default {
         self.$awn.success('Изменения сохранены')
       }).catch(function (err) {
         console.log(err)
+        self.$awn.warning(err.response.data.message)
       })
     },
     saveDocument(doc) {
@@ -250,8 +251,7 @@ export default {
         }
       }).catch(function (err) {
         console.log(err);
-        self.$awn.success(err.response.data)
-        alert('Заполните все значения')
+        self.$awn.warning(err.response.data.message)
       })
 
     },
@@ -272,45 +272,92 @@ export default {
     },
     acceptDocument(document) {
       let self = this
-      let data = {request: document.id, items: []}
+
+      // Подготовка данных для подтверждения
+      let totalItems = 0;
+      let totalQty = 0;
+
       document.product_requests.forEach(function (req) {
         req.items.forEach(function (item) {
-          data.items.push({id: item.id, accepted_qty: item.qty})
-        })
-      })
-      axios.post('/api/product-requests-list/', data).then(function (resp) {
-        self.$awn.success(resp.data.message)
-        if (resp.data.result) {
-          self.initData()
-        }
-      }).catch(function (err) {
-        self.$awn.warning(err.response.data.message)
-      })
+          totalItems++;
+          totalQty += item.qty || 0;
+        });
+      });
 
-    },
-    formatDate(value) {
-      return moment(value).format('DD.MM.YYYY kk:mm:ss')
+      const confirmMessage = `
+    <div style="font-size: 16px; line-height: 1.5;">
+      <p>Вы уверены, что хотите приходовать товары по заявке №${document.id}?</p>
+      <p>Маcтерская: <b>${document.shop.name}</b></p>
+      <p>Количество позиций: <b>${totalItems}</b></p>
+      <p>Общее количество: <b>${totalQty}</b></p>
+    </div>
+  `;
+
+      const confirmOptions = {
+        labels: {
+          confirm: 'Приходовать',
+          cancel: 'Отмена'
+        },
+        modalClass: 'custom-confirm-modal'
+      };
+
+      this.$awn.confirm(confirmMessage, () => {
+        let data = {request: document.id, items: []}
+        document.product_requests.forEach(function (req) {
+          req.items.forEach(function (item) {
+            data.items.push({id: item.id, accepted_qty: item.qty})
+          });
+        });
+
+        // Находим документ в массиве и обновляем его статус
+        const docIndex = self.documents.findIndex(d => d.id === document.id);
+        if (docIndex !== -1) {
+          // Создаем новый объект с обновленным полем accepted_at
+          const updatedDoc = {
+            ...self.documents[docIndex],
+            accepted_at: new Date().toISOString() // временная метка
+          };
+
+          // Обновляем массив documents реактивным способом
+          self.documents.splice(docIndex, 1, updatedDoc);
+        }
+
+        axios.post('/api/product-requests-list/', data).then(function (resp) {
+          self.$awn.success(resp.data.message)
+          if (resp.data.result) {
+            // Полностью перезагружаем данные после успешного ответа
+            self.initData()
+          }
+        }).catch(function (err) {
+          // В случае ошибки возвращаем предыдущее состояние
+          if (docIndex !== -1) {
+            self.documents.splice(docIndex, 1, document);
+          }
+          self.$awn.warning(err.response.data.message)
+        });
+      }, confirmOptions);
     },
     delItem(id) {
       if (confirm('Вы уверены, что хотите удалить этот товар?')) {
         let self = this
         axios.delete(`/api/product-requests-list/${id}/`,).then(function (resp) {
           console.log(resp.data)
+          self.$awn.success('Позиция успешно удалена')
           self.initData()
         }).catch(function (err) {
           console.log(err)
-          alert('Ошибка при удалении товара')
+          self.$awn.warning(err.response.data.message)
         })
       }
     },
     addItem(docID) {
       let self = this
       if (this.qty === 0) {
-        alert('Введите положительное число')
+        self.$awn.warning('Введите положительное число')
         return
       }
       if (this.selectedProduct === null) {
-        alert('Укажите продукт')
+        self.$awn.warning('Укажите продукт')
         return
       }
       let isErr;
@@ -329,7 +376,7 @@ export default {
       }).catch(function (err) {
         console.log(err)
         isErr = true
-        alert('Ошибка')
+        self.$awn.warning(err.response.data.message)
       })
       if (isErr) {
         return;
