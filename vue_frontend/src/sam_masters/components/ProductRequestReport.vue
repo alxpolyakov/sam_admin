@@ -129,12 +129,12 @@
                     </div>
                   </td>
                   <td style="white-space: nowrap;">
-                    <button class="btn btn-success btn-sm" title="Обновить количество" @click="saveRow(x)">
+                    <button class="btn btn-success btn-sm" title="Сохранить изменения" @click="saveRow(x)">
                       <i class="fa fa-save"></i>
                     </button>
                     &nbsp;
                     <button class="btn btn-danger btn-sm" @click="delItem(x.id)">
-                      <i class="fa-solid fa-trash" ></i>
+                      <i class="fa-solid fa-trash"></i>
                     </button>
                   </td>
                 </tr>
@@ -223,11 +223,12 @@ export default {
       }
     },
 
-    saveRow(row){
+    saveRow(row) {
       let url = `/api/product-requests-item/${row.id}`
       let self = this
       axios.put(url, row).then(function () {
         self.initData()
+        self.$awn.success('Изменения сохранены')
       }).catch(function (err) {
         console.log(err)
       })
@@ -274,17 +275,16 @@ export default {
       let data = {request: document.id, items: []}
       document.product_requests.forEach(function (req) {
         req.items.forEach(function (item) {
-          data.items.push({id: item.id, accepted_qty: item.accepted_qty})
+          data.items.push({id: item.id, accepted_qty: item.qty})
         })
       })
       axios.post('/api/product-requests-list/', data).then(function (resp) {
-        console.log(resp.data)
+        self.$awn.success(resp.data.message)
         if (resp.data.result) {
           self.initData()
         }
       }).catch(function (err) {
-        console.log(err);
-        alert('Заполните все значения')
+        self.$awn.warning(err.response.data.message)
       })
 
     },
@@ -316,7 +316,7 @@ export default {
       let isErr;
       let data = {
         productID: self.selectedProduct.id,
-        qty: self.qty
+        qty: self.qty,
       }
       axios.post(`/api/product-request/${docID}/add-item/`, data).then(function (resp) {
         // self.documents[idx].items.push(resp.data)

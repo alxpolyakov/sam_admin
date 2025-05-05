@@ -67,10 +67,8 @@ class CategoryProductsListAPIView(ListAPIView):
         shop_only = self.request.query_params.get("shopOnly")
         category = KeyType.objects.get(id=cat_id)
         if shop_only:
-            print(1)
             qs = Product.objects.filter(is_active=True, group__id=cat_id, shop_stock__shop_id=shop_id)
         else:
-            print(2)
             qs = Product.objects.filter(is_active=True, group__id=cat_id)
 
         _type = self.request.GET.get('type', None)
@@ -308,7 +306,12 @@ class OrderView(APIView):
             document=doc,
         )
 
-        ProductRequestItem.objects.create(request=product_req, item=order.product, qty=qty, document=doc)
+        item, created = ProductRequestItem.objects.get_or_create(request=product_req, item=order.product,
+                                                                 defaults={'qty': qty},
+                                                                 document=doc)
+        if not created:
+            item.qty += qty
+            item.save()
 
 
 class ReportView(APIView):
@@ -351,7 +354,6 @@ class ReportView(APIView):
             'goodsTotal': Decimal(0),
             'items': []
         }
-        # print(qs)
         cnt = 0
         for idx, item in enumerate(qs):
             res['total1'] += Decimal(item.total1)
@@ -661,7 +663,6 @@ class WorkScheduleView(APIView):
             users_query = users_query.filter(city_id=city_id)
 
         users = users_query.all()
-        print(is_capital, users)
         user_serializer = UserSerializer(users, many=True, context={'date_from': date_from, 'date_to': date_to})
         shop_serializer = ShopSerializer(shops, many=True)
 
@@ -806,7 +807,6 @@ class ProductSearchView(ListAPIView):
                 qs = qs.filter(in_stock__gt=0)
         if self.request.GET.get('area', None) == 'workspace':
             qs = qs.filter(group__is_internal=False)
-        print(sqlparse.format(str(qs.query), reindent=True))
         return qs
 
 
@@ -861,7 +861,6 @@ class ProductListEditView(ListAPIView):
             data['price1_d'] = request.data.get('price_d', None, )
             data['price1_d2'] = request.data.get('price_d2', None, )
         ser = ProductCreateSerializer(data=data)
-        # print(468, ser.data)
         if ser.is_valid():
             item = ser.save()
 
@@ -1021,34 +1020,17 @@ class ProductRequestsListAPIView(APIView):
 
     def post(self, request, *args, **kwargs):
         doc = ProductRequestDocument.objects.get(id=request.data['request'])
+        if doc.is_equipped is False:
+            return Response({'message': 'Заявка еще не сформирована!'}, status=400)
+        if doc.accepted_at:
+            return Response({'message': 'Заявка уже оприходована'}, status=400)
         shop_id = int(self.request.session.get('shop_id', None))
         if doc.shop_id != shop_id:
-            return Response({'error': 'Incorrect shop %s' % (shop_id,)}, status=400)
-        is_ok = True
-        doc_ids = list(doc.product_requests.values_list('items__id', flat=True))
-        accept_ids = []
-        is_ok = True
-        for x in request.data['items']:
-            try:
-                x['accepted_qty'] = int(x['accepted_qty'])
-            except ValueError:
-                is_ok = False
-                print('here 509')
-                break
-            if x['accepted_qty'] < 0:
-                is_ok = False
-                print('here 513')
-                break
-            accept_ids.append(x['id'])
-        if set(accept_ids) != set(doc_ids):
-            print('here 517')
-            is_ok = False
-        if not is_ok:
-            return Response({'error': 'Incorrect data'}, status=400)
+            return Response({'message': 'Incorrect shop %s' % (shop_id,)}, status=400)
 
         for x in request.data['items']:
             item = ProductRequestItem.objects.get(id=x['id'])
-            item.accepted_qty = x['accepted_qty']
+            item.qty = int(x['accepted_qty'])
             item.save()
             sr = ShopStock.objects.get_or_create(shop_id=shop_id, product=item.item,
                                                  defaults={'in_stock': 0})[0]
@@ -1057,7 +1039,7 @@ class ProductRequestsListAPIView(APIView):
         doc.accepted_at = now()
         doc.accepted_by = request.user
         doc.save()
-        return Response({'result': 'Ok'})
+        return Response({'message': 'Заявка оприходована'}, status=200)
 
     def delete(self, request, pk, *args, **kwargs):
         item = ProductRequestItem.objects.get(id=pk)
@@ -1095,6 +1077,7 @@ class ProductRequestItemView(APIView):
         row = ProductRequestItem.objects.get(id=pk)
         try:
             row.qty = int(request.data.get('qty', None))
+            row.comment = str(request.data.get('comment', ''))
         except ValueError:
             return Response({'result': 'error'}, status=400)
         row.save()
@@ -1105,7 +1088,7 @@ class ProductAcceptListView(APIView):
     def get(self, request, *args, **kwargs):
         date_from = request.GET.get('dateFrom', now().date())
         date_to = request.GET.get('dateTo', now().date())
-        shop_id = self.request.session.get('shop_id', None)
+        shop_id = int(self.request.session.get('shop_id', None))
         qs = ProductAccept.objects.filter(
             shop_id=shop_id, ts__date__lte=date_to, ts__gte=date_from
         ).exclude(product__isnull=True).order_by('-ts')
@@ -1232,7 +1215,6 @@ class UserListAPIView(APIView):
         elif filter_state == '2':
             qs = qs.filter(is_active=False)
         ser = UserSerializer(qs, many=True)
-        print(ser.data)
         return Response(ser.data)
 
     @transaction.atomic
@@ -1301,7 +1283,6 @@ class UserSortView(APIView):
         values = []
         for x in request.data:
             data.append([x['id'], x['sort_schedule']])
-        print(data)
         if len(data) > 0:
             sql = 'UPDATE app_user AS u SET sort_schedule=u2.sort_schedule ' \
                   'FROM (VALUES {}) AS u2 (id, sort_schedule) WHERE u.id=u2.id'
@@ -1835,7 +1816,6 @@ class ProductsBalanceReport(APIView):
         qs2 = ProductAccept.objects.filter(
             ts__date__gte=date_from, ts__date__lte=date_to, shop_id__in=shops
         ).values('product__group__name').annotate(total=Sum('qty'), name=F('product__group__name')).filter(total__gt=0)
-        print(qs2)
         qs1 = Order.objects.filter(ts__date__gte=date_from, ts__date__lte=date_to, shop_id__in=shops) \
             .values('product__group__name').annotate(
             total=Sum('quantity') + Sum('waste__waste_qty') + Sum('waste__back_qty'),
@@ -1972,7 +1952,6 @@ class PositionView(ListAPIView):
 
     def put(self, request, *args, **kwargs):
         ser = PositionSerializer(data=request.data)
-        print(request.data)
         if ser.is_valid():
             ser.save()
             return Response({'success': True})
@@ -2076,11 +2055,8 @@ class StorageAdminView(APIView):
 
         if self.from_suppliers is None:
             if self.all:
-                print(2012)
                 qs = ProductRequestDocument.objects.filter(**base_filters)
-                print(1)
             elif self.new_only:
-                print(2016)
                 if self.to_storage:
                     raise NotImplementedError("Приемка на склад")
                 # unprocessed
@@ -2090,7 +2066,6 @@ class StorageAdminView(APIView):
                 ).prefetch_related('product_requests', 'product_requests__items')
 
             else:
-                print(2026)
                 if self.to_storage:
                     raise NotImplementedError("")
                 base_filters['is_sent'] = True
@@ -2102,13 +2077,11 @@ class StorageAdminView(APIView):
         else:
             # requests - equip - storage/suppliers
             qs = ProductRequestDocument.objects.filter(**base_filters)
-        print(self.sent_only)
         if self.sent_only:
             qs = qs.filter(is_sent=True)
         return qs.distinct().order_by('-ts')
 
     def get(self, request, *args, **kwargs):
-        print(kwargs)
         self.date_from = request.GET.get('dateFrom', now().date().strftime('%Y-%m-%d'))
         self.date_from = datetime.strptime(self.date_from, '%Y-%m-%d')
         self.date_to = request.GET.get('dateTo', now().date().strftime('%Y-%m-%d'))
@@ -2116,7 +2089,6 @@ class StorageAdminView(APIView):
         self.all = kwargs.get('all', False)
         self.sent_only = kwargs.get('sent_only', False)
 
-        # print(qs.query)
         store = Shop.objects.get(sort=0)
         context_ser = {
             'request': request,
@@ -2152,7 +2124,6 @@ class StorageAdminView(APIView):
                     c += 1
                     r['items'].append(z)
             r['items'] = sorted(r['items'], key=lambda d: (d['item']['group_name'], d['item']['sku'],))
-        print('excel' in request.GET, self.report_title)
         if 'excel' in request.GET and self.report_title == 'processed':
             data = {'requests': data, 'date_from': self.date_from, 'date_to': self.date_to}
             title = 'Отгруженные заявки со склада с %s по %s' % (self.date_from, self.date_to,)
@@ -2211,27 +2182,32 @@ class AddItemToDocView(APIView):
         product_id = request.data.get('productID', None)
         product = Product.objects.get(id=product_id)
         qty = int(request.data.get('qty', None))
-        doc = ProductRequestDocument.objects.get(id=pk)
+        doc = ProductRequestDocument.objects.get(id=pk) or ProductRequestDocument.objects.create(
+            ts=now(),
+            shop_id=request.session.get('shop_id', None),
+        )
 
-        # Вычисляем следующее воскресенье в 19:15
-        now = timezone.now()
-        sunday = now + timedelta(days=(6 - now.weekday()) % 7)
-        sunday = sunday.replace(hour=19, minute=15, second=0, microsecond=0)
+        if not doc:
+            return Response({'message': 'Мастерская не найдена'})
 
-        # Ищем или создаем запрос на продукты
-        req = ProductRequest.objects.filter(
-            ts__range=(sunday - timedelta(days=7), sunday),
+        product_req = ProductRequest.objects.filter(document=doc).first() or ProductRequest.objects.create(
+            ts=now(),
             shop=doc.shop,
-        ).first()
+            user=request.user,
+            document=doc,
+        )
 
-        if not req:
-            req = ProductRequest.objects.create(
-                ts=now,
-                shop_id=doc.shop,
-                user=request.user
-            )
+        item, created = ProductRequestItem.objects.get_or_create(
+            request=product_req,
+            item=product,
+            document=doc,
+            defaults={'qty': qty}
+        )
 
-        ProductRequestItem.objects.create(request=req, document=doc, qty=qty, item=product)
+        if not created:
+            item.qty += qty
+            item.save()
+
         return Response({'success': True})
 
 
@@ -2239,7 +2215,7 @@ class SendDoxToSuppliers(APIView):
     def post(self, request, **kwargs):
         date_from = request.data.get('dateFrom', None)
         date_to = request.data.get('dateTo', None)
-        print(date_from, date_to)
+
         qs = ProductRequestDocument.objects.filter(
             ts__date__gte=date_from, ts__date__lte=date_to,
             id__in=request.data.get('documents', [])
