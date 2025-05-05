@@ -33,7 +33,8 @@
         {{ user_data|json_script:"userData" }}
 
         {% if request.user.is_superuser  or 1 in request.user.get_gids %}
-            <script id="allUsers">{{ users|safe }}</script>{% endif %}
+            <script id="allUsers">{{ users|safe }}</script>
+        {% endif %}
     {% endblock %}
 </head>
 
