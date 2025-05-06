@@ -367,6 +367,7 @@ export default {
       let data = {
         productID: self.selectedProduct.id,
         qty: self.qty,
+        comment: self.comment,
       }
       axios.post(`/api/product-request/${docID}/add-item/`, data).then(function (resp) {
         // self.documents[idx].items.push(resp.data)
@@ -374,7 +375,7 @@ export default {
           isErr = true
           return
         }
-        alert('Добавлено')
+        self.$awn.success('Продукт добавлен')
         self.initData()
       }).catch(function (err) {
         console.log(err)

@@ -15,6 +15,7 @@ from tempfile import NamedTemporaryFile
 from django.http.response import FileResponse
 import os
 from django.conf import settings
+from pyexpat.errors import messages
 from rest_framework.decorators import permission_classes
 from rest_framework.exceptions import ValidationError
 from rest_framework.generics import ListAPIView
@@ -2217,12 +2218,14 @@ class AddItemToDocView(APIView):
     def post(self, request, pk, **kwargs):
         product_id = request.data.get('productID', None)
         product = Product.objects.get(id=product_id)
-        qty = int(request.data.get('qty', None))
+        qty = int(request.data.get('qty', 0))
+        comment = str(request.data.get('comment', ''))
+
         doc = ProductRequestDocument.objects.get(id=pk) or ProductRequestDocument.objects.create(
             ts=now(),
             shop_id=request.session.get('shop_id', None),
         )
-        if doc.accepted_by:
+        if doc.accepted_by and 'Администраторы' not in request.user.get_group_names():
             return Response({'message': 'Нельзя внести изменения в приходованную заявку!'}, status=400)
 
         if not doc:
@@ -2235,18 +2238,33 @@ class AddItemToDocView(APIView):
             document=doc,
         )
 
-        item, created = ProductRequestItem.objects.get_or_create(
+        # Ищем существующую позицию по продукту (без учета комментария)
+        item = ProductRequestItem.objects.filter(
             request=product_req,
-            item=product,
-            document=doc,
-            defaults={'qty': qty}
-        )
+            item=product
+        ).first()
 
-        if not created:
+        if item:
+            # Обновляем существующую позицию - увеличиваем количество и обновляем комментарий
             item.qty += qty
+            item.comment = comment
             item.save()
+        else:
+            # Создаем новую позицию
+            item = ProductRequestItem.objects.create(
+                request=product_req,
+                item=product,
+                document=doc,
+                qty=qty,
+                comment=comment
+            )
 
-        return Response({'success': True})
+        return Response({
+            'success': True,
+            'message': 'updated' if item else 'created',
+            'qty': item.qty,
+            'comment': item.comment
+        })
 
 
 class SendDoxToSuppliers(APIView):
