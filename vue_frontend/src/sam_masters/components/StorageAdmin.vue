@@ -39,7 +39,7 @@
               <span v-if="doc.is_equipped" class="status-badge badge-equiped">
                 <i class="fas fa-truck"></i> Отгружено
               </span>
-              <span v-else-if="doc.accepted_at !== null" class="status-badge badge-accepted">
+              <span v-if="doc.accepted_at !== null" class="status-badge badge-accepted">
                 <i class="fas fa-check-circle"></i> Приходовано
               </span>
               <span v-else class="status-badge badge-new">
@@ -429,35 +429,11 @@ export default {
   padding: 0 0.1rem;
 }
 
-.status-badge {
-  font-size: 0.8rem;
-  padding: 0.25rem 0.5rem;
-  border-radius: 0.25rem;
-  margin-left: 0.5rem;
-}
-
-.badge-equiped {
-  background-color: #91c9a0;
-  color: white;
-}
-
-.badge-accepted {
-  background-color: #61bec2;
-  color: white;
-}
-
-.badge-new {
-  background-color: #b9b6b6;
-  color: white;
-}
 
 /* Стиль для товаров с stock_only: true */
 .stock-only-row {
   background-color: #fff3cd !important; /* Желтый фон */
 }
 
-.btn:disabled {
-  opacity: 0.65;
-  cursor: not-allowed;
-}
+
 </style>

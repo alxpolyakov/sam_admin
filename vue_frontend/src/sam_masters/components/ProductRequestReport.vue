@@ -18,25 +18,42 @@
           <div class="card-header" data-toggle="collapse"
                :data-target="'#collapse-'+doc.id"
                :aria-expanded="(idx==0)?true:false"
-               :class="doc.accepted_at === null ?'':'bg-light-green'"
           >
             <h6 class="title">
               {{ doc.id }},&nbsp;№ {{ doc.shop.sort }}, {{ doc.shop.name }} ({{ doc.shop.phone }})
-
+              <!-- Бейдж статуса -->
+              <span v-if="doc.is_equipped" class="status-badge badge-equiped">
+                <i class="fas fa-truck"></i> Отгружено
+              </span>
+              <span v-if="doc.accepted_at !== null" class="status-badge badge-accepted">
+                <i class="fas fa-check-circle"></i> Приходовано
+              </span>
+              <span v-else class="status-badge badge-new">
+                <i class="fas fa-clock"></i> Необработанная
+              </span>
             </h6>
           </div>
           <div :id="'collapse-'+doc.id" class="collapse"
                :class="(idx==0)?'show':''"
                data-parent="#accordionExample">
             <div class="card-body">
-              <div class="text-right mb-3">
+              <div class="mb-3">
+
                 <button
                     class="btn btn-sm btn-info"
+                    :disabled="doc.accepted_at !== null"
                     @click="acceptDocument(doc)">Приходовать
                 </button>
-                <button class="btn btn-sm btn-warning" data-toggle="modal" :data-target="'#add-item-modal-'+doc.id">
-                  <i class="fa-solid fa-plus"></i>
+                <button title="Сохранить изменения"
+                        @click="saveDocument(doc)"
+                        class="btn btn-sm btn-success ml-2">Сохранить изменения
                 </button>
+                <button class="btn btn-sm btn-warning ml-2" data-toggle="modal"
+                        :data-target="'#add-item-modal-'+doc.id">
+                  <i class="fa-solid fa-plus"></i> Добавить продукт
+                </button>
+
+
                 <div class="modal fade" :id="'add-item-modal-'+doc.id" tabindex="-1" role="dialog"
                      :aria-labelledby="'add-item-modal-lbl-'+doc.id" aria-hidden="true">
                   <div class="modal-dialog modal-lg" role="document">
@@ -94,10 +111,7 @@
                   </div>
                 </div>
                 &nbsp;
-                <button title="Сохранить количество"
-                        @click="saveDocument(doc)"
-                        class="btn btn-sm btn-info">Сохранить
-                </button>
+
               </div>
               <table class="table table-sm table-condensed table-responsive">
                 <thead>

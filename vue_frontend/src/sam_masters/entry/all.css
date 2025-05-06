@@ -156,3 +156,33 @@ td.btn-group-xs {
 .card .card-header.collapsed h6:after {
     content: "\f106";
 }
+
+/* start статусы заявок в заголовке*/
+.status-badge {
+    font-size: 0.8rem;
+    padding: 0.25rem 0.5rem;
+    border-radius: 0.25rem;
+    margin-left: 0.5rem;
+}
+
+.badge-equiped {
+    background-color: #91c9a0;
+    color: white;
+}
+
+.badge-accepted {
+    background-color: #61bec2;
+    color: white;
+}
+
+.badge-new {
+    background-color: #b9b6b6;
+    color: white;
+}
+
+/* end статусы заявок в заголовке*/
+
+.btn:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+}
