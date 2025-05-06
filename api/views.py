@@ -15,6 +15,7 @@ from tempfile import NamedTemporaryFile
 from django.http.response import FileResponse
 import os
 from django.conf import settings
+from rest_framework.decorators import permission_classes
 from rest_framework.exceptions import ValidationError
 from rest_framework.generics import ListAPIView
 from rest_framework.views import APIView
@@ -37,6 +38,8 @@ from decimal import Decimal, ROUND_HALF_UP
 from datetime import timedelta, datetime
 from functools import reduce
 from operator import or_
+
+from .bl.permissions import IsAdminGroup
 from .serializers import ShopReportSerializer
 from openpyxl.cell.rich_text import TextBlock
 from sam_masters.mail_sender import send_with_attachments
@@ -45,7 +48,7 @@ import locale
 from openpyxl.styles.colors import Color
 from openpyxl.styles import PatternFill
 import sqlparse
-from rest_framework.permissions import AllowAny
+from rest_framework.permissions import AllowAny, IsAuthenticated
 
 blk = TextBlock
 font_bold = InlineFont(b=True)
@@ -1052,11 +1055,11 @@ class ProductRequestsListAPIView(APIView):
 
     def put(self, request, *args, **kwargs):
         doc = ProductRequestDocument.objects.prefetch_related("product_requests").get(id=request.data['request'])
-        if doc.accepted_by:
+
+        if doc.accepted_by and 'Администраторы' not in request.user.get_group_names():
             return Response({'message': 'Нельзя внести изменения в приходованную заявку!'}, status=400)
+
         shop_id = int(self.request.session.get('shop_id', None))
-        if doc.shop_id != shop_id and 1 not in request.user.get_gids():
-            return Response({'error': 'Incorrect shop %s' % (shop_id,)}, status=400)
 
         product_items = {}
         for item in request.data['items']:
@@ -1087,7 +1090,7 @@ class ProductRequestItemView(APIView):
 
         try:
             row.qty = int(request.data.get('qty', None))
-            row.comment = str(request.data.get('comment', ''))
+            row.comment = str(request.data.get('comment', ' '))
         except ValueError:
             return Response({'result': 'error'}, status=400)
         row.save()
@@ -2062,7 +2065,6 @@ class StorageAdminView(APIView):
             'ts__gte': self.date_from,
             'ts__date__lte': self.date_to
         }
-
         if self.from_suppliers is None:
             if self.all:
                 qs = ProductRequestDocument.objects.filter(**base_filters)
@@ -2085,12 +2087,19 @@ class StorageAdminView(APIView):
             if not self.all:
                 qs = qs.exclude(shop__order=0)
         else:
-            # requests - equip - storage/suppliers
-            qs = ProductRequestDocument.objects.filter(**base_filters)
+            if self.new_only:
+                # только новые
+                sunday = now() + timedelta(days=(6 - now().date().weekday()) % 7)
+                sunday = sunday.replace(hour=19, minute=15, second=0, microsecond=0).date()
 
-        if self.sent_only:
-            #  proccessed
-            qs = qs.filter(is_equipped=True)
+                base_filters['ts__lte'] = sunday
+                base_filters['ts__gte'] = sunday - timedelta(days=7)
+            # все
+
+            qs = ProductRequestDocument.objects.filter(**base_filters)
+            if self.sent_only:
+                qs = qs.filter(is_equipped=True)  # фильтрует отгруженные
+
         return qs.distinct().order_by('-ts')
 
     def get(self, request, *args, **kwargs):
@@ -2147,17 +2156,11 @@ class StorageAdminView(APIView):
             return generate_report(data, title)
         return Response(data)
 
-    def send_to_shop(self, data):
-        if data.get('equip', False):
-            return self.equip(data)
+    def equiping(self, data):
         doc = ProductRequestDocument.objects.get(id=data['id'])
-        # items_qs = ProductRequestItem.objects.filter(request__document=doc, item__stock_only=True)
-        doc.is_sent = True
-        doc.save()
-        return Response({'success': True})
+        if doc.is_equipped:
+            return Response({'message': 'Заявка уже собрана'})
 
-    def equip(self, data):
-        doc = ProductRequestDocument.objects.get(id=data['id'])
         doc.is_equipped = True
         doc.save()
         # Только складские позиции
@@ -2175,13 +2178,15 @@ class StorageAdminView(APIView):
             z.save()
         return Response({'success': True})
 
+    @permission_classes([IsAuthenticated, IsAdminGroup])
     def post(self, request, *args, **kwargs):
         data = request.data
         if self.new_only:
-            return self.send_to_shop(data)
+            return self.equiping(data)
         else:
             pass
 
+    @permission_classes([IsAuthenticated, IsAdminGroup])
     def delete(self, request, pk):
         ProductRequestItem.objects.filter(id=pk).delete()
         return Response({'success': True})

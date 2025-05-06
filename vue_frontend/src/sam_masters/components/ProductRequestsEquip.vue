@@ -1,4 +1,5 @@
 <template>
+  <!-- Комплектация склад/поставщик-->
   <div class="container">
     <div class="row mb-1">
       <div class="col-4 input-group">
@@ -20,81 +21,84 @@
       </div>
     </div>
     <div class="row">
-       <div class="accordion col-12 d-inline-block" id="accordionExample">
+      <div class="accordion col-12 d-inline-block" id="accordionExample">
         <div class="card" v-for="(doc, idx) in documents" :key="doc.id"
-             >
-            <div class="card-header" data-toggle="collapse"
-                 :data-target="'#collapse-'+doc.id"
-                 :aria-expanded="(idx==0)?true:false"
-                 :class="doc.accepted_at === null ?'':'bg-light-green'"
-            >
-                <h6 class="title">
-                  {{doc.id}},&nbsp;№ {{doc.shop.sort}}, {{doc.shop.name}} ({{doc.shop.phone}})
-                </h6>
-            </div>
-            <div :id="'collapse-'+doc.id" class="collapse"
-                 :class="(idx==0)?'show':''"
-                 data-parent="#accordionExample">
-                <div class="card-body d-flex ">
-                  <div class="p-2">
-                    <div class="row mb-1">
-                      <div class="col-7" v-if="doc.supplier_orders.length!==0">
-                        <div v-for="o in doc.supplier_orders" :key="o.id" v-text="`Заявка №${o.id} от ${formatDate(o.ts)} поставщик ${o.supplier.name}`"></div>
-                      </div>
-                      <div class="text-right col-5">
-                        <button v-if="newOnly && doc.is_equipped"
-                                @click="sendToShop(doc)" class="btn btn-sm btn-info">Отгрузить</button>
-                        <button v-if="!doc.is_equipped" @click="equip(doc)"  class="btn btn-sm btn-info">Скомплектовать</button>
-                      </div>
-                    </div>
-
-                    <table class="table table-sm table-condensed width-auto">
-                      <thead>
-                        <tr>
-                          <th>№</th>
-                          <th>Группа</th>
-                          <th>Артикул</th>
-                          <th>Кол-во</th>
-                          <th>Мастер</th>
-                          <th>Примечание</th>
-                          <th></th>
-                        </tr>
-                      </thead>
-                      <tbody v-for="req in doc.product_requests" :key="req.id">
-                        <tr v-for="(x, idx) in req.items" :key="x.id" >
-                          <td>{{idx+1}}</td>
-                          <td>{{x.item.group_name}}</td>
-                          <td>{{x.item.sku}}</td>
-                          <td>
-                            <div class="form-group form-group-sm mb-0 w-5em">
-                              <input  type="number" class="form-control form-control-xs"
-                                   step="1" v-model="x.qty">
-                            </div>
-                          </td>
-                          <td>{{x.user_name}}</td>
-                          <td>
-                            <div class="form-group form-group-sm mb-0" >
-                              <input type="text" v-model="x.comment" class="form-control form-control-xs">
-                            </div>
-                          </td>
-                          <td>
-                            <button class="btn btn-sm btn-success" title="Обновить количество" @click="updateQty(doc)">
-                              <i class="fa fa-save"></i>
-                            </button>
-                            &nbsp;
-                            <button class="btn btn-sm btn-danger" title="Удалить позицию" @click="deleteRecord(x.id)">
-                              <i class="fa fa-trash"></i>
-                            </button>
-                          </td>
-                        </tr>
-                      </tbody>
-                    </table>
+        >
+          <div class="card-header" data-toggle="collapse"
+               :data-target="'#collapse-'+doc.id"
+               :aria-expanded="(idx==0)?true:false"
+               :class="doc.accepted_at === null ?'':'bg-light-green'"
+          >
+            <h6 class="title">
+              {{ doc.id }},&nbsp;№ {{ doc.shop.sort }}, {{ doc.shop.name }} ({{ doc.shop.phone }})
+            </h6>
+          </div>
+          <div :id="'collapse-'+doc.id" class="collapse"
+               :class="(idx==0)?'show':''"
+               data-parent="#accordionExample">
+            <div class="card-body d-flex ">
+              <div class="p-2">
+                <div class="row mb-1">
+                  <div class="col-7" v-if="doc.supplier_orders.length!==0">
+                    <div v-for="o in doc.supplier_orders" :key="o.id"
+                         v-text="`Заявка №${o.id} от ${formatDate(o.ts)} поставщик ${o.supplier.name}`"></div>
                   </div>
-
+                  <div class="text-right col-5">
+                    <button v-if="newOnly && doc.is_equipped"
+                            @click="sendToShop(doc)" class="btn btn-sm btn-info">Отгрузить
+                    </button>
+                    <button v-if="!doc.is_equipped" @click="equip(doc)" class="btn btn-sm btn-info">Скомплектовать
+                    </button>
+                  </div>
                 </div>
+
+                <table class="table table-sm table-condensed width-auto">
+                  <thead>
+                  <tr>
+                    <th>№</th>
+                    <th>Группа</th>
+                    <th>Артикул</th>
+                    <th>Кол-во</th>
+                    <th>Мастер</th>
+                    <th>Примечание</th>
+                    <th></th>
+                  </tr>
+                  </thead>
+                  <tbody v-for="req in doc.product_requests" :key="req.id">
+                  <tr v-for="(x, idx) in req.items" :key="x.id">
+                    <td>{{ idx + 1 }}</td>
+                    <td>{{ x.item.group_name }}</td>
+                    <td>{{ x.item.sku }}</td>
+                    <td>
+                      <div class="form-group form-group-sm mb-0 w-5em">
+                        <input type="number" class="form-control form-control-xs"
+                               step="1" v-model="x.qty">
+                      </div>
+                    </td>
+                    <td>{{ x.user_name }}</td>
+                    <td>
+                      <div class="form-group form-group-sm mb-0">
+                        <input type="text" v-model="x.comment" class="form-control form-control-xs">
+                      </div>
+                    </td>
+                    <td>
+                      <button class="btn btn-sm btn-success" title="Обновить количество" @click="updateQty(doc)">
+                        <i class="fa fa-save"></i>
+                      </button>
+                      &nbsp;
+                      <button class="btn btn-sm btn-danger" title="Удалить позицию" @click="deleteRecord(x.id)">
+                        <i class="fa fa-trash"></i>
+                      </button>
+                    </td>
+                  </tr>
+                  </tbody>
+                </table>
+              </div>
+
             </div>
+          </div>
         </div>
-       </div>
+      </div>
     </div>
   </div>
 </template>
@@ -124,7 +128,7 @@ export default {
       categories: categories,
       documents: [],
       dateFrom: moment().format('YYYY-MM-') + '01',
-      dateTo:  moment().format('YYYY-MM-DD'),
+      dateTo: moment().format('YYYY-MM-DD'),
       sourceURL: null,
       orderedDocs: [],
       fromSupplier: null,
@@ -142,7 +146,7 @@ export default {
 
   },
   methods: {
-    initData(){
+    initData() {
 
       let self = this;
       if (self.from_supplier === 'false') {
@@ -152,14 +156,14 @@ export default {
       }
       let url
       // self.dateFrom = new Date().getDate()
-      let  dateFrom = moment(self.dateFrom).format('YYYY-MM-DD')
-      let dateTo =  moment(self.dateTo).format('YYYY-MM-DD')
+      let dateFrom = moment(self.dateFrom).format('YYYY-MM-DD')
+      let dateTo = moment(self.dateTo).format('YYYY-MM-DD')
       if (self.newOnly) {
-        if(!self.toStorage){
+        if (!self.toStorage) {
           url = '/api/storage-admin/unprocessed/'
         }
       } else {
-        if(self.fromSupplier){
+        if (self.fromSupplier) {
           url = `/api/storage-admin/from-supplier/?dateFrom=${dateFrom}&dateTo=${dateTo}`
           self.downloadURL = `/api/storage-admin/supplier-requests/?dateFrom=${dateFrom}&dateTo=${dateTo}&excel=1`
         } else {
@@ -182,17 +186,17 @@ export default {
         console.log(err)
       })
     },
-    updateQty(doc){
+    updateQty(doc) {
       let self = this
       let data = {request: doc.id, items: []}
-        doc.product_requests.forEach(function (req) {
-          req.items.forEach(function (item) {
-            data.items.push({id: item.id, qty: item.qty, comment: item.comment})
+      doc.product_requests.forEach(function (req) {
+        req.items.forEach(function (item) {
+          data.items.push({id: item.id, qty: item.qty, comment: item.comment})
         })
       })
       axios.put('/api/product-requests-list/', data).then(function (resp) {
         console.log(resp.data)
-        if(resp.data.result){
+        if (resp.data.result) {
           self.initData()
         }
       }).catch(function (err) {
@@ -203,8 +207,8 @@ export default {
     deleteRecord(id) {
       axios.delete(`/api/product-requests-list/${id}`)
     },
-    sendToShop(doc){
-      if(doc.equip === undefined){
+    sendToShop(doc) {
+      if (doc.equip === undefined) {
         doc.equip = false
       }
       let self = this
@@ -216,11 +220,11 @@ export default {
         console.log(err)
       })
     },
-    equip(doc){
+    equip(doc) {
       doc.equip = true
       this.sendToShop(doc)
     },
-    sendMail(){
+    sendMail() {
       let data = {
         dateFrom: this.dateFrom,
         dateTo: this.dateTo,
@@ -244,7 +248,7 @@ export default {
       })
       axios.post('/api/product-requests-list/', data).then(function (resp) {
         console.log(resp.data)
-        if(resp.data.result){
+        if (resp.data.result) {
           self.initData()
         }
       }).catch(function (err) {
@@ -258,8 +262,7 @@ export default {
     },
 
   },
-  computed: {
-  },
+  computed: {},
 
 }
 </script>

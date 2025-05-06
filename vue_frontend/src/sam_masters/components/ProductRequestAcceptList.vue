@@ -14,42 +14,42 @@
     <div class="row" v-if="productRequests.length > 0">
       <div class="accordion" id="accordionExample">
         <div class="card" v-for="(req, idx) in productRequests" :key="idx">
-            <div class="card-header" data-toggle="collapse"
-                 :data-target="'#collapse-'+idx"
-                 :aria-expanded="(idx==0)?true:false">
-                <h4 class="title"> {{ formatDate(req.ts) }}
-                  <span class="accicon">
+          <div class="card-header" data-toggle="collapse"
+               :data-target="'#collapse-'+idx"
+               :aria-expanded="(idx==0)?true:false">
+            <h4 class="title"> {{ formatDate(req.ts) }}
+              <span class="accicon">
                   <i class="fas fa-angle-down rotate-icon"></i>
                 </span>
-                </h4>
+            </h4>
 
+          </div>
+          <div :id="'collapse-'+idx" class="collapse"
+               :class="(idx==0)?'show':''"
+               data-parent="#accordionExample">
+            <div class="card-body">
+              <table class="table table-sm table-condensed">
+                <thead>
+                <tr>
+                  <th>№</th>
+                  <th>Группа</th>
+                  <th>Артикул</th>
+                  <th>Количество</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr v-for="(x, i) in req.items" :key="x.id">
+                  <td>{{ i + 1 }}</td>
+                  <td>{{ x.product.group_name }}</td>
+                  <td>{{ x.product.sku }}</td>
+                  <td>{{ x.qty }}</td>
+                </tr>
+                </tbody>
+              </table>
             </div>
-            <div :id="'collapse-'+idx" class="collapse"
-                 :class="(idx==0)?'show':''"
-                 data-parent="#accordionExample">
-                <div class="card-body">
-                    <table class="table table-sm table-condensed">
-                      <thead>
-                        <tr>
-                          <th>№</th>
-                          <th>Группа</th>
-                          <th>Артикул</th>
-                          <th>Количество</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        <tr v-for="(x, i) in req.items" :key="x.id">
-                          <td>{{i+1}}</td>
-                          <td>{{x.product.group_name}}</td>
-                          <td>{{x.product.sku}}</td>
-                          <td>{{x.qty}}</td>
-                        </tr>
-                      </tbody>
-                    </table>
-                </div>
-            </div>
+          </div>
         </div>
-       </div>
+      </div>
 
     </div>
   </div>
@@ -74,14 +74,14 @@ export default {
       categories: categories,
       productRequests: [],
       dateFrom: moment().add(-7, 'days').format('YYYY-MM-DD'),
-      dateTo:  moment().format('YYYY-MM-DD'),
+      dateTo: moment().format('YYYY-MM-DD'),
     }
   },
   mounted() {
     this.initData()
   },
   methods: {
-    initData(){
+    initData() {
       let self = this;
       axios.get(`/api/product-accept-list/?dateFrom=${self.dateFrom}&dateTo=${self.dateTo}`).then(function (resp) {
         self.productRequests = resp.data
@@ -93,8 +93,7 @@ export default {
       return moment(value).format('DD.MM.YYYY kk:mm:ss')
     },
   },
-  computed: {
-  },
+  computed: {},
 
 }
 </script>

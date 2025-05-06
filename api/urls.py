@@ -44,17 +44,26 @@ urlpatterns = [
     path('position/', PositionView.as_view()),
     path('position/<pk>/', PositionView.as_view())
     ,
-    path('storage-admin/unprocessed/',
-         StorageAdminView.as_view(from_suppliers='off', new_only=True, all=False, to_storage=False)),
-    path('storage-admin/from-supplier/', StorageAdminView.as_view(from_suppliers=True), name='requests-equip-supplier'),
-    path('storage-admin/from-storage/', StorageAdminView.as_view(from_suppliers=False), name='requests-equip-storage'),
+    path('storage-admin/unprocessed/', StorageAdminView.as_view(
+        from_suppliers='off',
+        new_only=True,
+        all=False,
+        to_storage=False,
+    )),
+    path('storage-admin/from-supplier/', StorageAdminView.as_view(
+        from_suppliers=True,
+    ), name='requests-equip-supplier'),
+    path('storage-admin/from-storage/', StorageAdminView.as_view(
+        from_suppliers=False,
+        sent_only=False,
+    ), name='requests-equip-storage'),
 
     path('storage-admin/processed/', StorageAdminView.as_view(
         new_only=False,
         all=False,
         to_storage=False,
         sent_only=True,
-        from_suppliers=False,
+        from_suppliers=True,
         report_title='processed'
     )),
     path('storage-admin/processed/<pk>', StorageAdminView.as_view(

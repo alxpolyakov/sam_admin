@@ -335,6 +335,9 @@ export default {
           }
           self.$awn.warning(err.response.data.message)
         });
+      }, () => {
+        // Обработка отмены - ничего не делаем
+        console.log('Действие отменено пользователем');
       }, confirmOptions);
     },
     delItem(id) {

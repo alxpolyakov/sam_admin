@@ -1,4 +1,5 @@
 <template>
+  <!--  Нераспределенные заявки/Отгруженные заявки со склада-->
   <div class="container">
     <div class="row" v-if="!newOnly">
       <div class="col-6 input-group">
@@ -12,81 +13,83 @@
         </div>
       </div>
       <div class="col-1">
-        <a class="btn btn-secondary" title="Скачать отчет в Excel" :href="`/api/storage-admin/processed/?dateFrom=${dateFrom}&dateTo=${dateTo}&excel=true`">
-          <i class="fa fa-download" ></i>
+        <a class="btn btn-secondary" title="Скачать отчет в Excel"
+           :href="`/api/storage-admin/processed/?dateFrom=${dateFrom}&dateTo=${dateTo}&excel=true`">
+          <i class="fa fa-download"></i>
         </a>
       </div>
     </div>
     <div class="row">
-       <div class="accordion col-12" id="accordionExample">
+      <div class="accordion col-12" id="accordionExample">
         <div class="card" v-for="(doc, idx) in documents" :key="doc.id"
-             >
-            <div class="card-header" data-toggle="collapse"
-                 :data-target="'#collapse-'+doc.id"
-                 :aria-expanded="(idx==0)?true:false"
-                 :class="doc.accepted_at === null ?'':'bg-light-green'"
-            >
-                <h6 class="title">
-                  {{doc.id}},&nbsp;№ {{doc.shop.sort}}, {{doc.shop.name}} ({{doc.shop.phone}})
-                </h6>
-            </div>
-            <div :id="'collapse-'+doc.id" class="collapse"
-                 :class="(idx==0)?'show':''"
-                 data-parent="#accordionExample">
-                <div class="card-body">
-                  <p class="" >
-                    <button v-if="newOnly"
-                            @click="sendToShop(doc)" class="btn btn-sm btn-info">Отгрузить</button>
-                  </p>
-                    <table class="table table-sm table-condensed width-auto">
-                      <thead>
-                        <tr>
-                          <th>№</th>
-                          <th>Группа</th>
-                          <th>Артикул</th>
-                          <th>Количество</th>
-                          <th>Мастер</th>
-                          <th>Телефон</th>
-                          <th>Примечание</th>
-                          <th></th>
-                        </tr>
-                      </thead>
-                      <tbody v-for="req in doc.product_requests" :key="req.id">
-                        <tr v-for="(x, idx) in req.items" :key="x.id">
-                          <td>{{idx+1}}</td>
-                          <td>{{x.item.group_name}}</td>
-                          <td>{{x.item.sku}}</td>
-                          <td>
-                            <div class="form-group form-group-sm mb-0 w-5em">
-                              <input  type="number" class="form-control form-control-sm"
-                                   step="1" v-model="x.qty">
-                            </div>
-                          </td>
-                          <td>{{x.user_name}}</td>
-                          <td>{{x.user.phone}}</td>
+        >
+          <div class="card-header" data-toggle="collapse"
+               :data-target="'#collapse-'+doc.id"
+               :aria-expanded="(idx==0)?true:false"
+               :class="doc.accepted_at === null ?'':'bg-light-green'"
+          >
+            <h6 class="title">
+              {{ doc.id }},&nbsp;№ {{ doc.shop.sort }}, {{ doc.shop.name }} ({{ doc.shop.phone }})
+            </h6>
+          </div>
+          <div :id="'collapse-'+doc.id" class="collapse"
+               :class="(idx==0)?'show':''"
+               data-parent="#accordionExample">
+            <div class="card-body">
+              <p class="">
+                <button v-if="newOnly"
+                        @click="sendToShop(doc)" class="btn btn-sm btn-info">Отгрузить
+                </button>
+              </p>
+              <table class="table table-sm table-condensed width-auto">
+                <thead>
+                <tr>
+                  <th>№</th>
+                  <th>Группа</th>
+                  <th>Артикул</th>
+                  <th>Количество</th>
+                  <th>Мастер</th>
+                  <th>Телефон</th>
+                  <th>Примечание</th>
+                  <th></th>
+                </tr>
+                </thead>
+                <tbody v-for="req in doc.product_requests" :key="req.id">
+                <tr v-for="(x, idx) in req.items" :key="x.id">
+                  <td>{{ idx + 1 }}</td>
+                  <td>{{ x.item.group_name }}</td>
+                  <td>{{ x.item.sku }}</td>
+                  <td>
+                    <div class="form-group form-group-sm mb-0 w-5em">
+                      <input type="number" class="form-control form-control-sm"
+                             step="1" v-model="x.qty">
+                    </div>
+                  </td>
+                  <td>{{ x.user_name }}</td>
+                  <td>{{ x.user.phone }}</td>
 
-                          <td>
-                            <div class="form-group form-group-sm mb-0" v-if="doc">
-                              <input type="text" v-model="x.comment" class="form-control form-control-xs">
-                            </div>
-                          </td>
-                          <td>
-                            <button class="btn btn-danger btn-sm">
-                              <i class="fa-solid fa-trash" @click="delItem(x.id)"></i>
-                            </button>
-                            &nbsp;
-                            <button class="btn btn-sm btn-success" @click="updateQty(doc)">
-                              <i class="far fa-save"></i>
-                            </button>
-                          </td>
+                  <td>
+                    <div class="form-group form-group-sm mb-0" v-if="doc">
+                      <input type="text" v-model="x.comment" class="form-control form-control-xs">
+                    </div>
+                  </td>
+                  <td>
+                    <button class="btn btn-danger btn-sm">
+                      <i class="fa-solid fa-trash" @click="delItem(x.id)"></i>
+                    </button>
+                    &nbsp;
+                    <button class="btn btn-sm btn-success" @click="updateQty(doc)">
+                      <i class="far fa-save"></i>
+                    </button>
+                  </td>
 
-                        </tr>
-                      </tbody>
-                    </table>
-                </div>
+                </tr>
+                </tbody>
+              </table>
             </div>
+          </div>
         </div>
-       </div>
+      </div>
     </div>
   </div>
 </template>
@@ -100,7 +103,7 @@ const categories = JSON.parse(document.getElementById('key-types').innerText)
 const axios = require('axios')
 axios.defaults.xsrfHeaderName = "X-CSRFToken";
 axios.defaults.xsrfCookieName = 'csrftoken';
-let dateFrom =  moment().format('YYYY-MM') + '-01'
+let dateFrom = moment().format('YYYY-MM') + '-01'
 
 
 export default {
@@ -117,7 +120,7 @@ export default {
       categories: categories,
       documents: [],
       dateFrom: dateFrom,
-      dateTo:  moment().format('YYYY-MM-DD'),
+      dateTo: moment().format('YYYY-MM-DD'),
       sourceURL: null,
     }
   },
@@ -132,18 +135,18 @@ export default {
 
   },
   methods: {
-    initData(){
+    initData() {
       let self = this;
       let url
       // self.dateFrom = new Date().getDate()
-      let  dateFrom = moment(self.dateFrom).format('YYYY-MM-DD')
-      let dateTo =  moment(self.dateTo).format('YYYY-MM-DD')
+      let dateFrom = moment(self.dateFrom).format('YYYY-MM-DD')
+      let dateTo = moment(self.dateTo).format('YYYY-MM-DD')
       if (self.newOnly) {
-        if(!self.toStorage){
+        if (!self.toStorage) {
           url = '/api/storage-admin/unprocessed/'
         }
       } else {
-        if(!self.toStorage){
+        if (!self.toStorage) {
           url = `/api/storage-admin/processed/?dateFrom=${dateFrom}&dateTo=${dateTo}`
         }
       }
@@ -160,33 +163,33 @@ export default {
         console.log(err)
       })
     },
-    delItem(requestItemId){
+    delItem(requestItemId) {
       let url = `/api/storage-admin/processed/${requestItemId}`
       axios.delete(url).then(function (resp) {
-        console.log(resp)
+        console.log(resp.data)
+        self.$awn.success('Позиция удалена')
       }).catch(function (err) {
-        console.log(err)
+        self.$awn.warning(err.response.data.message)
       })
     },
-    updateQty(doc){
+    updateQty(doc) {
       let self = this
       let data = {request: doc.id, items: []}
-        doc.product_requests.forEach(function (req) {
-          req.items.forEach(function (item) {
-            data.items.push({id: item.id, qty: item.qty, comment: item.comment})
+      doc.product_requests.forEach(function (req) {
+        req.items.forEach(function (item) {
+          data.items.push({id: item.id, qty: item.qty, comment: item.comment})
         })
       })
       axios.put('/api/product-requests-list/', data).then(function (resp) {
-        console.log(resp.data)
-        if(resp.data.result){
+        self.$awn.success('Изменения внесены')
+        if (resp.data.result) {
           self.initData()
         }
       }).catch(function (err) {
-        console.log(err);
-        alert('Заполните все значения')
+        self.$awn.warning(err.response.data.message)
       })
     },
-    sendToShop(doc){
+    sendToShop(doc) {
       let self = this
       axios.post('/api/storage-admin/unprocessed/', doc).then(function () {
         self.initData()
@@ -206,7 +209,7 @@ export default {
       })
       axios.post('/api/product-requests-list/', data).then(function (resp) {
         console.log(resp.data)
-        if(resp.data.result){
+        if (resp.data.result) {
           self.initData()
         }
       }).catch(function (err) {
@@ -220,8 +223,7 @@ export default {
     },
 
   },
-  computed: {
-  },
+  computed: {},
 
 }
 </script>
@@ -230,6 +232,7 @@ export default {
 .width-auto {
   width: auto !important;
 }
+
 .btn.btn-sm.btn-info .fa.fa-save {
   padding: 0 0.1rem;
 }
