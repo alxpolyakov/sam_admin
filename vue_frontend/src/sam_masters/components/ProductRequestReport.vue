@@ -353,6 +353,7 @@ export default {
         // Обработка отмены - ничего не делаем
         console.log('Действие отменено пользователем');
       }, confirmOptions);
+      self.initData()
     },
     delItem(id) {
       if (confirm('Вы уверены, что хотите удалить этот товар?')) {
