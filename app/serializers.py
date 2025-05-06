@@ -530,7 +530,7 @@ class ProductRequestDocumentSerializer(serializers.ModelSerializer):
     class Meta:
         model = ProductRequestDocument
         fields = ['id', 'shop', 'product_requests', 'accepted_by', 'accepted_at', 'ts',
-                  'can_edit_qty', 'can_edit_accepted_qty', 'is_sent', 'supplier_orders']
+                  'can_edit_qty', 'can_edit_accepted_qty', 'is_sent', 'supplier_orders', 'is_equipped']
 
 
 class ProductRequestDoxSerializer(serializers.ModelSerializer):

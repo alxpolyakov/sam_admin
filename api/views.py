@@ -1044,40 +1044,58 @@ class ProductRequestsListAPIView(APIView):
         doc.save()
         return Response({'message': 'Заявка оприходована'}, status=200)
 
+    @permission_classes([IsAuthenticated, ])
     def delete(self, request, pk, *args, **kwargs):
         item = ProductRequestItem.objects.get(id=pk)
         doc = item.document
-        if doc.accepted_by:
+        if doc.accepted_by and 'Администраторы' not in request.user.get_group_names():
             return Response({'message': 'Нельзя внести изменения в приходованную заявку!'}, status=400)
 
         item.delete()
         return Response({'result': 'Ok'})
 
+    @permission_classes([IsAuthenticated, ])
     def put(self, request, *args, **kwargs):
-        doc = ProductRequestDocument.objects.prefetch_related("product_requests").get(id=request.data['request'])
+        try:
+            doc = ProductRequestDocument.objects.prefetch_related("product_requests").get(id=request.data['request'])
 
-        if doc.accepted_by and 'Администраторы' not in request.user.get_group_names():
-            return Response({'message': 'Нельзя внести изменения в приходованную заявку!'}, status=400)
+            if doc.accepted_by and 'Администраторы' not in request.user.get_group_names():
+                return Response({'message': 'Нельзя внести изменения в приходованную заявку!'}, status=400)
 
-        shop_id = int(self.request.session.get('shop_id', None))
+            shop_id = int(self.request.session.get('shop_id', None))
 
-        product_items = {}
-        for item in request.data['items']:
-            qty = int(item['qty'])
-            if item["id"] in product_items:
-                product_items[item["id"]]["qty"] += qty
-            else:
-                product_items[item["id"]] = {}
-                product_items[item["id"]]["qty"] = qty
-            product_items[item["id"]]["comment"] = item["comment"]
+            # Проверяем, что все количества положительные
+            for item in request.data['items']:
+                if int(item['qty']) < 0:
+                    return Response({'message': 'Количество не может быть отрицательным!'}, status=400)
 
-        for item_id, value in product_items.items():
-            (
-                ProductRequestItem.objects
-                .filter(id=item_id)
-                .update(qty=value["qty"], comment=value["comment"])
-            )
-        return Response({'message': 'Сохранено'}, status=200)
+            # Группируем товары по ID для обновления
+            product_items = {}
+            for item in request.data['items']:
+                qty = int(item['qty'])
+                if item["id"] in product_items:
+                    product_items[item["id"]]["qty"] += qty
+                else:
+                    product_items[item["id"]] = {}
+                    product_items[item["id"]]["qty"] = qty
+                product_items[item["id"]]["comment"] = item.get("comment", "")
+
+            # Обновляем товары в базе данных
+            for item_id, value in product_items.items():
+                (
+                    ProductRequestItem.objects
+                    .filter(id=item_id)
+                    .update(qty=value["qty"], comment=value["comment"])
+                )
+
+            return Response({'message': 'Сохранено', 'result': True}, status=200)
+
+        except ProductRequestDocument.DoesNotExist:
+            return Response({'message': 'Документ не найден!'}, status=404)
+        except KeyError as e:
+            return Response({'message': f'Отсутствует обязательное поле: {str(e)}'}, status=400)
+        except Exception as e:
+            return Response({'message': f'Произошла ошибка: {str(e)}'}, status=500)
 
 
 class ProductRequestItemView(APIView):
@@ -2159,7 +2177,7 @@ class StorageAdminView(APIView):
     def equiping(self, data):
         doc = ProductRequestDocument.objects.get(id=data['id'])
         if doc.is_equipped:
-            return Response({'message': 'Заявка уже собрана'})
+            return Response({'message': 'Заявка уже собрана'}, status=400)
 
         doc.is_equipped = True
         doc.save()
@@ -2178,7 +2196,6 @@ class StorageAdminView(APIView):
             z.save()
         return Response({'success': True})
 
-    @permission_classes([IsAuthenticated, IsAdminGroup])
     def post(self, request, *args, **kwargs):
         data = request.data
         if self.new_only:
@@ -2188,8 +2205,12 @@ class StorageAdminView(APIView):
 
     @permission_classes([IsAuthenticated, IsAdminGroup])
     def delete(self, request, pk):
-        ProductRequestItem.objects.filter(id=pk).delete()
-        return Response({'success': True})
+        product = ProductRequestItem.objects.get(id=pk)
+        if product.document.is_equipped and 'Администраторы' not in request.user.get_group_names():
+            return Response({'message': 'Нельзя удалить позицию после приходования'}, status=400)
+
+        product.delete()
+        return Response({'message': 'Позиция удалена'}, status=200)
 
 
 class AddItemToDocView(APIView):

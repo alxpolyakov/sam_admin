@@ -1,5 +1,5 @@
 <template>
-  <!--  Нераспределенные заявки/Отгруженные заявки со склада-->
+  <!-- Нераспределенные заявки/Отгруженные заявки со склада -->
   <div class="container">
     <div class="row" v-if="!newOnly">
       <div class="col-6 input-group">
@@ -21,17 +21,26 @@
     </div>
     <div class="row">
       <div class="accordion col-12" id="accordionExample">
-        <div class="card" v-for="(doc, idx) in documents" :key="doc.id"
-        >
+        <div class="card" v-for="(doc, idx) in documents" :key="doc.id">
           <div class="card-header" data-toggle="collapse"
                :data-target="'#collapse-'+doc.id"
-               :aria-expanded="(idx==0)?true:false"
-               :class="doc.accepted_at === null ?'':'bg-light-green'"
-          >
+               :aria-expanded="(idx==0)?true:false">
             <h6 class="title">
               {{ doc.id }},&nbsp;№ {{ doc.shop.sort }}, {{ doc.shop.name }} ({{ doc.shop.phone }})
+
+              <!-- Бейдж статуса -->
+              <span v-if="doc.is_equipped" class="status-badge badge-equiped">
+                <i class="fas fa-truck"></i> Отгружено
+              </span>
+              <span v-if="doc.accepted_at !== null" class="status-badge badge-accepted">
+                <i class="fas fa-check-circle"></i> Приходовано
+              </span>
+              <span v-else class="status-badge badge-new">
+                <i class="fas fa-clock"></i> Новая
+              </span>
             </h6>
           </div>
+
           <div :id="'collapse-'+doc.id" class="collapse"
                :class="(idx==0)?'show':''"
                data-parent="#accordionExample">
@@ -39,6 +48,9 @@
               <p class="">
                 <button v-if="newOnly"
                         @click="sendToShop(doc)" class="btn btn-sm btn-info">Отгрузить
+                </button>
+                <button v-if="newOnly"
+                        @click="updateQty(doc)" class="btn btn-sm btn-success ml-2">Сохранить изменения
                 </button>
               </p>
               <table class="table table-sm table-condensed width-auto">
@@ -74,15 +86,14 @@
                     </div>
                   </td>
                   <td>
-                    <button class="btn btn-danger btn-sm">
-                      <i class="fa-solid fa-trash" @click="delItem(x.id)"></i>
+                    <button class="btn btn-danger btn-sm" @click="confirmDelete(x)">
+                      <i class="fa-solid fa-trash"></i>
                     </button>
                     &nbsp;
                     <button class="btn btn-sm btn-success" @click="updateQty(doc)">
                       <i class="far fa-save"></i>
                     </button>
                   </td>
-
                 </tr>
                 </tbody>
               </table>
@@ -98,13 +109,10 @@
 const moment = require('moment');
 
 const categories = JSON.parse(document.getElementById('key-types').innerText)
-// const products = JSON.parse(document.getElementById('AllProducts').innerText)
-// const productX = {}
 const axios = require('axios')
 axios.defaults.xsrfHeaderName = "X-CSRFToken";
 axios.defaults.xsrfCookieName = 'csrftoken';
 let dateFrom = moment().format('YYYY-MM') + '-01'
-
 
 export default {
   name: 'StorageAdmin',
@@ -126,19 +134,11 @@ export default {
   },
   mounted() {
     this.initData()
-    // let dateFrom = moment(self.dateFrom).format('YYYY-MM-DD');
-    // let dateTo = moment(self.dateTo).format('YYYY-MM-DD');
-    // let self = this;
-    // self.dateFrom = dateFrom
-    // self.dateTo = dateTo
-    // self.sourceURL = `/api/product-requests-list/?dateFrom=${self.dateFrom}&dateTo=${self.dateTo}`
-
   },
   methods: {
     initData() {
       let self = this;
       let url
-      // self.dateFrom = new Date().getDate()
       let dateFrom = moment(self.dateFrom).format('YYYY-MM-DD')
       let dateTo = moment(self.dateTo).format('YYYY-MM-DD')
       if (self.newOnly) {
@@ -163,11 +163,21 @@ export default {
         console.log(err)
       })
     },
+    confirmDelete(item) {
+      const productInfo = `Группа: ${item.item.group_name}, Артикул: ${item.item.sku}, Количество: ${item.qty}`
+      this.$awn.confirm(
+          `Вы уверены, что хотите удалить этот элемент?<br><br>${productInfo}`,
+          () => this.delItem(item.id),
+          () => {
+          }
+      )
+    },
     delItem(requestItemId) {
+      let self = this
       let url = `/api/storage-admin/processed/${requestItemId}`
       axios.delete(url).then(function (resp) {
-        console.log(resp.data)
-        self.$awn.success('Позиция удалена')
+        self.$awn.success(resp.data.message)
+        self.initData() // Обновляем данные после удаления
       }).catch(function (err) {
         self.$awn.warning(err.response.data.message)
       })
@@ -180,22 +190,20 @@ export default {
           data.items.push({id: item.id, qty: item.qty, comment: item.comment})
         })
       })
-      axios.put('/api/product-requests-list/', data).then(function (resp) {
+      axios.put('/api/product-requests-list/', data).then(function () {
         self.$awn.success('Изменения внесены')
-        if (resp.data.result) {
-          self.initData()
-        }
       }).catch(function (err) {
         self.$awn.warning(err.response.data.message)
       })
+      self.initData()
     },
     sendToShop(doc) {
       let self = this
-      axios.post('/api/storage-admin/unprocessed/', doc).then(function () {
+      axios.post('/api/storage-admin/unprocessed/', doc).then(function (resp) {
         self.initData()
-        alert('Заявка отправлена')
+        self.$awn.success(resp.data.message)
       }).catch(function (err) {
-        alert('Ошибка при отправке заявки')
+        self.$awn.warning(err.response.data.message)
         console.log(err)
       })
     },
@@ -214,17 +222,14 @@ export default {
         }
       }).catch(function (err) {
         console.log(err);
-        alert('Заполните все значения')
+        self.$awn.warning(err.response.data.message)
       })
-
     },
     formatDate(value) {
       return moment(value).format('DD.MM.YYYY kk:mm:ss')
     },
-
   },
   computed: {},
-
 }
 </script>
 
@@ -235,5 +240,27 @@ export default {
 
 .btn.btn-sm.btn-info .fa.fa-save {
   padding: 0 0.1rem;
+}
+
+.status-badge {
+  font-size: 0.8rem;
+  padding: 0.25rem 0.5rem;
+  border-radius: 0.25rem;
+  margin-left: 0.5rem;
+}
+
+.badge-equiped {
+  background-color: #28a745;
+  color: white;
+}
+
+.badge-accepted {
+  background-color: #17a2b8;
+  color: white;
+}
+
+.badge-new {
+  background-color: #6c757d;
+  color: white;
 }
 </style>
