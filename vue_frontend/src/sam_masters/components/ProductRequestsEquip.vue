@@ -46,26 +46,25 @@
           <div class="card-header" data-toggle="collapse"
                :data-target="'#collapse-'+doc.id"
                :aria-expanded="(idx==0)?true:false"
-               :class="doc.accepted_at === null ?'':'bg-light-green'"
           >
             <h6 class="title">
               {{ doc.id }},&nbsp;№ {{ doc.shop.sort }}, {{ doc.shop.name }} ({{ doc.shop.phone }})
 
               <!-- Бейдж статуса -->
-              <span v-if="fromSupplier === false">
-              <span v-if="doc.is_equipped"
+
+              <span v-if="doc.is_equipped && fromSupplier === false"
                     class="status-badge badge-equiped">
                 <i class="fas fa-truck"></i> Отгружено
               </span>
-                <span v-if="doc.accepted_at !== null"
-                      class="status-badge badge-accepted">
+              <span v-if="doc.accepted_at !== null"
+                    class="status-badge badge-accepted">
                 <i class="fas fa-check-circle"></i> Приходовано
               </span>
-                <span v-if="doc.accepted_at === null && !doc.is_equipped"
-                      class="status-badge badge-new">
+              <span v-if="doc.accepted_at === null && !doc.is_equipped"
+                    class="status-badge badge-new">
                 <i class="fas fa-clock"></i> Необработанная
               </span>
-           </span>
+
             </h6>
           </div>
           <div :id="'collapse-'+doc.id" class="collapse"
@@ -81,6 +80,7 @@
                   <div class="button-group mb-2">
                     <button @click="sendToShop(doc)"
                             v-if="fromSupplier === false"
+                            :disabled="doc.is_equipped"
                             class="btn btn-sm btn-info">
                       Отгрузить
                     </button>
