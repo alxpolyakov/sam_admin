@@ -1,23 +1,42 @@
 <template>
   <!-- Комплектация склад/поставщик-->
   <div class="container">
-    <div class="row mb-1">
-      <div class="col-4 input-group">
-        <div class="input-group-prepend">
-          <span id="" class="input-group-text">Диапазон дат</span>
+    <div class="row">
+      <div class="row align-items-center ml-2 mb-2">
+        <!-- Поля дат и кнопка OK -->
+        <div class="col ">
+          <div class="input-group input-group-sm">
+            <div class="input-group-prepend">
+              <span class="input-group-text">Даты</span>
+            </div>
+            <input type="date" class="form-control form-control-sm" v-model="dateFrom">
+            <input type="date" class="form-control form-control-sm" v-model="dateTo">
+            <div class="input-group-append">
+              <button class="btn btn-primary btn-sm px-2" @click="initData()">OK</button>
+            </div>
+          </div>
         </div>
-        <input type="date" class="form-control" v-model="dateFrom">
-        <input type="date" class="form-control" v-model="dateTo">
-        <div class="input-group-append">
-          <button class=" btn btn-primary" @click="initData()">Показать</button>
+
+        <!-- Кнопка Excel -->
+        <div class="col-auto pl-2">
+          <a class="btn btn-secondary btn-z"
+             title="Скачать Excel"
+             style="background: green"
+             :href="downloadURL">
+            <i class="fa fa-file-excel"></i> Excel
+          </a>
         </div>
-      </div>
-      <div class="col-3 text-right">
-        <a target="_blank" title="Скачать в эксель"
-           :href="downloadURL" class="btn btn-secondary">
-          Скачать</a>
-        &nbsp;
-        <button v-if="fromSupplier" class="btn btn-secondary" @click="sendMail()">Отправить заявку</button>
+
+        <!-- Кнопка Отправить по емейл -->
+        <div class="col-auto pl-2" v-if="fromSupplier">
+          <a class="btn btn-secondary btn-z"
+             title="Отправить заявку"
+             style="background: blue"
+             @click="sendMail()">
+            <i class="fa fa-envelope"></i> Отправить заявку
+          </a>
+        </div>
+
       </div>
     </div>
     <div class="row">
@@ -31,6 +50,22 @@
           >
             <h6 class="title">
               {{ doc.id }},&nbsp;№ {{ doc.shop.sort }}, {{ doc.shop.name }} ({{ doc.shop.phone }})
+
+              <!-- Бейдж статуса -->
+              <span v-if="fromSupplier === false">
+              <span v-if="doc.is_equipped"
+                    class="status-badge badge-equiped">
+                <i class="fas fa-truck"></i> Отгружено
+              </span>
+                <span v-if="doc.accepted_at !== null"
+                      class="status-badge badge-accepted">
+                <i class="fas fa-check-circle"></i> Приходовано
+              </span>
+                <span v-if="doc.accepted_at === null && !doc.is_equipped"
+                      class="status-badge badge-new">
+                <i class="fas fa-clock"></i> Необработанная
+              </span>
+           </span>
             </h6>
           </div>
           <div :id="'collapse-'+doc.id" class="collapse"
@@ -43,12 +78,78 @@
                     <div v-for="o in doc.supplier_orders" :key="o.id"
                          v-text="`Заявка №${o.id} от ${formatDate(o.ts)} поставщик ${o.supplier.name}`"></div>
                   </div>
-                  <div class="text-right col-5">
-                    <button v-if="newOnly && doc.is_equipped"
-                            @click="sendToShop(doc)" class="btn btn-sm btn-info">Отгрузить
+                  <div class="button-group mb-2">
+                    <button @click="sendToShop(doc)"
+                            v-if="fromSupplier === false"
+                            class="btn btn-sm btn-info">
+                      Отгрузить
                     </button>
-                    <button v-if="!doc.is_equipped" @click="equip(doc)" class="btn btn-sm btn-info">Скомплектовать
+                    <button @click="updateQty(doc)"
+                            class="btn btn-sm btn-success ml-2">
+                      Сохранить изменения
                     </button>
+                    <button class="btn btn-sm btn-warning ml-2"
+                            data-toggle="modal"
+                            :data-target="'#add-item-modal-'+doc.id">
+                      <i class="fa-solid fa-plus"></i> Добавить продукт
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Модальное окно для добавления продукта -->
+                <div class="modal fade" :id="'add-item-modal-'+doc.id" tabindex="-1" role="dialog"
+                     :aria-labelledby="'add-item-modal-lbl-'+doc.id" aria-hidden="true">
+                  <div class="modal-dialog modal-lg" role="document">
+                    <div class="modal-content">
+                      <div class="modal-header">
+                        <h5 class="modal-title" :id="'#add-item-modal-lbl-'+doc.id"
+                            v-text="'Добавить продукт в запрос №'+doc.id"></h5>
+                        <button type="button" class="close" data-dismiss="modal" aria-label="Close"
+                                @click="resetData()">
+                          <span aria-hidden="true">&times;</span>
+                        </button>
+                      </div>
+                      <div class="modal-body text-left">
+                        <div class="row">
+                          <div class="col-10">
+                            <label>Артикул</label>
+                            <vue-bootstrap-autocomplete
+                                :ref="'productSearch'+doc.id"
+                                class=""
+                                v-model="productsQuery"
+                                :ieCloseFix="false"
+                                :data="searchedProducts"
+                                :serializer="(item) => item.sku"
+                                :maxMatches="999"
+                                @hit="onProductSelect($event)"
+                                placeholder="Введите артикул заготовки"
+                                @input="searchProduct">
+                              <template slot="suggestion" slot-scope="{ data, htmlText }">
+                                <div>
+                                  <span class="ml-4" v-html="htmlText"></span>
+                                  <small class="ml-4 gray" v-text="data.group_name"></small>
+                                </div>
+                              </template>
+                            </vue-bootstrap-autocomplete>
+                          </div>
+                          <div class="col-2 form-group">
+                            <label>Кол-во</label>
+                            <input type="number" step="1" min="1" class="form-control" v-model="qty">
+                          </div>
+                        </div>
+                        <div class="row">
+                          <div class="col-12 form-group">
+                            <label>Комментарий</label>
+                            <input type="text" class="form-control" v-model="comment">
+                          </div>
+                        </div>
+                        <div class="row">
+                          <div class="col-12 text-right">
+                            <button class="btn btn-primary" @click="addItem(doc.id)">Добавить</button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
                   </div>
                 </div>
 
@@ -86,8 +187,8 @@
                         <i class="fa fa-save"></i>
                       </button>
                       &nbsp;
-                      <button class="btn btn-sm btn-danger" title="Удалить позицию" @click="deleteRecord(x.id)">
-                        <i class="fa fa-trash"></i>
+                      <button class="btn btn-danger btn-sm" @click="confirmDelete(x)">
+                        <i class="fa-solid fa-trash"></i>
                       </button>
                     </td>
                   </tr>
@@ -104,6 +205,9 @@
 </template>
 
 <script>
+import {debounce} from "lodash";
+import VueBootstrapAutocomplete from "@vue-bootstrap-components/vue-bootstrap-autocomplete";
+
 const moment = require('moment');
 
 const categories = JSON.parse(document.getElementById('key-types').innerText)
@@ -115,7 +219,7 @@ axios.defaults.xsrfCookieName = 'csrftoken';
 
 export default {
   name: 'ProductRequestsEquip',
-  components: {},
+  components: {VueBootstrapAutocomplete},
   props: {
     newOnly: null,
     fromStorage: null,
@@ -132,7 +236,12 @@ export default {
       sourceURL: null,
       orderedDocs: [],
       fromSupplier: null,
-      downloadURL: null
+      downloadURL: null,
+      productsQuery: null,
+      selectedProduct: null,
+      qty: 0,
+      searchedProducts: [],
+      comment: null
     }
   },
   mounted() {
@@ -194,36 +303,125 @@ export default {
           data.items.push({id: item.id, qty: item.qty, comment: item.comment})
         })
       })
-      axios.put('/api/product-requests-list/', data).then(function (resp) {
-        console.log(resp.data)
-        if (resp.data.result) {
-          self.initData()
-        }
+      axios.put('/api/product-requests-list/', data).then(function () {
+        self.$awn.success('Изменения внесены')
       }).catch(function (err) {
-        console.log(err);
-        alert('Заполните все значения')
+        self.$awn.warning(err.response.data.message)
       })
+      self.initData()
     },
-    deleteRecord(id) {
-      axios.delete(`/api/product-requests-list/${id}`)
+
+    searchProduct: debounce(function () {
+      let self = this
+      if (!self.productsQuery) {
+        self.searchedProducts = []
+        return
+      }
+
+      // Определяем значение area в зависимости от fromSupplier
+      const areaParam = self.fromSupplier ? 'suppliers' : 'storage'
+      const url = `/api/product-search/?q=${encodeURI(self.productsQuery)}&area=${areaParam}`
+
+      axios.get(url)
+          .then(function (resp) {
+            self.searchedProducts = resp.data
+          })
+          .catch(function (err) {
+            console.log(err)
+          })
+    }, 0),
+    onProductSelect(evt) {
+      this.selectedProduct = evt
+    },
+    confirmDelete(item) {
+      const productInfo = `Группа: ${item.item.group_name}, Артикул: ${item.item.sku}, Количество: ${item.qty}`
+      this.$awn.confirm(
+          `Вы уверены, что хотите удалить этот элемент?<br><br>${productInfo}`,
+          () => this.delItem(item.id),
+          () => {
+          }
+      )
+    },
+    delItem(requestItemId) {
+      let self = this
+      let url = `/api/storage-admin/processed/${requestItemId}`
+      axios.delete(url).then(function (resp) {
+        self.$awn.success(resp.data.message)
+        self.initData() // Обновляем данные после удаления
+      }).catch(function (err) {
+        self.$awn.warning(err.response.data.message)
+      })
     },
     sendToShop(doc) {
-      if (doc.equip === undefined) {
-        doc.equip = false
+      let self = this;
+
+      // Фильтруем только stock_only позиции
+      const stockOnlyItems = [];
+      doc.product_requests.forEach(req => {
+        req.items.forEach(item => {
+          if (item.item.stock_only) {
+            stockOnlyItems.push(item);
+          }
+        });
+      });
+
+      // Если нет stock_only позиций
+      if (stockOnlyItems.length === 0) {
+        this.$awn.warning('Складские позиции отсутствуют в заявке');
+        return;
       }
-      let self = this
-      axios.post('/api/storage-admin/unprocessed/', doc).then(function () {
-        self.initData()
-        alert('Заявка отправлена')
-      }).catch(function (err) {
-        alert('Ошибка при отправке заявки')
-        console.log(err)
-      })
+
+      // Подготовка данных для подтверждения
+      let totalItems = stockOnlyItems.length;
+      let totalQty = 0;
+      let itemsSummary = [];
+
+      // Собираем информацию о позициях
+      stockOnlyItems.forEach(item => {
+        totalQty += item.qty || 0;
+        itemsSummary.push({
+          name: item.item.group_name + ' ' + item.item.sku,
+          qty: item.qty
+        });
+      });
+
+      // Формируем HTML для отображения списка товаров
+      let itemsList = itemsSummary.map(item =>
+          `<li>${item.name} - ${item.qty} шт.</li>`
+      ).join('');
+
+      const confirmMessage = `
+    <div style="font-size: 16px; line-height: 1.4;">
+      <p>Вы уверены, что хотите отгрузить складские позиции заявки №${doc.id}?</p>
+      <p>Мастерская: <b>${doc.shop.name}</b></p>
+      <p>Количество складских позиций: <b>${totalItems}</b></p>
+      <p>Общее количество товаров: <b>${totalQty}</b></p>
+      ${totalItems <= 10 ? `<ul style="max-height: 200px;font-size: 13px; overflow-y: auto;">${itemsList}</ul>` : ''}
+    </div>
+  `;
+
+      const confirmOptions = {
+        labels: {
+          confirm: 'Отгрузить',
+          cancel: 'Отмена'
+        },
+        modalClass: 'custom-confirm-modal'
+      };
+
+      this.$awn.confirm(confirmMessage, () => {
+        axios.post('/api/storage-admin/unprocessed/', doc).then(function (resp) {
+          self.initData();
+          self.$awn.success(resp.data.message);
+        }).catch(function (err) {
+          self.$awn.warning(err.response.data.message);
+          console.log(err);
+        });
+      }, () => {
+        console.log('Отгрузка отменена пользователем');
+      }, confirmOptions);
     },
-    equip(doc) {
-      doc.equip = true
-      this.sendToShop(doc)
-    },
+
+
     sendMail() {
       let data = {
         dateFrom: this.dateFrom,
@@ -256,6 +454,54 @@ export default {
         alert('Заполните все значения')
       })
 
+    },
+    addItem(docID) {
+      let self = this
+      if (this.qty === 0) {
+        self.$awn.warning('Введите положительное число')
+        return
+      }
+      if (this.selectedProduct === null) {
+        self.$awn.warning('Укажите продукт')
+        return
+      }
+      let isErr;
+      let data = {
+        productID: self.selectedProduct.id,
+        qty: self.qty,
+        comment: self.comment,
+      }
+      axios.post(`/api/product-request/${docID}/add-item/`, data).then(function (resp) {
+        if (!resp.data.success) {
+          isErr = true
+          return
+        }
+        self.$awn.success('Продукт добавлен')
+        self.initData()
+      }).catch(function (err) {
+        console.log(err)
+        isErr = true
+        self.$awn.warning(err.response.data.message)
+      })
+      if (isErr) {
+        return;
+      }
+      this.resetData()
+    },
+    resetData() {
+      this.qty = null;
+      this.searchedProducts = [];
+      this.selectedProduct = null;
+      this.comment = null;
+
+      const modalBackdrop = document.querySelector(".modal-backdrop");
+      if (modalBackdrop) modalBackdrop.style.display = "none";
+
+      const modal = document.querySelector('.modal.fade.show');
+      if (modal) {
+        modal.style.display = "none";
+        modal.classList.remove("show");
+      }
     },
     formatDate(value) {
       return moment(value).format('DD.MM.YYYY kk:mm:ss')

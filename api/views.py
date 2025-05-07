@@ -809,8 +809,13 @@ class ProductSearchView(ListAPIView):
                 shop_id=RawSQL('SELECT %s AS shop_id', (shop_id,)))
             if 'checkStock' in self.request.GET:
                 qs = qs.filter(in_stock__gt=0)
-        if self.request.GET.get('area', None) == 'workspace':
+        area = self.request.GET.get('area', None)
+        if area in ['workspace', 'unprocessed']:
             qs = qs.filter(group__is_internal=False)
+        elif area == 'storage':
+            qs = qs.filter(stock_only=True, group__is_internal=False)
+        elif area == 'suppliers':
+            qs = qs.filter(stock_only=False, group__is_internal=False)
         return qs
 
 
@@ -2218,8 +2223,8 @@ class AddItemToDocView(APIView):
     def post(self, request, pk, **kwargs):
         product_id = request.data.get('productID', None)
         product = Product.objects.get(id=product_id)
-        qty = int(request.data.get('qty', 0))
-        comment = str(request.data.get('comment', ''))
+        qty = int(request.data.get('qty', 1))
+        comment = str(request.data.get('comment', ' '))
 
         doc = ProductRequestDocument.objects.get(id=pk) or ProductRequestDocument.objects.create(
             ts=now(),

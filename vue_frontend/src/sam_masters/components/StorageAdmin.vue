@@ -295,7 +295,7 @@ export default {
 
       // Если нет stock_only позиций
       if (stockOnlyItems.length === 0) {
-        this.$awn.alert('Складские позиции отсутствуют в заявке');
+        this.$awn.warning('Складские позиции отсутствуют в заявке');
         return;
       }
 
@@ -354,7 +354,7 @@ export default {
       if (!self.productsQuery) {
         self.searchedProducts = []
       }
-      const url = `/api/product-search/?q=${encodeURI(self.productsQuery)}&area=workspace`
+      const url = `/api/product-search/?q=${encodeURI(self.productsQuery)}&area=unprocessed`
       axios.get(url).then(function (resp) {
         self.searchedProducts = resp.data
       }).catch(function (err) {
