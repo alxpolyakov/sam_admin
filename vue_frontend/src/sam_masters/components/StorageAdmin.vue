@@ -42,7 +42,7 @@
               <span v-if="doc.accepted_at !== null" class="status-badge badge-accepted">
                 <i class="fas fa-check-circle"></i> Приходовано
               </span>
-              <span v-else class="status-badge badge-new">
+              <span v-if="doc.accepted_at === null && !doc.is_equipped" class="status-badge badge-new">
                 <i class="fas fa-clock"></i> Новая
               </span>
             </h6>

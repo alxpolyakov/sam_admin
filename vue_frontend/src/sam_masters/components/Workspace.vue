@@ -409,6 +409,20 @@ export default {
       sortDir: 1,
     }
   },
+  computed: {
+    acceptConfirmData() {
+      if (!this.order.item) return null;
+
+      const currentQty = this.order.item.shop_stock || 0;
+      const newQty = currentQty + parseInt(this.acceptQuantity || 0);
+
+      return {
+        currentQty,
+        newQty,
+        acceptQty: this.acceptQuantity
+      };
+    }
+  },
   mounted() {
     NProgress.start();
     this.productsX = productX
@@ -557,15 +571,13 @@ export default {
         return;
       }
 
-      const currentQty = this.order.item.shop_stock || 0;
-      const newQty = currentQty + parseInt(this.acceptQuantity);
-
+      const data = this.acceptConfirmData;
       const confirmMessage = `
     <div style="font-size: 16px; line-height: 1.5;">
       <p>Вы уверены, что хотите добавить продукцию?</p>
-      <p>Текущее кол-во: <b>${currentQty}</b></p>
-      <p>Добавляемое кол-во: <b>${this.acceptQuantity}</b></p>
-      <p>Итоговое кол-во: <b>${newQty}</b></p>
+      <p>Текущее кол-во: <b>${data.currentQty}</b></p>
+      <p>Добавляемое кол-во: <b>${data.acceptQty}</b></p>
+      <p>Итоговое кол-во: <b>${data.newQty}</b></p>
     </div>
   `;
 
@@ -577,24 +589,24 @@ export default {
         modalClass: 'custom-confirm-modal'
       };
 
-      // Показываем confirm-окно
       this.$awn.confirm(
           confirmMessage,
-          () => { // onOk
-            const data = [{id: this.order.item.id, qty: this.acceptQuantity}];
+          async () => {
+            try {
+              await axios.post('/api/products-accept/', [{id: this.order.item.id, qty: this.acceptQuantity}]);
+              this.$awn.success('Продукция добавлена в мастерскую');
+              this.acceptQuantity = 1;
 
-            axios.post('/api/products-accept/', data)
-                .then(() => {
-                  this.$awn.success('Продукция добавлена в мастерскую');
-                  this.acceptQuantity = 1;
-                  this.updateProductsData();
-                })
-                .catch(err => {
-                  this.$awn.alert(err.response?.data || 'Ошибка при сохранении');
-                });
+              // Принудительно обновляем данные о товаре
+              const response = await axios.get(`/api/product/${this.order.item.id}/`);
+              this.order.item = response.data;
+              this.updateProductsData();
+            } catch (err) {
+              this.$awn.alert(err.response?.data || 'Ошибка при сохранении');
+            }
           },
           () => {
-          }, // onCancel
+          },
           confirmOptions
       );
     },
