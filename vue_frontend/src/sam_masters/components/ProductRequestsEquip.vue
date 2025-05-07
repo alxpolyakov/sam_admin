@@ -207,6 +207,8 @@
 <script>
 import {debounce} from "lodash";
 import VueBootstrapAutocomplete from "@vue-bootstrap-components/vue-bootstrap-autocomplete";
+import NProgress from 'nprogress';
+import 'nprogress/nprogress.css';
 
 const moment = require('moment');
 
@@ -281,6 +283,7 @@ export default {
         }
 
       }
+      NProgress.start()
       axios.get(url).then(function (resp) {
         self.orderedDocs = resp.data.documents
         resp.data.forEach(function (doc) {
@@ -290,6 +293,7 @@ export default {
             })
           })
         })
+        NProgress.done()
         self.documents = resp.data
       }).catch(function (err) {
         console.log(err)

@@ -183,6 +183,8 @@
 <script>
 import VueBootstrapAutocomplete from '@vue-bootstrap-components/vue-bootstrap-autocomplete';
 import {debounce} from 'lodash';
+import NProgress from 'nprogress';
+import 'nprogress/nprogress.css';
 
 const moment = require('moment');
 
@@ -233,6 +235,7 @@ export default {
           url = `/api/storage-admin/processed/?dateFrom=${dateFrom}&dateTo=${dateTo}`
         }
       }
+      NProgress.start()
       axios.get(url).then(function (resp) {
         resp.data.forEach(function (doc) {
           doc.product_requests.forEach(function (r) {
@@ -241,6 +244,7 @@ export default {
             })
           })
         })
+        NProgress.done()
         self.documents = resp.data
       }).catch(function (err) {
         console.log(err)
