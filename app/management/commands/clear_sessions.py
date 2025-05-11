@@ -12,6 +12,7 @@ N = 6
 
 class Command(BaseCommand):
     def handle(self, *args, **options):
+        Session.objects.filter(expire_date__gt=now()).delete()
         for s in Session.objects.all():
             try:
                 user = User.objects.get(id=s.get_decoded().get('_auth_user_id'), clear_sessions=True)
