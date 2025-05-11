@@ -1,7 +1,6 @@
 import base64
 import json
 from lib2to3.fixes.fix_input import context
-
 from celery.bin.control import status
 from django.db.models.functions import Coalesce
 from django.http import JsonResponse

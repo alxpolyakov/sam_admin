@@ -208,6 +208,7 @@
                   <th>Телефон</th>
                   <th>Доступные мастерские</th>
                   <th>Активен</th>
+                  <th>Очистка сессий</th>
                   <th>Табель</th>
                   <th></th>
                 </tr>
@@ -265,6 +266,16 @@
                              size="3"
                              autocomplete="off"
                              v-model="u.is_active"
+                             type="checkbox">
+                    </div>
+                  </td>
+                  <td class="" data-field="clear_sessions">
+                    <div class="form-check">
+                      <input class=""
+                             name="clear_sessions"
+                             size="3"
+                             autocomplete="off"
+                             v-model="u.clear_sessions"
                              type="checkbox">
                     </div>
                   </td>

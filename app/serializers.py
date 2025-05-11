@@ -432,7 +432,7 @@ class UserSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
         fields = ['id', 'username', 'gids', 'shops', 'is_active', 'groups', 'sort', 'sort_schedule', 'show_report',
-                  'phone', 'cities', 'is_visible', 'position', 'city', 'is_capital', 'assign']
+                  'phone', 'cities', 'is_visible', 'position', 'city', 'is_capital', 'assign', 'clear_sessions']
 
 
 class UserUpdateSerializer(serializers.ModelSerializer):

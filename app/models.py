@@ -58,6 +58,7 @@ class User(AbstractUser):
             'unique': "A user with that username already exists.",
         },
     )
+    clear_sessions = models.BooleanField(default=True)
 
     def get_gids(self):
         return list(self.groups.values_list('id', flat=True))
@@ -165,7 +166,7 @@ class UserShopAssign(models.Model):
 
 
 class ShopPassword(models.Model):
-    shop = models.ForeignKey(Shop, on_delete=models.CASCADE)
+    shop = models.ForeignKey(Shop, on_delete=models.CASCADE, null=True)
     password = models.CharField(max_length=32)
     date = models.DateField()
 

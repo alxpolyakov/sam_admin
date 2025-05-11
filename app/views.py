@@ -46,7 +46,8 @@ def send_shop_sms(shop, message):
         'user': 'SAM-MASTERS', 'password': 'HN2GDUdN',
         'recipient': shop.phone, 'message': message, 'sender': 'SAM-MASTERS'}
     res = requests.post(url + urlencode(query))
-    print(res.status_code, res.text)
+    # print(res.status_code, res.text)
+    # return
 
 
 @method_decorator(login_required, name="dispatch")
@@ -137,7 +138,7 @@ class SMSRedirectView(RedirectView):
             try:
                 pwd = ShopPassword.objects.get(shop=shop, date=now().date())
             except ShopPassword.DoesNotExist:
-                password = ''.join(secrets.choice(alphabet) for i in range(10))
+                password = ''.join(secrets.choice(alphabet) for i in range(8))
                 pwd = ShopPassword.objects.create(shop=shop, password=password,
                                                   date=now().date())
                 user.set_password(password)
