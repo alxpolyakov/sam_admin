@@ -258,7 +258,7 @@ export default {
       let dateFrom = moment(self.dateFrom).format('YYYY-MM-DD');
       let dateTo = moment(self.dateTo).format('YYYY-MM-DD');
 
-      axios.get(`/api/shop/report/?dateFrom=${dateFrom}&dateTo=${dateTo}&area=shop&export=excel`)
+      axios.get(`/api/shop/report/?dateFrom=${dateFrom}&dateTo=${dateTo}&area=user&export=excel`)
           .then(function (resp) {
             const filename = resp.data.filename;
             const fileContent = resp.data.file;
