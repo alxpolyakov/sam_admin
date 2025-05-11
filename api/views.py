@@ -2066,9 +2066,6 @@ def generate_report(data, title, return_file=False):
     fp = open(tmp_file_name, 'rb')
     report_name = '%s.xlsx' % (title,)
     response = FileResponse(fp, as_attachment=True, filename=report_name)
-    response['X-Accel-Redirect'] = f'/protected/{os.path.basename(tmp_file_name)}'
-    response['X-File-Delete'] = tmp_file_name
-
     return response
 
 
