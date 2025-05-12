@@ -21,7 +21,7 @@ from django.db.models.expressions import RawSQL, Subquery, OuterRef, Value
 from django.contrib import messages
 from .models import Shop, User, ShopPassword, ShopStock, ProductRequest, \
     Product, GOOD, Order, AuthLog, ProductRequestItem, Supplier, SupplierOrder, \
-    SupplierOrderItem, ProductRequestDocument
+    SupplierOrderItem, ProductRequestDocument, ShopUserAssign
 from urllib.parse import urlencode
 from django.utils.timezone import now, localtime
 import secrets
