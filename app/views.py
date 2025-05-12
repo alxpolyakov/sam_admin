@@ -33,6 +33,8 @@ from openpyxl.utils import get_column_letter
 from openpyxl.styles import Font
 from urllib.parse import quote
 from .serializers import ProductsRequestSerializer
+import os
+from django.conf import settings
 from .constants import Group
 from dateutil.relativedelta import relativedelta, MO
 from django.db import connection
@@ -46,7 +48,10 @@ def send_shop_sms(shop, message):
         'user': 'SAM-MASTERS', 'password': 'HN2GDUdN',
         'recipient': shop.phone, 'message': message, 'sender': 'SAM-MASTERS'}
     res = requests.post(url + urlencode(query))
-    # print(res.status_code, res.text)
+    # print()
+    of = open(os.path.join(settings.BASE_DIR, 'sms-results.txt'), 'a')
+    of.write('%s\t%s\n' % (res.status_code, res.text,))
+    of.close()
     # return
 
 
