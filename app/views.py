@@ -130,11 +130,12 @@ class SMSRedirectView(RedirectView):
             # user = shop.workers.get(usershopassign__date=now().date())
             # raise Exception(shop_id, now().date())
             try:
-                user = shop.workers.get(usershopassign__date=now().date())
+                assign = ShopUserAssign.objects.get(date=timezone.now().date(), shop=s)
                 # raise Exception(shop_id, now().date())
-            except User.DoesNotExist:
+            except (User.DoesNotExist, ShopUserAssign.DoesNotExist, AttributeError):
                 messages.error(self.request, 'Ошибка графика работы')
                 return reverse('account_login')
+            user = assign.user
             try:
                 pwd = ShopPassword.objects.get(shop=shop, date=now().date())
             except ShopPassword.DoesNotExist:

@@ -2066,6 +2066,7 @@ def generate_report(data, title, return_file=False):
     fp = open(tmp_file_name, 'rb')
     report_name = '%s.xlsx' % (title,)
     response = FileResponse(fp, as_attachment=True, filename=report_name)
+    os.remove(tmp_file_name)
     return response
 
 
