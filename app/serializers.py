@@ -301,7 +301,7 @@ class AuthLogSerializer(serializers.ModelSerializer):
         }
 
     def get_login_time(self, obj):
-        return localtime(obj.logout_ts).strftime("%H:%M:%S") if obj.login_ts else None
+        return localtime(obj.login_ts).strftime("%H:%M:%S") if obj.login_ts else None
 
     def get_logout_time(self, obj):
         return localtime(obj.logout_ts).strftime("%H:%M:%S") if obj.logout_ts else None
