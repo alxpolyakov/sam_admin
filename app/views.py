@@ -72,34 +72,48 @@ class LoginView(LoginView):
         return data
 
     def form_valid(self, form):
-        shop_id = self.request.COOKIES.get('shop_id')
-        self.request.session['shop_id'] = shop_id
+        # 1. Выполняем стандартную аутентификацию
+        response = super().form_valid(form)
+
+        # 2. Получаем аутентифицированного пользователя
         user = form.get_user()
 
-        current_time = localtime(now())  # Конвертируем в локальное время
-        today = current_time.date()
+        # 3. Логирование входа
+        shop_id = self.request.COOKIES.get('shop_id')
+        if shop_id:
+            self.request.session['shop_id'] = shop_id
+            current_time = localtime(now())
+            today = current_time.date()
 
-        # Проверяем, есть ли запись за сегодня
-        log_entry = AuthLog.objects.filter(
-            user=user,
-            shop_id=shop_id,
-            login_ts__date=today
-        ).first()
+            if not AuthLog.objects.filter(
+                    user=user,
+                    shop_id=shop_id,
+                    login_ts__date=today
+            ).exists():
+                AuthLog.objects.create(
+                    user=user,
+                    shop_id=shop_id,
+                    login_ts=current_time,
+                    logout_ts=None
+                )
 
-        if not log_entry:
-            # Создаем новую запись, если нет входа сегодня
-            AuthLog.objects.create(
-                user=user,
-                shop_id=shop_id,
-                login_ts=current_time,
-                logout_ts=None
-            )
-        else:
-            # Если пользователь снова заходит в тот же день, не обновляем время входа
-            # Но можно добавить логику для особых случаев
-            pass
+        # 4. Перенаправление на домашнюю страницу группы
+        group_home_url = self.get_group_home_url(user)
+        if group_home_url:
+            return redirect(group_home_url)
 
-        return super().form_valid(form)
+        return response
+
+    def get_group_home_url(self, user):
+        """Возвращает URL домашней страницы для группы пользователя"""
+
+        user_groups = list(user.groups.values_list('name', flat=True))
+
+        for group in settings.GROUP_PRIORITY:
+            if group in user_groups:
+                return reverse(settings.HOME_PAGES_BY_GROUPS.get(group))
+
+        return None
 
 
 class LogoutView(LogoutView):
