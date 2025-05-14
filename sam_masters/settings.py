@@ -64,7 +64,6 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
-    'sam_masters.middleware.GroupAccessMiddleware',
 ]
 if os.getenv('SHOW_DEBUG_TOOLBAR'):
     MIDDLEWARE = ["debug_toolbar.middleware.DebugToolbarMiddleware"] + MIDDLEWARE
@@ -186,62 +185,6 @@ EMAIL_PORT = 465
 EMAIL_USE_TLS = True
 
 MAILS = ['6715562@gmail.com', 'dmitriykozhuh@gmail.com', '']
-
-# start --------- настройки доступа к страницам по группам пользователя
-# в настройках используются имена url'ов и данные ('name') в 'auth_group'
-
-# Константы групп
-M = 'Мастера'
-A = 'Администраторы'
-B = 'Бухгалтера'
-S = 'Суперадминистраторы'
-
-GROUP_PRIORITY = [M, A, B, S]
-
-# Соответствие групп и домашних страниц
-HOME_PAGES_BY_GROUPS = {
-    M: 'job-report',
-    A: 'login-control',
-    B: 'report-card',
-    S: 'report-shops',
-}
-
-# Ограничения по URL
-GROUP_RESTRICTED_URLS = {
-    'workers-list': [A],
-    'shops-list': [A],
-    'products': [A],
-    'suppliers': [A],
-    'new-product-requests': [A],
-    'supplier-requests-equip': [A],
-    'storage-requests-equip': [A],
-    'storage-invoices': [A],
-    'storage-refill-report': [A],
-    'product-add': [A],
-    'order-request': [A],
-    'request-from-stock': [A],
-    'order-request-to-supplier': [A],
-    'request-statistics': [A],
-    'stock-current': [A],
-    'stock-on-date': [A],
-
-    'schedule-config': [A, B],
-    'work-schedule': [A, B],
-    'report-card': [A, B],
-    'products-balance': [A, B],
-
-    'job-report': [A, M],
-    'shop-stock': [A, M],
-    'products-accept': [A, M],
-    'products-request': [A, M],
-    'product-request-report': [A, M],
-    'work-schedule-master': [A, M],
-    'login-control': [A, M],
-
-    'report-shops': [S],
-    'report-workers': [S],
-}
-# end --------- настройки доступа к страницам по группам пользователя
 
 try:
     from .local_settings import *
