@@ -62,15 +62,19 @@
                 </tr>
                 </thead>
                 <tbody>
-                <tr v-for="(x, idx) in lastSales" :key="x.id">
-                  <td>{{ idx + 1 }}</td>
-                  <td v-text="x.group_name"></td>
-                  <td v-text="x.sku"></td>
-                  <td v-text="x.sold_qty"></td>
-                  <td v-text="x.in_stock"></td>
+                <tr v-for="(x, idx) in request.items" :key="x.item.id">
+                  <td v-text="idx+1"></td>
+                  <td v-text="x.item.group_name"></td>
+                  <td v-text="x.item.sku"></td>
+                  <td class="form-group qty">
+                    <input v-model.number="x.qty" type="number" step="1" min="0" class="form-control form-control-sm">
+                  </td>
+                  <td class="form-group">
+                    <input type="text" v-model="x.comment" class="form-control form-control-sm">
+                  </td>
                   <td>
-                    <button class="btn btn-secondary btn-sm" @click="addItem(x)">
-                      +
+                    <button class="btn btn-sm btn-danger" @click="delItem(idx)">
+                      <i class="fa fa-trash"></i>
                     </button>
                   </td>
                 </tr>
@@ -278,26 +282,30 @@ export default {
     },
     addItem(item) {
       if (!this.request.items) {
-        this.request.items = [];
+        this.$set(this.request, 'items', []); // Используем $set для реактивности
       }
 
-      // Проверим, не добавлен ли уже этот товар
-      const isAlreadyAdded = this.request.items.some(
-          (x) => x.item.id === item.id
-      );
+      const isAlreadyAdded = this.request.items.some(x => x.item.id === item.id);
 
       if (isAlreadyAdded) {
         this.$awn.warning("Этот товар уже в заявке!");
         return;
       }
 
-      this.request.items.push({qty: 1, item: item, comment: null});
+      this.request.items.push({
+        qty: 1,
+        item: {...item}, // Создаем новый объект
+        comment: null
+      });
       this.$awn.success("Товар добавлен!");
       this.checkForChanges();
+      this.$forceUpdate();
     },
+
     delItem(idx) {
       this.request.items.splice(idx, 1);
       this.checkForChanges();
+      this.$forceUpdate();
     },
     getProductSearchValue(result) {
       return result.sku
