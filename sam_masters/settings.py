@@ -229,6 +229,7 @@ GROUP_RESTRICTED_URLS = {
     'work-schedule': [A, B],
     'report-card': [A, B],
     'products-balance': [A, B],
+    'home': [A, B],
 
     'job-report': [A, M],
     'shop-stock': [A, M],
