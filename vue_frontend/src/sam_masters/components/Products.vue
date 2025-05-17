@@ -23,10 +23,12 @@
             <!-- Кнопки добавления -->
             <div class="row mb-2">
               <div class="col-12 mt-2">
-                <button class="btn btn-info" data-toggle="modal" data-target="#add-product-modal">
+                <button class="btn btn-info" data-toggle="modal" data-target="#add-product-modal"
+                        title="Добавить товар в текущую группу">
                   <i class="fa-solid fa-plus"></i> Добавить товар
                 </button>
-                <button class="btn btn-info ml-2" data-toggle="modal" data-target="#add-group-modal">
+                <button class="btn btn-info ml-2" data-toggle="modal" data-target="#add-group-modal"
+                        title="Создать новую группу продуктов">
                   <i class="fa-solid fa-plus"></i> Добавить группу
                 </button>
               </div>
@@ -39,7 +41,9 @@
                   <div class="card-header">Групповое редактирование</div>
                   <div class="card-body">
                     <div class="row align-items-center">
+                      <!-- Столбец -->
                       <div class="col-md-2">
+                        <label class="form-label small">Колонка</label>
                         <select v-model="groupColumn" class="form-control form-control-sm">
                           <option value="price">Цена</option>
                           <option value="discount1">Скидка1</option>
@@ -47,31 +51,44 @@
                           <option value="stock">Остаток</option>
                         </select>
                       </div>
+
+                      <!-- Операция -->
                       <div class="col-md-2">
+                        <label class="form-label small">Операция</label>
                         <select v-model="groupOperation" class="form-control form-control-sm">
-                          <option value="set">Сделать равными</option>
-                          <option value="increase">Увеличить на</option>
-                          <option value="decrease">Уменьшить на</option>
-                          <option value="percent">Изменить в %</option>
+                          <option value="set" title="Установить указанное значение">Сделать равными</option>
+                          <option value="increase" title="Прибавить указанное значение">Увеличить на</option>
+                          <option value="decrease" title="Уменьшить на указанное значение">Уменьшить на</option>
+                          <option value="percent" title="Процент от указанного значения">Изменить в %</option>
                         </select>
                       </div>
+
+                      <!-- Значение -->
                       <div class="col-md-2">
+                        <label class="form-label small">Значение</label>
                         <input v-model="groupValue" type="number" class="form-control form-control-sm"
                                placeholder="Значение">
                       </div>
+
+                      <!-- Кнопки -->
                       <div class="col-md-2">
-                        <button class="btn btn-z btn-primary" @click="applyGroupOperation">
+                        <label class="form-label small d-block invisible">Действия</label>
+                        <button class="btn btn-z btn-primary" @click="applyGroupOperation"
+                                title="Применить операцию к колонке">
                           <i class="fa-solid fa-check"></i> Применить
                         </button>
                       </div>
                       <div class="col-md-2">
-                        <button class="btn btn-z btn-secondary" @click="resetChanges">
+                        <label class="form-label small d-block invisible">Сброс</label>
+                        <button class="btn btn-z btn-secondary" @click="resetChanges"
+                                title="Сбросить все данные в таблице">
                           <i class="fa-solid fa-rotate-left"></i> Сбросить
                         </button>
                       </div>
-
                       <div class="col-md-2">
-                        <button class="btn btn-z btn-success" @click="saveProducts()">
+                        <label class="form-label small d-block invisible">Сохранение</label>
+                        <button class="btn btn-z btn-success" @click="saveProducts()"
+                                title="Сохранить изенения в таблице">
                           <i class="fa-solid fa-floppy-disk"></i> Сохранить БД
                         </button>
                       </div>
@@ -197,7 +214,8 @@
       <div class="modal-dialog" role="document">
         <div class="modal-content">
           <div class="modal-header">
-            <h5 class="modal-title" id="add-product-modal-lbl">Добавить продукт</h5>
+            <h5 class="modal-title" id="add-product-modal-lbl" title="Добавить товар в текущую группу">Добавить
+              продукт</h5>
             <button type="button" class="close" data-dismiss="modal" aria-label="Close">
               <span aria-hidden="true">&times;</span>
             </button>
@@ -244,7 +262,7 @@
       <div class="modal-dialog" role="document">
         <div class="modal-content">
           <div class="modal-header">
-            <h5 class="modal-title" id="add-group-modal-lbl">Добавить группу</h5>
+            <h5 class="modal-title" id="add-group-modal-lbl" title="Создать новую группу продуктов">Добавить группу</h5>
             <button type="button" class="close" data-dismiss="modal" aria-label="Close">
               <span aria-hidden="true">&times;</span>
             </button>
@@ -314,6 +332,7 @@ const ButtonRenderer = {
   data() {
     return {
       hotInstance: null,
+      groupValue: 100,
       TD: null,
       row: null,
       col: null,
@@ -365,6 +384,7 @@ export default {
       settings: {
         height: 'auto',
         manualColumnResize: true,
+        rowHeights: 25,
         dropdownMenu: {
           items: {
             option1: {
@@ -428,13 +448,14 @@ export default {
         return;
       }
 
-      const value = parseFloat(this.groupValue) || 0;
+      const value = parseFloat(this.groupValue) || 0; // По умолчанию 100%
       const column = this.groupColumn;
       const operation = this.groupOperation;
 
       this.products.forEach(product => {
         let currentValue, fieldName;
 
+        // Определяем поле для редактирования в зависимости от типа продукта
         if (this.category.product_type === 'S') {
           if (column === 'price') fieldName = 'price2';
           else if (column === 'discount1') fieldName = 'price2_d';
@@ -449,27 +470,55 @@ export default {
 
         currentValue = parseFloat(product[fieldName]) || 0;
 
+        // Объявляем переменные, которые могут понадобиться в case блоках
+        let newValue;
+        let multiplier;
+
         switch (operation) {
-          case 'set':
+          case 'set': {
             product[fieldName] = column === 'stock' ? Math.round(value) : value;
             break;
-          case 'increase':
-            product[fieldName] = column === 'stock'
-                ? Math.round(currentValue + value)
-                : currentValue + value;
-            break;
-          case 'decrease':
-            product[fieldName] = column === 'stock'
-                ? Math.max(0, Math.round(currentValue - value))
-                : Math.max(0, currentValue - value);
-            break;
-          case 'percent':
+          }
+          case 'increase': {
             if (column === 'stock') {
-              product[fieldName] = Math.round(currentValue * (1 + value / 100));
+              product[fieldName] = Math.round(currentValue + value);
             } else {
-              const newValue = currentValue * (1 + value / 100);
+              product[fieldName] = currentValue + value;
+              // Округляем до 0.5 для цен и скидок
+              if (['price', 'discount1', 'discount2'].includes(column)) {
+                product[fieldName] = Math.round(product[fieldName] * 2) / 2;
+              }
+            }
+            break;
+          }
+          case 'decrease': {
+            if (column === 'stock') {
+              product[fieldName] = Math.max(0, Math.round(currentValue - value));
+            } else {
+              product[fieldName] = Math.max(0, currentValue - value);
+              // Округляем до 0.5 для цен и скидок
+              if (['price', 'discount1', 'discount2'].includes(column)) {
+                product[fieldName] = Math.round(product[fieldName] * 2) / 2;
+              }
+            }
+            break;
+          }
+          case 'percent': {
+            if (value === 100) break; // Если 100%, ничего не меняем
+
+            multiplier = value / 100;
+
+            if (column === 'stock') {
+              newValue = currentValue * multiplier;
+              product[fieldName] = Math.round(newValue);
+            } else {
+              newValue = currentValue * multiplier;
+              // Округляем до 0.5 для цен и скидок
               product[fieldName] = Math.round(newValue * 2) / 2;
             }
+            break;
+          }
+          default:
             break;
         }
       });
@@ -477,7 +526,6 @@ export default {
       this.$refs.hotTableComponent.hotInstance.loadData(this.products);
       this.$awn.success('Изменения применены');
     },
-
     setChecked(key, options) {
       let idx;
       if (options[0].start.col === 1) {
