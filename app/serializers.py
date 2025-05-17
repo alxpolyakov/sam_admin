@@ -38,6 +38,7 @@ class ProductSerializer(serializers.ModelSerializer):
     group_name = serializers.SerializerMethodField('get_group_name')
     type = serializers.SerializerMethodField('get_type')
     is_discounted = serializers.SerializerMethodField('get_is_discounted')
+    is_unlimited = serializers.SerializerMethodField('get_is_unlimited')
     price1 = serializers.SerializerMethodField('get_price1')
     price2 = serializers.SerializerMethodField('get_price2')
     price1_d = serializers.SerializerMethodField('get_price1_d')
@@ -78,6 +79,9 @@ class ProductSerializer(serializers.ModelSerializer):
     def get_is_discounted(self, obj):
         return obj.group.is_discounted
 
+    def get_is_unlimited(self, obj):
+        return obj.group.is_unlimited
+
     def get_type(self, obj):
         return obj.group.product_type
 
@@ -105,7 +109,7 @@ class ProductSerializer(serializers.ModelSerializer):
                   'price2', 'type',
                   'price1_d', 'price2_d',
                   'price1_d2', 'price2_d2',
-                  'is_active', 'is_discounted']
+                  'is_active', 'is_discounted', 'is_unlimited']
 
 
 class KeyTypeSerializer(serializers.ModelSerializer):
@@ -125,13 +129,13 @@ class KeyTypeSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = KeyType
-        fields = ['id', 'name', 'is_internal', 'is_active', 'product_type', 'percent', 'is_discounted']
+        fields = ['id', 'name', 'is_internal', 'is_active', 'product_type', 'percent', 'is_discounted', 'is_unlimited']
 
 
 class KeyTypeEditSerializer(serializers.ModelSerializer):
     class Meta:
         model = KeyType
-        fields = ['id', 'name', 'is_active', 'product_type', 'percent', 'is_discounted']
+        fields = ['id', 'name', 'is_active', 'product_type', 'percent', 'is_discounted', 'is_unlimited']
 
 
 class ShopSerializer(serializers.ModelSerializer):
@@ -204,7 +208,10 @@ class OrderSerializer(serializers.ModelSerializer):
         return
 
     def get_user(self, obj):
-        return {'id': obj.user.id, 'username': obj.user.username}
+        if obj.user is not None:
+            return {'id': obj.user.id, 'username': obj.user.username}
+        else:
+            return {'id': False, 'username': 'Не найден'}
 
     def get_name(self, obj):
         return obj.product.sku

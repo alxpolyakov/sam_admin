@@ -49,8 +49,8 @@
 
           <!-- Индикатор текущего режима фильтрации -->
           <div class="list-group-item p-1 ml-3">
-            <span class="badge badge-pill">
-              {{ user.is_capital ? 'Минск' : 'Регионы' }}
+            <span class="badge badge-pill" style="color: darkgrey">
+              График работы по {{ user.is_capital ? 'Минску' : 'Регионам' }}
             </span>
           </div>
         </div>
@@ -58,35 +58,44 @@
     </div>
 
     <div class="mt-2">
-      <div class="table-responsive tbl-scroll ">
-        <table class="table table-striped table-sm"
+      <div class="table-responsive">
+        <table class="table table-sm fixed-layout"
                v-if="Object.keys(schedule).length">
           <thead>
           <tr>
-            <th class="align-content-center">№</th>
-            <th class="align-content-center">Сотрудник/Мастерская</th>
+            <th class="align-middle bg-secondary text-white">№</th>
+            <th class="align-middle bg-secondary text-white">Сотрудник/Мастерская</th>
             <th v-for="(x, idx) in schedule.dates"
-                :key="idx">
-              <div v-text="x.text" :class="(x.dow === 0 || x.dow === 6)?'rest':''"></div>
+                :key="idx"
+                :class="['align-middle', (x.dow === 0 || x.dow === 6)?'bg-danger text-white':'bg-secondary text-white']">
+              <div v-text="x.text"></div>
             </th>
           </tr>
           </thead>
           <tbody v-if="showRows">
-          <tr v-for="(x, num) in schedule.users" :key="x.id" :class="(user.id === x.id)?'currentUser':''">
-            <td v-text="num+1" class="sticky-first-col" style="width: 20px"></td>
-            <td class="sticky-second-col">
-              {{ x.username }}
+          <tr v-for="(x, num) in schedule.users"
+              :key="x.id"
+              :class="{'bg-purple': num % 2 === 0, 'bg-white': num % 2 !== 0, 'bg-warning': user.id === x.id}">
+            <td class="align-middle"
+                :class="{'bg-purple': num % 2 === 0, 'bg-white': num % 2 !== 0, 'bg-warning': user.id === x.id}">
+              {{ num + 1 }}
             </td>
-            <td v-for="(r, _i) in x.assign" :key="_i" style="max-width: 100px">
+            <td class="align-middle"
+                :class="{'bg-purple': num % 2 === 0, 'bg-white': num % 2 !== 0, 'bg-warning': user.id === x.id}">
+              <span class="username-cell">{{ x.username }}</span>
+            </td>
+            <td v-for="(r, _i) in x.assign"
+                :key="_i"
+                class="align-middle">
               <div class="form-group mb-0">
-  <span>
-    <span v-if="r.shop_id===null"></span>
-    <span v-else-if="r.shop_id===-3">Больничный</span>
-    <span v-else-if="r.shop_id===-1">Выходной</span>
-    <span v-else-if="r.shop_id===-2">Отпуск</span>
-    <span v-else v-text="schedule.shop_x[r.shop_id].name"
-          :title="schedule.shop_x[r.shop_id].name"></span>
-  </span>
+              <span>
+                <span v-if="r.shop_id===null"></span>
+                <span v-else-if="r.shop_id===-3">Больничный</span>
+                <span v-else-if="r.shop_id===-1">Выходной</span>
+                <span v-else-if="r.shop_id===-2">Отпуск</span>
+                <span v-else v-text="schedule.shop_x[r.shop_id].name"
+                      :title="schedule.shop_x[r.shop_id].name"></span>
+              </span>
               </div>
             </td>
           </tr>
@@ -196,89 +205,150 @@ export default {
 }
 </script>
 
+
 <style scoped>
-table {
-  min-width: 1000px;
-}
-
-th:nth-child(1),
-td:nth-child(1) {
-  width: 20px !important; /* № */
-  min-width: 20px !important;
-  max-width: 20px !important;
-}
-
-th:nth-child(2),
-td:nth-child(2) {
-  width: 250px !important; /* Сотрудник/Мастерская */
-  min-width: 250px !important;
-  max-width: 250px !important;
-}
-
-/* Остальные колонки (даты) будут равномерно распределены */
-th:nth-child(n+3),
-td:nth-child(n+3) {
-  width: auto;
-  min-width: 200px; /* Минимальная ширина для дат */
-  max-width: 200px; /* Максимальная (если нужно ограничить) */
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap; /* Запрещаем перенос текста */
-}
-
-.tbl-scroll {
-  width: 100%;
-  overflow-x: auto;
-  overflow-y: auto;
-  max-height: 75vh;
-}
-
-.rest {
-  color: #e33f4f;
-}
-
-.currentUser td {
-  background-color: yellow;
-}
-
 .list-group-item {
   border: 0;
 }
 
-.sticky-first-col {
+table.fixed-layout {
+  table-layout: fixed;
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+/* Фиксированные ширины столбцов */
+th:nth-child(1),
+td:nth-child(1) {
+  width: 12px !important;
+  min-width: 12px !important;
+  max-width: 12px !important;
+}
+
+th:nth-child(2),
+td:nth-child(2) {
+  width: 60px !important;
+  min-width: 60px !important;
+  max-width: 60px !important;
+}
+
+/* Остальные колонки (даты) */
+th:nth-child(n+3),
+td:nth-child(n+3) {
+  width: 100px !important;
+  min-width: 100px !important;
+  max-width: 100px !important;
+  word-wrap: break-word;
+  white-space: normal;
+}
+
+/* Стили для строк и заголовков */
+.bg-purple {
+  background-color: #e6e6fa;
+}
+
+.bg-secondary {
+  background-color: #798085 !important;
+}
+
+.bg-danger {
+  background-color: #ec6471 !important;
+}
+
+.bg-warning {
+  background-color: #ffc107 !important;
+}
+
+.table-responsive {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  max-height: calc(100vh - 150px);
+  position: relative;
+}
+
+/* Фиксированный заголовок */
+thead th {
   position: sticky;
-  left: 1px;
-  background-color: white;
-  z-index: 1;
+  top: 0;
+  z-index: 10;
 }
 
-.sticky-second-col {
-  position: sticky;
-  left: 22px;
-  background-color: white;
-  z-index: 1;
-  width: 14%;
-  max-width: 250px;
+/* Вертикальное выравнивание для всех ячеек */
+th, td {
+  vertical-align: middle !important;
 }
 
-.table thead th {
-  position: sticky;
-  top: 1px;
-  background-color: white;
-  z-index: 2;
+/* Адаптивность для мобильных */
+@media (min-width: 500px) and (max-width: 1250px) {
+  .table-responsive {
+    font-size: 0.5rem !important;
+    width: 100%;
+    overflow-x: visible;
+    max-height: none;
+    line-height: 1.1;
+  }
+
+  table.fixed-layout {
+    width: 100%;
+  }
+
+  th, td {
+    padding: 0.08rem !important; /* Еще меньше отступы */
+  }
+
+  /* Первая колонка (номера) */
+  th:nth-child(1),
+  td:nth-child(1) {
+    width: 4% !important;
+    min-width: 15px !important;
+    font-size: 0.5rem !important;
+  }
+
+  /* Вторая колонка (имена сотрудников) */
+  th:nth-child(2),
+  td:nth-child(2) {
+    width: 12% !important;
+    min-width: 50px !important;
+    overflow: hidden; /* Скрываем выходящий текст */
+    font-size: 0.5rem !important;
+  }
+
+  /* Специальные стили для имен сотрудников */
+  td:nth-child(2) {
+    max-width: 0; /* Необходимо для работы ellipsis */
+    font-size: 0.5rem !important;
+  }
+
+  /* Ячейки дней недели */
+  th:nth-child(n+3),
+  td:nth-child(n+3) {
+    width: calc(84% / 7) !important;
+    min-width: 25px !important;
+    word-break: break-word;
+    white-space: normal;
+    text-align: center;
+    padding: 0.05rem !important;
+    font-size: 0.5rem !important;
+  }
+
+  /* Общие стили текста */
+  td span {
+    display: inline-block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: 0.5rem !important;
+    line-height: 1.1;
+  }
+
+  /* Дополнительные гарантии для длинных имен */
+  .username-cell {
+    display: inline-block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
 }
 
-.badge {
-  font-size: 0.9rem;
-  padding: 0.5em 0.75em;
-}
-
-.btn-z {
-  width: 34px;
-  height: 34px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-}
 </style>

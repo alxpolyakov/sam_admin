@@ -225,6 +225,7 @@ saveGroupnewProduct
                 <th>Тип</th>
                 <th>Процент рабочего</th>
                 <th>Со скидкой</th>
+                <th style="width: 35px; font-size: 16px" title="Бесконечное количество">∞</th>
                 <th></th>
               </tr>
               </thead>
@@ -246,6 +247,9 @@ saveGroupnewProduct
                 </td>
                 <td>
                   <input type="checkbox" v-model="c.is_discounted" class="form-check" size="3">
+                </td>
+                <td>
+                  <input type="checkbox" v-model="c.is_unlimited" class="form-check" size="3">
                 </td>
                 <td class="btn-group-xs nowrap">
                   <button class="btn btn-xs btn-primary" @click="saveGroup(c)">

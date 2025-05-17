@@ -141,6 +141,7 @@ class KeyType(models.Model):
     product_type = models.CharField(max_length=2, null=True, blank=True, choices=PRODUCT_TYPE_CHOICES)
     ordering = models.PositiveSmallIntegerField(default=0)
     is_discounted = models.BooleanField(default=True)
+    is_unlimited = models.BooleanField(default=False)
 
     def save(
             self, force_insert=False, force_update=False, using=None, update_fields=None
