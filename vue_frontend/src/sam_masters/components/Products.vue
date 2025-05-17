@@ -1,4 +1,3 @@
-saveGroupnewProduct
 <template>
   <div class="container">
     <div class="row">
@@ -20,143 +19,68 @@ saveGroupnewProduct
                 </select>
               </div>
             </div>
+
+            <!-- Кнопки добавления -->
             <div class="row mb-2">
-              <div class="col-2 ">
-                <label class="col-form-label control-label">
-                  Цена (%)
-                </label>
-                <div class="input-group">
-                  <input v-model="newPrice" type="number" class="form-control">
-                  <div class="input-group-append">
-                    <button class="btn btn-secondary" type="button"
-                            @click="setPrice()">Ok
-                    </button>
-                  </div>
-                </div>
-              </div>
-              <div class="col-2">
-                <label class="col-form-label control-label">
-                  Скидка-1 (%)
-                </label>
-                <div class="input-group">
-                  <input v-model="multi_d" type="number" class="form-control">
-                  <div class="input-group-append">
-                    <button class="btn btn-secondary" type="button"
-                            @click="setDiscount(1)">Ok
-                    </button>
-                  </div>
-                </div>
-              </div>
-              <div class="col-2">
-                <label class="col-form-label control-label">
-                  Скидка-2 (%)
-                </label>
-                <div class=" input-group">
-                  <input v-model="multi_d2" type="number" class="form-control">
-                  <div class="input-group-append">
-                    <button class="btn btn-secondary" @click="setDiscount(2)" type="button">Ok</button>
-                  </div>
-                </div>
-              </div>
-              <div class="col-2">
-                <label class="col-form-label control-label">Остаток</label>
-                <div class=" input-group">
-                  <input v-model="stock" type="number" class="form-control">
-                  <div class="input-group-append">
-                    <button class="btn btn-secondary" @click="setStock()" type="button">Ok</button>
-                  </div>
-                </div>
-              </div>
-              <div class="col-4 text-justify mt-1">
-                <label class="d-block">&nbsp;</label>
-                <button class="btn btn-info" data-toggle="modal" data-target="#add-product-modal">+&nbsp;товар</button>
-                &nbsp;
-                <div class="modal fade" id="add-product-modal" tabindex="-1" role="dialog"
-                     aria-labelledby="add-product-modal-lbl" aria-hidden="true">
-                  <div class="modal-dialog" role="document">
-                    <div class="modal-content">
-                      <div class="modal-header">
-                        <h5 class="modal-title" id="add-product-modal-lbl">Добавить продукт</h5>
-                        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                          <span aria-hidden="true">&times;</span>
-                        </button>
-                      </div>
-                      <div class="modal-body text-left">
-                        <div class="form-group">
-                          <label>Тип</label>
-                          <select v-model="newProduct.group" class="form-control">
-                            <option v-for="x in categories" :key="x.id" :value="x.id" v-text="x.name"></option>
-                          </select>
-                        </div>
-                        <div class="form-group">
-                          <label>Артикул</label>
-                          <input type="text" class="form-control" v-model="newProduct.sku">
-                        </div>
-                        <div class="form-group">
-                          <label>Цена</label>
-                          <input type="text" class="form-control" v-model="newProduct.price">
-                        </div>
-                        <div class="form-group">
-                          <label>Скидка</label>
-                          <input type="text" class="form-control" v-model="newProduct.price_d">
-                        </div>
-                        <div class="form-group">
-                          <label>Скидка 2</label>
-                          <input type="text" class="form-control" v-model="newProduct.price_d2">
-                        </div>
-                        <div class="form-group">
-                          <label>Количество</label>
-                          <input type="text" class="form-control" v-model="newProduct.in_stock">
-                        </div>
-                      </div>
-                      <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary" data-dismiss="modal">Закрыть</button>
-                        <button type="button" class="btn btn-primary" @click="addProduct()">Добавить</button>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-                <button class="btn btn-info" data-toggle="modal" data-target="#add-group-modal">+&nbsp;группа</button>
-                &nbsp;
-                <div class="modal fade" id="add-group-modal" tabindex="-1" role="dialog"
-                     aria-labelledby="add-group-modal-lbl"
-                     aria-hidden="true">
-                  <div class="modal-dialog" role="document">
-                    <div class="modal-content">
-                      <div class="modal-header">
-                        <h5 class="modal-title" id="add-group-modal-lbl">Добавить группу</h5>
-                        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                          <span aria-hidden="true">&times;</span>
-                        </button>
-                      </div>
-                      <div class="modal-body text-left">
-                        <div class="form-group">
-                          <label>Название</label>
-                          <input type="text" class="form-control" v-model="newGroup.name">
-                        </div>
-                        <div class="form-group">
-                          <label>Процент мастера</label>
-                          <input type="number" class="form-control" v-model="newGroup.percent">
-                        </div>
-                        <div class="form-group">
-                          <label>Тип продукции</label>
-                          <select class="form-control" v-model="newGroup.product_type">
-                            <option></option>
-                            <option value="G">Продажа</option>
-                            <option value="S">Услуга</option>
-                          </select>
-                        </div>
-                      </div>
-                      <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary" data-dismiss="modal">Закрыть</button>
-                        <button type="button" class="btn btn-primary" @click="addGroup()">Добавить</button>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-                <button class="btn btn-primary" @click="saveProducts()">Сохранить</button>
+              <div class="col-12 mt-2">
+                <button class="btn btn-info" data-toggle="modal" data-target="#add-product-modal">
+                  <i class="fa-solid fa-plus"></i> Добавить товар
+                </button>
+                <button class="btn btn-info ml-2" data-toggle="modal" data-target="#add-group-modal">
+                  <i class="fa-solid fa-plus"></i> Добавить группу
+                </button>
               </div>
             </div>
+
+            <!-- Групповое редактирование -->
+            <div class="row mb-2">
+              <div class="col-12">
+                <div class="card">
+                  <div class="card-header">Групповое редактирование</div>
+                  <div class="card-body">
+                    <div class="row align-items-center">
+                      <div class="col-md-2">
+                        <select v-model="groupColumn" class="form-control form-control-sm">
+                          <option value="price">Цена</option>
+                          <option value="discount1">Скидка1</option>
+                          <option value="discount2">Скидка2</option>
+                          <option value="stock">Остаток</option>
+                        </select>
+                      </div>
+                      <div class="col-md-2">
+                        <select v-model="groupOperation" class="form-control form-control-sm">
+                          <option value="set">Сделать равными</option>
+                          <option value="increase">Увеличить на</option>
+                          <option value="decrease">Уменьшить на</option>
+                          <option value="percent">Изменить в %</option>
+                        </select>
+                      </div>
+                      <div class="col-md-2">
+                        <input v-model="groupValue" type="number" class="form-control form-control-sm"
+                               placeholder="Значение">
+                      </div>
+                      <div class="col-md-2">
+                        <button class="btn btn-z btn-primary" @click="applyGroupOperation">
+                          <i class="fa-solid fa-check"></i> Применить
+                        </button>
+                      </div>
+                      <div class="col-md-2">
+                        <button class="btn btn-z btn-secondary" @click="resetChanges">
+                          <i class="fa-solid fa-rotate-left"></i> Сбросить
+                        </button>
+                      </div>
+
+                      <div class="col-md-2">
+                        <button class="btn btn-z btn-success" @click="saveProducts()">
+                          <i class="fa-solid fa-floppy-disk"></i> Сохранить БД
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
             <div class="row mb-3" v-if="category">
               <div class="col-12" v-if="category.product_type === 'S'">
                 <hot-table :data="products" :settings="settings" ref="hotTableComponent"
@@ -267,15 +191,94 @@ saveGroupnewProduct
       </div>
     </div>
 
+    <!-- Модальное окно добавления товара -->
+    <div class="modal fade" id="add-product-modal" tabindex="-1" role="dialog"
+         aria-labelledby="add-product-modal-lbl" aria-hidden="true">
+      <div class="modal-dialog" role="document">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title" id="add-product-modal-lbl">Добавить продукт</h5>
+            <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+              <span aria-hidden="true">&times;</span>
+            </button>
+          </div>
+          <div class="modal-body text-left">
+            <div class="form-group">
+              <label>Тип</label>
+              <select v-model="newProduct.group" class="form-control">
+                <option v-for="x in categories" :key="x.id" :value="x.id" v-text="x.name"></option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Артикул</label>
+              <input type="text" class="form-control" v-model="newProduct.sku">
+            </div>
+            <div class="form-group">
+              <label>Цена</label>
+              <input type="text" class="form-control" v-model="newProduct.price">
+            </div>
+            <div class="form-group">
+              <label>Скидка</label>
+              <input type="text" class="form-control" v-model="newProduct.price_d">
+            </div>
+            <div class="form-group">
+              <label>Скидка 2</label>
+              <input type="text" class="form-control" v-model="newProduct.price_d2">
+            </div>
+            <div class="form-group">
+              <label>Количество</label>
+              <input type="text" class="form-control" v-model="newProduct.in_stock">
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-dismiss="modal">Закрыть</button>
+            <button type="button" class="btn btn-primary" @click="addProduct()">Добавить</button>
+          </div>
+        </div>
+      </div>
+    </div>
 
+    <!-- Модальное окно добавления группы -->
+    <div class="modal fade" id="add-group-modal" tabindex="-1" role="dialog"
+         aria-labelledby="add-group-modal-lbl" aria-hidden="true">
+      <div class="modal-dialog" role="document">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title" id="add-group-modal-lbl">Добавить группу</h5>
+            <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+              <span aria-hidden="true">&times;</span>
+            </button>
+          </div>
+          <div class="modal-body text-left">
+            <div class="form-group">
+              <label>Название</label>
+              <input type="text" class="form-control" v-model="newGroup.name">
+            </div>
+            <div class="form-group">
+              <label>Процент мастера</label>
+              <input type="number" class="form-control" v-model="newGroup.percent">
+            </div>
+            <div class="form-group">
+              <label>Тип продукции</label>
+              <select class="form-control" v-model="newGroup.product_type">
+                <option></option>
+                <option value="G">Продажа</option>
+                <option value="S">Услуга</option>
+              </select>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-dismiss="modal">Закрыть</button>
+            <button type="button" class="btn btn-primary" @click="addGroup()">Добавить</button>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
-
 </template>
 
 <script>
 const categories = JSON.parse(document.getElementById('key-types').innerText)
-// const products = JSON.parse(document.getElementById('AllProducts').innerText)
-// const productX = {}
 const axios = require('axios')
 axios.defaults.xsrfHeaderName = "X-CSRFToken";
 axios.defaults.xsrfCookieName = 'csrftoken';
@@ -288,41 +291,28 @@ import NProgress from 'nprogress';
 import 'nprogress/nprogress.css';
 
 import {
-  registerCellType, // cell types' registering function
+  registerCellType,
   NumericCellType,
   CheckboxCellType,
 } from 'handsontable/cellTypes';
 
 import {
-  registerPlugin, // plugins' registering function
+  registerPlugin,
   UndoRedo,
 } from 'handsontable/plugins';
-// import Handsontable from "handsontable";
 
 registerCellType(NumericCellType);
 registerCellType(CheckboxCellType)
 registerPlugin(UndoRedo);
-
 registerAllModules()
 
-
 const ButtonRenderer = {
-  // template: '<div><i style="color: #a9a9a9">Row: {{row}}, column: {{col}},</i> value: {{value}}</div>',
   template: `
     <div class="btn-group-xs">
       <button class="btn btn-xs btn-danger" @click="deleteRow(row)"><i class="fa-solid fa-trash"></i></button>
     </div>`,
   data() {
     return {
-      // We'll need to define properties in our data object,
-      // corresponding to all of the data being injected from
-      // the BaseEditorComponent class, which are:
-      // - hotInstance (instance of Handsontable)
-      // - row (row index)
-      // - col (column index)
-      // - prop (column property name)
-      // - TD (the HTML cell element)
-      // - cellProperties (the cellProperties object for the edited cell)
       hotInstance: null,
       TD: null,
       row: null,
@@ -342,12 +332,16 @@ const ButtonRenderer = {
   }
 };
 
-
 export default {
   name: 'Products',
   components: {HotColumn, HotTable, ButtonRenderer},
   data() {
     return {
+      groupOperation: 'set',
+      groupColumn: 'price',
+      groupValue: 0,
+      originalProductsData: null,
+
       newGroup: {
         name: null,
         percent: 0,
@@ -363,15 +357,11 @@ export default {
         is_active: true,
         in_stock: 0
       },
-      newPrice: 0,
-      stock: 0,
       staticRoot: '',
       categories: categories,
       products: [],
       category: null,
       catID: null,
-      multi_d: 100,
-      multi_d2: 100,
       settings: {
         height: 'auto',
         manualColumnResize: true,
@@ -390,24 +380,16 @@ export default {
         afterGetColHeader(col, TH) {
           if (col < 1 || col >= 3) {
             const button = TH.querySelector('.changeType');
-
             if (!button) {
               return;
             }
-
             button.parentElement.removeChild(button);
           }
         },
         licenseKey: 'non-commercial-and-evaluation',
-        // colWidths: [250, 60, 90, 100, 100],
-        // columns: [
-        //   {data: 'sku', },
-        //   {data: 'is_active', type: 'checkbox'}
-        // ]
       },
       cbSettings: {
         type: 'checkbox',
-
       },
       btnSettings: {
         cellProperties: {
@@ -420,24 +402,84 @@ export default {
           pattern: '00.00',
           culture: 'ru-RU',
         }
-
       }
     }
   },
   mounted() {
-
     if (this.categories.length > 0) {
       this.catID = this.categories[0].id
       this.setCategory()
-
     }
   },
   methods: {
+    resetChanges() {
+      if (this.originalProductsData) {
+        this.products = JSON.parse(JSON.stringify(this.originalProductsData));
+        this.$refs.hotTableComponent.hotInstance.loadData(this.products);
+        this.$awn.success('Изменения сброшены');
+      } else {
+        this.$awn.warning('Нет данных для сброса');
+      }
+    },
+
+    applyGroupOperation() {
+      if (!this.products || this.products.length === 0) {
+        this.$awn.warning('Нет данных для редактирования');
+        return;
+      }
+
+      const value = parseFloat(this.groupValue) || 0;
+      const column = this.groupColumn;
+      const operation = this.groupOperation;
+
+      this.products.forEach(product => {
+        let currentValue, fieldName;
+
+        if (this.category.product_type === 'S') {
+          if (column === 'price') fieldName = 'price2';
+          else if (column === 'discount1') fieldName = 'price2_d';
+          else if (column === 'discount2') fieldName = 'price2_d2';
+          else if (column === 'stock') fieldName = 'shop_stock';
+        } else {
+          if (column === 'price') fieldName = 'price1';
+          else if (column === 'discount1') fieldName = 'price1_d';
+          else if (column === 'discount2') fieldName = 'price1_d2';
+          else if (column === 'stock') fieldName = 'shop_stock';
+        }
+
+        currentValue = parseFloat(product[fieldName]) || 0;
+
+        switch (operation) {
+          case 'set':
+            product[fieldName] = column === 'stock' ? Math.round(value) : value;
+            break;
+          case 'increase':
+            product[fieldName] = column === 'stock'
+                ? Math.round(currentValue + value)
+                : currentValue + value;
+            break;
+          case 'decrease':
+            product[fieldName] = column === 'stock'
+                ? Math.max(0, Math.round(currentValue - value))
+                : Math.max(0, currentValue - value);
+            break;
+          case 'percent':
+            if (column === 'stock') {
+              product[fieldName] = Math.round(currentValue * (1 + value / 100));
+            } else {
+              const newValue = currentValue * (1 + value / 100);
+              product[fieldName] = Math.round(newValue * 2) / 2;
+            }
+            break;
+        }
+      });
+
+      this.$refs.hotTableComponent.hotInstance.loadData(this.products);
+      this.$awn.success('Изменения применены');
+    },
 
     setChecked(key, options) {
-
       let idx;
-      console.log(options[0].start)
       if (options[0].start.col === 1) {
         idx = 'is_active'
       } else if (options[0].start.col === 2) {
@@ -451,9 +493,9 @@ export default {
         this.$refs.hotTableComponent.hotInstance.loadData(this.products)
       }
     },
+
     setUnChecked(key, options) {
       let idx;
-      console.log(options[0].start)
       if (options[0].start.col === 1) {
         idx = 'is_active'
       } else if (options[0].start.col === 2) {
@@ -467,71 +509,51 @@ export default {
         this.$refs.hotTableComponent.hotInstance.loadData(this.products)
       }
     },
+
     deleteProductByIndex(idx) {
-      let self = this
-      let product = self.products[idx]
-      axios.delete(`/api/product/${product.id}/`).then(function () {
-        self.$awn.success('Продукт успешно удален')
-        self.getProducts()
-      }).catch(function (err) {
-        self.$awn.warning(err.response.data.message || 'Для данного продукта(услуги) оформлены продажи')
-      })
+      let self = this;
+      let product = self.products[idx];
+
+      this.$awn.confirm('Вы действительно хотите удалить продукт?', async () => {
+        try {
+          await axios.delete(`/api/product/${product.id}/`);
+          self.$awn.success('Продукт успешно удален');
+          self.getProducts(); // Обновляем список продуктов
+        } catch (err) {
+          self.$awn.warning(err.response?.data?.message || 'Для данного продукта(услуги) оформлены продажи');
+        }
+      });
     },
+
     deleteCategory(grp) {
       let self = this;
-      axios.delete(`/api/group/${grp.id}/edit/`).then(function () {
-        self.$awn.success('Группа удалена')
-        let n;
-        for (let c = 0; c < self.categories.length; c++) {
-          if (self.categories[c].id === grp.id) {
-            n = c;
-            break
+      this.$awn.confirm('Вы действительно хотите удалить группу?', async () => {
+        try {
+          await axios.delete(`/api/group/${grp.id}/edit/`);
+
+          // Обновляем список групп
+          const response = await axios.get('/api/group/');
+          self.categories = response.data;
+
+          self.$awn.success('Группа удалена');
+
+          // Обрабатываем случай, если удалили текущую выбранную группу
+          if (self.catID === grp.id) {
+            if (self.categories.length > 0) {
+              self.catID = self.categories[0].id;
+              self.setCategory();
+            } else {
+              self.catID = null;
+              self.category = null;
+              self.products = [];
+            }
           }
+        } catch (err) {
+          self.$awn.alert(err.response?.data?.error || 'Не удалось удалить группу');
         }
-        if (n) {
-          self.categories.splice(n, 1);
-        }
-      }).catch(function (err) {
-        self.$awn.alert(err.response.data.error)
-      })
+      });
+    },
 
-    },
-    setPrice() {
-      let pt = this.category.product_type
-      let multi = parseFloat(this.newPrice) // теперь это процент, а не абсолютное значение
-      this.products.forEach(function (p) {
-        if (pt === 'S') {
-          p.price2 = Math.round(p.price2 * 2 * multi / 100) / 2
-        } else {
-          p.price1 = Math.round(p.price1 * 2 * multi / 100) / 2
-        }
-      })
-      this.$refs.hotTableComponent.hotInstance.loadData(this.products)
-    },
-    setDiscount(col) {
-      let multi
-      let suffix = '_d'
-      if (col == 1) {
-        multi = this.multi_d
-      } else if (col === 2) {
-        multi = this.multi_d2
-        suffix = '_d2'
-      }
-      this.products.forEach(function (p) {
-        p['price1' + suffix] = Math.round(p.price1 * 2 * multi / 100) / 2
-        p['price2' + suffix] = Math.round(p.price2 * 2 * multi / 100) / 2
-      })
-      this.$refs.hotTableComponent.hotInstance.loadData(this.products)
-    },
-    setStock() {
-      let self = this
-      this.products.forEach(function (p) {
-        console.log(self)
-        p.shop_stock = self.stock;
-      })
-      self.$refs.hotTableComponent.hotInstance.loadData(self.products)
-
-    },
     getProducts() {
       NProgress.start();
       let url = `/api/products/`
@@ -551,14 +573,14 @@ export default {
 
       axios.get(url).then(function (resp) {
         self.products = resp.data
-        console.log(self.products)
+        self.originalProductsData = JSON.parse(JSON.stringify(resp.data));
         NProgress.done();
         self.$refs.hotTableComponent.hotInstance.loadData(self.products)
-        // self.products.unshift({id: null, name: "Все"})
       }).catch(function (err) {
         console.log(err)
       })
     },
+
     addProduct() {
       let self = this;
       let pt
@@ -584,6 +606,7 @@ export default {
         console.log(err)
       })
     },
+
     saveProducts() {
       let self = this
       axios.post('/api/products/', self.products).then(function () {
@@ -593,19 +616,45 @@ export default {
         console.log(err)
       })
     },
+
     addGroup() {
-      let self = this
+      let self = this;
       axios.put('/api/group/add/', self.newGroup).then(function () {
-        axios.get('/api/group/').then(function (resp) {
-          self.categories = resp.data
-          self.$awn.success('Группа сохранена')
-        }).catch(function (err) {
-          console.log(err)
-        })
+        self.$awn.success('Группа сохранена');
+
+        // Закрываем модальное окно
+        const modalBackdrop = document.querySelector(".modal-backdrop");
+        const addGroupModal = document.getElementById("add-group-modal");
+
+        if (modalBackdrop) modalBackdrop.style.display = "none";
+        if (addGroupModal) {
+          addGroupModal.style.display = "none";
+          addGroupModal.classList.remove("show");
+        }
+
+        // Очищаем форму
+        self.newGroup = {
+          name: null,
+          percent: 0,
+          product_type: null,
+        };
+
+        // Обновляем список групп
+        return axios.get('/api/group/');
+      }).then(function (resp) {
+        self.categories = resp.data;
+
+        // Если это первая добавленная группа, выбираем ее
+        if (self.categories.length === 1) {
+          self.catID = self.categories[0].id;
+          self.setCategory();
+        }
       }).catch(function (err) {
-        console.log(err)
-      })
+        self.$awn.alert(err.response?.data?.error || 'Ошибка при добавлении группы');
+        console.error(err);
+      });
     },
+
     setCategory() {
       this.newProduct.group = this.catID
       for (let c = 0; c < this.categories.length; c++) {
@@ -616,6 +665,7 @@ export default {
         }
       }
     },
+
     saveGroup(grp) {
       let self = this
       axios.post(`/api/group/${grp.id}/edit/`, grp).then(function () {
@@ -637,12 +687,10 @@ export default {
       return 'G'
     }
   },
-
 }
 </script>
 
 <style>
-
 .input-3-digits {
   width: 3rem;
 }
@@ -653,5 +701,18 @@ export default {
 
 .handsontable .btn-group-xs .btn-xs {
   font-size: 0.7rem;
+}
+
+.btn-sm {
+  padding: 0.25rem 0.5rem;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  border-radius: 0.2rem;
+}
+
+.btn-group-xs .btn-xs {
+  padding: 0.1rem 0.25rem;
+  font-size: 0.7rem;
+  line-height: 1.2;
 }
 </style>

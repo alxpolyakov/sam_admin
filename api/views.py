@@ -1859,6 +1859,10 @@ class GroupView(APIView):
         if qs.exists():
             return Response({'error': 'Невозможно удалить группу. Группа содержит %s товаров(услуг)' % (qs.count(),)},
                             status=400)
+        elif not qs.exists():
+            grp.delete()
+            return Response({'message': 'Группа  %s удалена' % (grp.name,)},
+                            status=200)
         return Response({'success': True})
 
 
