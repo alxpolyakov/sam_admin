@@ -413,6 +413,10 @@ class RequestStatisticsView(ListView):
 class OrderRequestView(ProductAddView):
     template_name = 'app/order_request.html'
 
+    def get_queryset(self):
+        qs = Product.objects.filter(type="G", stock_only=True)
+        return qs
+
     def post(self, request, *args, **kwargs):
         shop_id = request.POST.get("shop", None)
         products = request.POST.get("products", None)

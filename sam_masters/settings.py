@@ -196,7 +196,7 @@ EMAIL_HOST_USER = 'info@usadba.by'
 EMAIL_PORT = 465
 EMAIL_USE_TLS = True
 
-MAILS = ['6715562@gmail.com', 'dmitriykozhuh@gmail.com', '']
+MAILS = ['6715562@gmail.com', 'dmitriykozhuh@gmail.com',]
 
 # start --------- настройки доступа к страницам по группам пользователя
 # в настройках используются имена url'ов и данные ('name') в 'auth_group'
