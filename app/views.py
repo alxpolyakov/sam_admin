@@ -369,6 +369,8 @@ class ProductAddView(ListView):
         if product_id is not None and quantity is not None:
             shop = Shop.objects.get(name="Склад")
             product = Product.objects.get(id=product_id)
+            product.stock_qty = (product.stock_qty or 0) + int(quantity)
+            product.save()
             stock, created = ShopStock.objects.get_or_create(shop=shop, product=product)
             stock.in_stock = (stock.in_stock or 0) + int(quantity)
             stock.save()
