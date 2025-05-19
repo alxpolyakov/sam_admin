@@ -20,7 +20,7 @@
       position: fixed;
       right: 24px;
       bottom: 24px;
-      display: none;
+      {#display: none;#}
       z-index: 100;
     }
 
@@ -38,7 +38,7 @@
 {% endblock %}
 {% block content %}
   <h4>Создать заявку на пополнение склада</h4>
-  <div class="container">
+  <div>
     {% if orders %}
       {% for order in orders %}
         <div class="row">
@@ -90,7 +90,7 @@
       </button>
       <div class="col">
         {% if products %}
-          <table class="table table-bordered table-sm">
+          <table class="table table-bordered table-sm" style="width: auto">
             <thead>
             <tr>
               <th scope="col">№</th>
@@ -99,6 +99,7 @@
               <th scope="col">Отгружено</th>
               <th scope="col">Остаток</th>
               <th scope="col">Кол-во</th>
+              <th scope="col"></th>
             </tr>
             </thead>
             <tbody>
@@ -108,13 +109,18 @@
                 <td>{{ product.group_name }}</td>
                 <td>{{ product.sku }}</td>
                 <td>{{ product.ordered }}</td>
-                <td>{{ product.stock_qty }}</td>
+                <td>
+                  <input class="product__qty input-sm form-control" type="number" min="0" name="stock-{{ product.id }}"
+                         value="{{ product.stock_qty }}">
+
+                </td>
                 <td>
                   <div class="form-group small mb-0">
                     <input class="product__qty input-sm form-control" type="number" min="0" name="{{ product.id }}"
                            data-name="{{ product.sku }}" data-suppliers="{{ product.suppliers }}"/>
                   </div>
                 </td>
+                <td></td>
               </tr>
             {% endfor %}
             </tbody>
