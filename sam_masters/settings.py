@@ -12,9 +12,9 @@ https://docs.djangoproject.com/en/4.2/ref/settings/
 
 from pathlib import Path
 import os
+
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
-
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/4.2/howto/deployment/checklist/
@@ -25,10 +25,26 @@ SECRET_KEY = 'django-insecure-%h(ttsjudu$g*^mt(lfs-piz%rf@^ns-fl$a(j=+g_)tn9v83_
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = ['admin-sam-masters.netadmin.by', '127.0.0.1', '192.168.33.49']
-CSRF_ALLOWED_ORIGINS = ['https://admin-sam-masters.netadmin.by', '192.168.33.49']
-CSRF_TRUSTED_ORIGINS = ['https://admin-sam-masters.netadmin.by']
-SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https',)
+ALLOWED_HOSTS = [
+    'admin-sam-masters.netadmin.by',
+    'crm.sam-masters.by',
+    '127.0.0.1',
+    '192.168.33.49',
+    'localhost',
+]
+CSRF_ALLOWED_ORIGINS = [
+    'https://admin-sam-masters.netadmin.by',
+    'https://crm.sam-masters.by/',
+    '192.168.33.49',
+]
+CSRF_TRUSTED_ORIGINS = [
+    'https://admin-sam-masters.netadmin.by',
+    'https://crm.sam-masters.by/',
+]
+SECURE_PROXY_SSL_HEADER = (
+    'HTTP_X_FORWARDED_PROTO',
+    'https',
+)
 
 # Application definition
 
@@ -93,33 +109,31 @@ TEMPLATES = [
 
 WSGI_APPLICATION = 'sam_masters.wsgi.application'
 
-
 # Database
 # https://docs.djangoproject.com/en/1.11/ref/settings/#databases
 
 AUTH_USER_MODEL = 'app.User'
 
 DATABASES = {
-        'default': {
-            'ENGINE': 'django.db.backends.postgresql_psycopg2',
-            'NAME': 'sam_masters',
-            'USER': 'alx',
-            'CONN_MAX_AGE': 0,
-            'PASSWORD': '112211',
-            'HOST': '10.9.0.1',
-            'PORT': '5432',
-        },
-        'old': {
-            'ENGINE': 'django.db.backends.mysql',
-            'NAME': 'sam_masters',
-            'USER': 'samadmin',
-            'CONN_MAX_AGE': 0,
-            'PASSWORD': '112211',
-            'HOST': '127.0.0.1',
-            'PORT': '3306',
-        }
+    'default': {
+        'ENGINE': 'django.db.backends.postgresql_psycopg2',
+        'NAME': 'sam_masters',
+        'USER': 'postgres',
+        'CONN_MAX_AGE': 0,
+        'PASSWORD': '1987',
+        'HOST': 'localhost',
+        'PORT': '5432',
+    },
+    'old': {
+        'ENGINE': 'django.db.backends.mysql',
+        'NAME': 'sam_masters',
+        'USER': 'samadmin',
+        'CONN_MAX_AGE': 0,
+        'PASSWORD': '112211',
+        'HOST': '127.0.0.1',
+        'PORT': '3306',
     }
-
+}
 
 # Password validation
 # https://docs.djangoproject.com/en/1.11/ref/settings/#auth-password-validators
@@ -139,7 +153,6 @@ AUTH_PASSWORD_VALIDATORS = [
     # },
 ]
 
-
 # Internationalization
 # https://docs.djangoproject.com/en/1.11/topics/i18n/
 
@@ -153,7 +166,6 @@ USE_L10N = True
 
 USE_TZ = True
 
-
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/1.11/howto/static-files/
 LOGIN_URL = '/login/'
@@ -162,7 +174,6 @@ LOGOUT_REDIRECT_URL = '/'
 STATIC_ROOT = BASE_DIR / 'static'
 STATIC_URL = '/static/'
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
-
 
 VUE_FRONTEND_DIR = BASE_DIR / "vue_frontend"
 WEBPACK_LOADER = {
@@ -185,7 +196,7 @@ EMAIL_HOST_USER = 'info@usadba.by'
 EMAIL_PORT = 465
 EMAIL_USE_TLS = True
 
-MAILS = ['6715562@gmail.com', 'dmitriykozhuh@gmail.com', '']
+MAILS = ['6715562@gmail.com', 'dmitriykozhuh@gmail.com',]
 
 # start --------- настройки доступа к страницам по группам пользователя
 # в настройках используются имена url'ов и данные ('name') в 'auth_group'
@@ -200,9 +211,9 @@ GROUP_PRIORITY = [M, A, B, S]
 
 # Соответствие групп и домашних страниц
 HOME_PAGES_BY_GROUPS = {
-    M: 'job-report',
+    M: 'home',
     A: 'login-control',
-    B: 'report-card',
+    B: 'work-schedule',
     S: 'report-shops',
 }
 

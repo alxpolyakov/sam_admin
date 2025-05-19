@@ -25,9 +25,12 @@
         ></button>
       </div>
       <div class="col-6 h500">
-        <button v-for="p in categoryProducts" v-text="`${p.sku} [${p.shop_stock} шт]`"
-                class="btn btn-outline-secondary
-              btn-sm mr-1 mt-1" :key="p.id" @click="addItem(p)"
+        <button
+            v-for="p in categoryProducts"
+            v-text="`${p.sku}${!p.is_unlimited ? ` [${p.shop_stock} шт]` : ''}`"
+            class="btn btn-outline-secondary btn-sm mr-1 mt-1"
+            :key="p.id"
+            @click="addItem(p)"
         ></button>
       </div>
     </div>
@@ -94,7 +97,7 @@
           <template slot="suggestion" slot-scope="{ data, htmlText }">
 
 
-            <small class="ml-4 gray small" v-text="`${data.shop_stock} шт`"></small>
+            <small class="ml-4 gray small" v-if="data.is_unlimited === false" v-text="`${data.shop_stock} шт`"></small>
 
             <span class="ml-4" v-html="htmlText"></span>
             <small class="ml-4 gray" v-text="data.group_name"></small>
@@ -293,7 +296,7 @@
               </div>
             </td>
             <td class="text-center">{{ item.total.toFixed(2) }}</td>
-            <td class="text-center">{{ item.worker_sub_total }}</td>
+            <td class="text-center" style="font-weight: bold">{{ item.worker_sub_total }}</td>
             <td>{{ item.user.username }}</td>
             <td :title="formatDate(item.ts)">{{ formatDate(item.ts).split(' ')[1] }}</td>
           </tr>
@@ -305,7 +308,7 @@
             <th colspan="2" class="text-right">Итого</th>
             <th colspan="" class="">{{ (report.total1 + report.total2).toFixed(2) }}</th>
 
-            <td colspan="">{{ report.workerTotal.toFixed(2) }}</td>
+            <td colspan="" style="font-weight: bold">{{ report.workerTotal.toFixed(2) }}</td>
             <td colspan="2"></td>
           </tr>
           <tr>

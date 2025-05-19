@@ -789,7 +789,7 @@ export default {
             self.$awn.success(`Мастер "${worker.username}" удален`);
           }).catch(function (err) {
             console.log(err);
-            self.$awn.alert(`Ошибка при удалении мастера ${worker.username}`);
+            self.$awn.warning(`Ошибка при удалении мастера ${worker.username}, ${err.response.data.message}`);
           });
         }
       }

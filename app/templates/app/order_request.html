@@ -86,8 +86,8 @@
           const getAllShopOptions = () => {
               const allShop = JSON.parse(document.getElementById('all-shops').textContent);
               const shop = [];
-              for (const {id, name} of Object.values(allShop)) {
-                  shop.push(`<option value="${id}">${name}</option>`);
+              for (const {id, name, sort} of Object.values(allShop)) {
+                  shop.push(`<option value="${id}">${sort} - ${name}</option>`);
               }
 
               return shop.join("\n")

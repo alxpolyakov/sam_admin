@@ -29,7 +29,7 @@ from app.serializers import (ProductSerializer, ShopSerializer, OrgClientSeriali
                              ProductsRequestSerializer, ProductsRequestItemSerializer)
 from app.models import Product, Order, ShopUserAssign, Shop, User, UserShops, City, OrgClient, \
     ProductRequest, ProductRequestItem, Waste, ShopStock, ProductAccept, ProductRequestDocument, \
-    KeyType, AuthLog, CARD, BANK, CACHE, Position, SupplierOrder, Supplier
+    KeyType, AuthLog, CARD, BANK, CACHE, Position, SupplierOrder, Supplier, UserShopAssign, SupplierOrderAccept
 from django.utils.timezone import now
 from django.db.models import Sum, Q, F, Count
 from django.db.models.expressions import RawSQL, Subquery, OuterRef
@@ -134,19 +134,23 @@ class OrderView(APIView):
 
         if product.service_id is None:
             stock = ShopStock.objects.get(product_id=product.id, shop_id=shop_id)
-            try:
-                stock.in_stock -= int(data['quantity'])
-            except ValueError:
-                pass
-            stock.save()
+
+            # Уменьшаем количество только если товар (is_unlimited=False)
+            if not product.group.is_unlimited:
+                try:
+                    stock.in_stock -= int(data['quantity'])
+                except ValueError:
+                    pass
+
+                stock.save()
         return Response({'order': order.id})
 
     def delete(self, request, pk, *args, **kwargs):
 
-        order = Order.objects.get(user=request.user, id=pk)
+        order = Order.objects.get(id=pk)
         stock = ShopStock.objects.get(product=order.product, shop=order.shop)
         wastes = Waste.objects.filter(order=order)
-        bw = Order.objects.filter(user=request.user, waste_back_id=order.id)
+        bw = Order.objects.filter(waste_back_id=order.id)
 
         # возвращаем на склад
         stock.in_stock += order.quantity
@@ -158,7 +162,7 @@ class OrderView(APIView):
 
         if wastes.exists():
             wst = wastes.get()
-            # возвращаем на склад  при удалении ордера возврата/брака
+            # возвращаем на склад при удалении ордера возврата/брака
             stock.in_stock -= (wst.back_qty + wst.waste_qty + order.quantity)
             stock.save()
 
@@ -1307,10 +1311,34 @@ class UserListAPIView(APIView):
     def delete(self, request, pk, *args, **kwargs):
         try:
             user = User.objects.get(pk=pk)
+
+            related_tables = [
+                ('AuthLog', AuthLog.objects.filter(user=user)),
+                ('UserShops', UserShops.objects.filter(user=user)),
+                ('UserShopAssign', UserShopAssign.objects.filter(user=user)),
+                ('ShopUserAssign', ShopUserAssign.objects.filter(user=user)),
+                ('Order', Order.objects.filter(user=user)),
+                ('ProductRequest', ProductRequest.objects.filter(user=user)),
+                ('ProductAccept', ProductAccept.objects.filter(user=user)),
+                ('SupplierOrderAccept', SupplierOrderAccept.objects.filter(accepted_by=user)),
+            ]
+
+            related_data = []
+            for model_name, queryset in related_tables:
+                count = queryset.count()
+                if count > 0:
+                    related_data.append(f"{model_name}: {count} записей")
+
+            if related_data:
+                return Response({
+                    'message': f'Обнаружены связанные данные: {related_data}. Удалите сначала связанные данные или измените их связи'
+                }, status=400)
+
             user.delete()
-            return Response({'success': True}, status=204)
+            return Response({'message': 'Пользователь удален'}, status=204)
+
         except User.DoesNotExist:
-            return Response({'error': 'User not found'}, status=404)
+            return Response({'message': 'Пользователь не найден'}, status=404)
 
 
 class UserSortView(APIView):
@@ -1831,6 +1859,10 @@ class GroupView(APIView):
         if qs.exists():
             return Response({'error': 'Невозможно удалить группу. Группа содержит %s товаров(услуг)' % (qs.count(),)},
                             status=400)
+        elif not qs.exists():
+            grp.delete()
+            return Response({'message': 'Группа  %s удалена' % (grp.name,)},
+                            status=200)
         return Response({'success': True})
 
 
