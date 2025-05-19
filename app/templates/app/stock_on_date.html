@@ -41,7 +41,7 @@
                                         <optgroup label="{{ workshop.firm }}">
                                     {% endifchanged %}
                                     <option {% if workshop in selected_workshops %}selected {% endif %}
-                                            value="{{ workshop.id }}">{{ workshop.name }}</option>
+                                            value="{{ workshop.id }}">{{ workshop.sort }} - {{ workshop.name }}</option>
                                 {% endfor %}
                             </select>
                         </div>
