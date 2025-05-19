@@ -39,7 +39,8 @@
                 ></button>
               </div>
               <div class="col-6 h400 btn-group-xs">
-                <button v-for="p in categoryProducts" v-text="p.sku"
+                <button v-for="p in categoryProducts"
+                        v-text="`${p.sku}${!p.is_unlimited ? ` [${p.shop_stock} шт]` : ''}`"
                         class="btn btn-outline-secondary
               btn-sm mr-1 mt-1" :key="p.id" @click="addItem(p)"
                 ></button>
@@ -106,6 +107,8 @@
             @input="searchProduct">
           <template slot="suggestion" slot-scope="{ data, htmlText }">
             <div>
+              <small class="ml-4 gray small" v-if="data.is_unlimited === false"
+                     v-text="`${data.shop_stock} шт`"></small>
               <span class="ml-4" v-html="htmlText"></span>
               <small class="ml-4 gray" v-text="data.group_name"></small>
             </div>
