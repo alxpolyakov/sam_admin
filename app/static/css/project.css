@@ -19,3 +19,8 @@
 .username {
     margin: 0 0.75rem;
 }
+
+.table-sm {
+    font-size: .8rem;
+    padding: .15rem;
+}
