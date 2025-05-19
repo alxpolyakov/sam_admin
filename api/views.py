@@ -845,6 +845,7 @@ class ProductListEditView(ListAPIView):
             del x['shop_stock']
             del x['group_name']
             del x['is_discounted']
+            del x['is_unlimited']
             Product.objects.filter(id=pid).update(**x)
             ShopStock.objects.update_or_create(shop_id=shop_id, product_id=pid, defaults={'in_stock': in_stock})
 

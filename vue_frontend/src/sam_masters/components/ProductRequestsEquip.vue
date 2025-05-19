@@ -229,12 +229,16 @@ export default {
   },
 
   data() {
+    // Получаем текущую дату
+    const today = moment();
+    // Получаем последнее воскресенье
+    const lastSunday = today.clone().startOf('week');
     return {
       staticRoot: '',
       categories: categories,
       documents: [],
-      dateFrom: moment().format('YYYY-MM-') + '01',
-      dateTo: moment().format('YYYY-MM-DD'),
+      dateFrom: lastSunday.format('YYYY-MM-DD'),
+      dateTo: today.format('YYYY-MM-DD'),
       sourceURL: null,
       orderedDocs: [],
       fromSupplier: null,
@@ -248,13 +252,6 @@ export default {
   },
   mounted() {
     this.initData()
-    // let dateFrom = moment(self.dateFrom).format('YYYY-MM-DD');
-    // let dateTo = moment(self.dateTo).format('YYYY-MM-DD');
-    // let self = this;
-    // self.dateFrom = dateFrom
-    // self.dateTo = dateTo
-    // self.sourceURL = `/api/product-requests-list/?dateFrom=${self.dateFrom}&dateTo=${self.dateTo}`
-
   },
   methods: {
     initData() {
@@ -266,7 +263,6 @@ export default {
         self.fromSupplier = true
       }
       let url
-      // self.dateFrom = new Date().getDate()
       let dateFrom = moment(self.dateFrom).format('YYYY-MM-DD')
       let dateTo = moment(self.dateTo).format('YYYY-MM-DD')
       if (self.newOnly) {
