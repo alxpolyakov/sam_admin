@@ -660,8 +660,8 @@ class RequestFromStockView(RequestStatisticsView):
             ShopStock.objects
             .select_related("shop", "product")
             .prefetch_related("product__suppliers")
-            .filter(product__suppliers__in=self.suppliers, shop=shop)
-            .order_by("product__sku")
+            .filter(product__suppliers__in=self.suppliers, shop=shop, product__stock_only=True)
+            .order_by('product__group__name', "product__sku")
             .distinct()
         )
 
