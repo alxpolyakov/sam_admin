@@ -219,6 +219,13 @@ const axios = require('axios')
 axios.defaults.xsrfHeaderName = "X-CSRFToken";
 axios.defaults.xsrfCookieName = 'csrftoken';
 
+const currentDate = new Date();
+const currentDay = currentDate.getDay();
+const offsetToLastSunday = (currentDay + 7) % 7;
+const lastSundayDate = new Date(currentDate);
+lastSundayDate.setDate(currentDate.getDate() - offsetToLastSunday);
+
+
 export default {
   name: 'ProductRequestsEquip',
   components: {VueBootstrapAutocomplete},
@@ -233,7 +240,7 @@ export default {
       staticRoot: '',
       categories: categories,
       documents: [],
-      dateFrom: moment().format('YYYY-MM-') + '01',
+      dateFrom: moment(lastSundayDate).format('YYYY-MM-DD'),
       dateTo: moment().format('YYYY-MM-DD'),
       sourceURL: null,
       orderedDocs: [],
