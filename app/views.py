@@ -422,10 +422,12 @@ class OrderRequestView(ProductAddView):
         products = request.POST.get("products", None)
         if all([shop_id, products, request.user]):
             shop = Shop.objects.get(id=shop_id)
-            order = ProductRequest.objects.create(
-                shop=shop,
-                user=request.user,
-            )
+            current_date = now().date()
+            try:
+                order = ProductRequest.objects.get(shop=shop, user=request.user, ts__gte=current_date-7)
+            except ProductRequest.DoesNotExist:
+                order = ProductRequest.objects.get(shop=shop, user=request.user, ts=current_date)
+
             for product_id, product in json.loads(products).items():
                 ProductRequestItem.objects.create(
                     request=order,
