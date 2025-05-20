@@ -99,34 +99,28 @@
             </div>
 
             <div class="row mb-3" v-if="category">
-              <div class="col-12" v-if="category.product_type === 'S'">
-                <hot-table :data="products" :settings="settings" ref="hotTableComponent"
-                           :rowHeaders="true"
-                           :colHeaders="true">
-                  <hot-column title="Артикул" data="sku"></hot-column>
-                  <hot-column title="Активен" data="is_active" :settings="cbSettings"></hot-column>
-                  <hot-column title="Складская позиция"
-                              :settings="cbSettings" data="stock_only"></hot-column>
-                  <hot-column title="Цена" data="price2"></hot-column>
-                  <hot-column title="Скидка1" data="price2_d" :settings="numSettings"></hot-column>
-                  <hot-column title="Скидка2" data="price2_d2" :settings="numSettings"></hot-column>
-                  <hot-column title="Остаток" data="shop_stock"></hot-column>
-                  <hot-column :settings="btnSettings">
-                    <button-renderer hot-renderer></button-renderer>
-                  </hot-column>
-                </hot-table>
-              </div>
-              <div class="col-12" v-if="category.product_type === 'G'">
-                <hot-table :data="products" :settings="settings" ref="hotTableComponent"
-                           :rowHeaders="true"
-                           :colHeaders="true">
-                  <hot-column title="Артикул" data="sku"></hot-column>
-                  <hot-column title="Активен" data="is_active" :settings="cbSettings"></hot-column>
-                  <hot-column title="Складская позиция" :settings="cbSettings" data="stock_only"></hot-column>
-                  <hot-column title="Цена" data="price1" :settings="numSettings"></hot-column>
-                  <hot-column title="Скидка1" data="price1_d" :settings="numSettings"></hot-column>
-                  <hot-column title="Скидка2" data="price1_d2" :settings="numSettings"></hot-column>
-                  <hot-column title="Остаток" data="shop_stock"></hot-column>
+              <div class="col-12">
+                <hot-table
+                    :data="products"
+                    :settings="settings"
+                    ref="hotTableComponent"
+                    :rowHeaders="true"
+                    :colHeaders="true">
+
+                  <hot-column title="Артикул" data="sku" :renderer="stockRenderer"></hot-column>
+                  <hot-column title="Активен" data="is_active" :settings="cbSettings"
+                              :renderer="checkboxRenderer"></hot-column>
+                  <hot-column title="Складская позиция" :settings="cbSettings" data="stock_only"
+                              :renderer="checkboxRenderer"></hot-column>
+
+                  <hot-column title="Цена" :data="category.product_type === 'S' ? 'price2' : 'price1'"
+                              :settings="numSettings" :renderer="stockRenderer"></hot-column>
+                  <hot-column title="Скидка1" :data="category.product_type === 'S' ? 'price2_d' : 'price1_d'"
+                              :settings="numSettings" :renderer="stockRenderer"></hot-column>
+                  <hot-column title="Скидка2" :data="category.product_type === 'S' ? 'price2_d2' : 'price1_d2'"
+                              :settings="numSettings" :renderer="stockRenderer"></hot-column>
+
+                  <hot-column title="Остаток" data="shop_stock" :renderer="stockRenderer"></hot-column>
                   <hot-column :settings="btnSettings">
                     <button-renderer hot-renderer></button-renderer>
                   </hot-column>
@@ -307,6 +301,7 @@ import {registerAllModules} from 'handsontable/registry';
 import 'handsontable/dist/handsontable.full.css';
 import NProgress from 'nprogress';
 import 'nprogress/nprogress.css';
+import Handsontable from 'handsontable';
 
 import {
   registerCellType,
@@ -410,6 +405,8 @@ export default {
       },
       cbSettings: {
         type: 'checkbox',
+        // Добавим это для правильного отображения чекбоксов
+        renderer: this.checkboxRenderer
       },
       btnSettings: {
         cellProperties: {
@@ -421,7 +418,8 @@ export default {
         numericFormat: {
           pattern: '00.00',
           culture: 'ru-RU',
-        }
+        },
+        renderer: this.stockRenderer
       }
     }
   },
@@ -432,6 +430,34 @@ export default {
     }
   },
   methods: {
+    // Общий рендерер для текстовых и числовых ячеек
+    stockRenderer(instance, td, row, col, prop, value) {
+      // Вызываем соответствующий стандартный рендерер
+      if (prop === 'is_active' || prop === 'stock_only') {
+        Handsontable.renderers.CheckboxRenderer.apply(this, arguments);
+      } else if (typeof value === 'number') {
+        Handsontable.renderers.NumericRenderer.apply(this, arguments);
+      } else {
+        Handsontable.renderers.TextRenderer.apply(this, arguments);
+      }
+
+      // Устанавливаем фон если stock_only = true
+      const rowData = this.products[row];
+      if (rowData && rowData.stock_only) {
+        td.style.backgroundColor = '#e6ffe6';
+      }
+    },
+    // Специальный рендерер для чекбоксов, чтобы сохранить их функциональность
+    checkboxRenderer(instance, td, row) {
+      // Вызываем стандартный рендерер чекбоксов
+      Handsontable.renderers.CheckboxRenderer.apply(this, arguments);
+
+      // Устанавливаем фон если stock_only = true
+      const rowData = this.products[row];
+      if (rowData && rowData.stock_only) {
+        td.style.backgroundColor = '#e6ffe6';
+      }
+    },
     resetChanges() {
       if (this.originalProductsData) {
         this.products = JSON.parse(JSON.stringify(this.originalProductsData));
