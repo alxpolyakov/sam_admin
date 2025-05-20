@@ -686,7 +686,7 @@ class RequestFromStockView(RequestStatisticsView):
                     for supplier in product.product.suppliers.all()}),
                 "ordered": ordered.get(product.id, 0),
                 "sku": product.product.sku,
-                "stock_qty": product.in_stock
+                "stock_qty": product.stock_qty
             }
 
 
