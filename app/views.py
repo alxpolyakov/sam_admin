@@ -445,7 +445,7 @@ class OrderRequestView(ProductAddView):
                     qty=product["quantity"]
                 )
             return JsonResponse(
-                {'success': True, 'order_id': order.id, 'shop': shop.name, 'shop_sort': shop.sort},
+                {'success': True, 'order_id': order.document_id, 'shop': shop.name, 'shop_sort': shop.sort},
                 status=201)
         return JsonResponse({'success': False}, status=400)
 
