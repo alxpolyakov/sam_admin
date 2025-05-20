@@ -433,6 +433,11 @@ class OrderRequestView(ProductAddView):
 
                 order = ProductRequest.objects.create(shop=shop, user=request.user, ts=current_date,
                                                       document=doc)
+            except ProductRequest.MultipleObjectsReturned:
+                order = ProductRequest.objects.filter(shop=shop, user=request.user,
+                                                      ts__gte=current_date - timedelta(days=7)
+                                                      ).order_by('-id').first()
+
             for product_id, product in json.loads(products).items():
                 ProductRequestItem.objects.create(
                     request=order,
