@@ -1,7 +1,8 @@
 from rest_framework import serializers
 from .models import KeyType, Product, Shop, ShopStock, OrgClient, \
     ProductRequest, ProductRequestItem, Order, User, ProductAccept, Waste, \
-    ProductRequestDocument, Position, City, SupplierOrder, Supplier, ShopUserAssign, AuthLog
+    ProductRequestDocument, Position, City, SupplierOrder, Supplier, ShopUserAssign, AuthLog, SupplierOrderItem, \
+    SupplierOrderAccept
 from django.db.models import Count, Q, F, Sum
 from decimal import Decimal
 from django.utils.timezone import now, localtime
@@ -570,3 +571,83 @@ class CitySerializer(serializers.ModelSerializer):
     class Meta:
         model = City
         fields = ['name', 'ordering', 'id', 'is_capital']
+
+
+class SupplierOrderItemSerializer(serializers.ModelSerializer):
+    qty = serializers.IntegerField(min_value=1)
+    item = ProductSerializer(read_only=True)
+    item_id = serializers.PrimaryKeyRelatedField(
+        queryset=Product.objects.all(),
+        source='item',
+        write_only=True
+    )
+
+    class Meta:
+        model = SupplierOrderItem
+        fields = ['id', 'item', 'item_id', 'qty']
+
+
+class SupplierOrderAcceptSerializer(serializers.ModelSerializer):
+    accepted_by = serializers.StringRelatedField()
+
+    class Meta:
+        model = SupplierOrderAccept
+        fields = ['id', 'ts', 'accepted_by']
+
+
+class SupplierOrderSerializer(serializers.ModelSerializer):
+    items = SupplierOrderItemSerializer(many=True, source='supplierorderitem_set', partial=True)
+    accept = SupplierOrderAcceptSerializer(read_only=True)
+    supplier_name = serializers.CharField(source='supplier.name', read_only=True)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.context.get('request') and self.context['request'].method in ['PUT', 'PATCH']:
+            # Делаем ts необязательным при обновлении
+            self.fields['ts'].required = False
+
+    class Meta:
+        model = SupplierOrder
+        fields = ['id', 'supplier', 'supplier_name', 'ts', 'confirmed', 'filename', 'items', 'accept']
+
+    def create(self, validated_data):
+        items_data = validated_data.pop('supplierorderitem_set', [])
+        order = SupplierOrder.objects.create(**validated_data)
+
+        for item_data in items_data:
+            SupplierOrderItem.objects.create(order=order, **item_data)
+
+        return order
+
+    def update(self, instance, validated_data):
+        items_data = validated_data.pop('supplierorderitem_set', [])
+
+        # Обновляем основные поля заказа
+        instance.supplier = validated_data.get('supplier', instance.supplier)
+        instance.confirmed = validated_data.get('confirmed', instance.confirmed)
+        instance.filename = validated_data.get('filename', instance.filename)
+        instance.save()
+
+        # Обрабатываем элементы заказа
+        existing_items = instance.supplierorderitem_set.all()
+        existing_items_ids = [item.id for item in existing_items]
+        received_items_ids = []
+
+        for item_data in items_data:
+            if 'id' in item_data:
+                # Обновляем существующий элемент
+                item = existing_items.get(id=item_data['id'])
+                item.item = item_data.get('item', item.item)
+                item.qty = item_data.get('qty', item.qty)
+                item.save()
+                received_items_ids.append(item.id)
+            else:
+                # Создаем новый элемент
+                SupplierOrderItem.objects.create(order=instance, **item_data)
+
+        # Удаляем элементы, которых нет в полученных данных
+        for item_id in existing_items_ids:
+            if item_id not in received_items_ids:
+                SupplierOrderItem.objects.filter(id=item_id).delete()
+
+        return instance

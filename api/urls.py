@@ -1,13 +1,21 @@
-from .views import CategoryProductsListAPIView, OrderView, ReportView, WorkScheduleView, ShopStockAPIview, \
-    OrgClientSearchView, ProductSearchView, ProductListEditView, ProductsRequestView, \
-    ProductRequestsListAPIView, ProductAcceptAPIView, LoginControlView, ShopListAPIView, \
-    UserListAPIView, UserSortView, ReportCardsView, ReportWorkersView, ReportShopsView, \
-    ReportShopView, GroupView, ProductsBalanceReport, ProductView, CityView, PositionView, StorageAdminView, \
-    AddItemToDocView, SendDoxToSuppliers, ProductRequestItemView
+from .views import (
+    CategoryProductsListAPIView, OrderView, ReportView, WorkScheduleView, ShopStockAPIview,
+    OrgClientSearchView, ProductSearchView, ProductListEditView, ProductsRequestView,
+    ProductRequestsListAPIView, ProductAcceptAPIView, LoginControlView, ShopListAPIView,
+    UserListAPIView, UserSortView, ReportCardsView, ReportWorkersView, ReportShopsView,
+    ReportShopView, GroupView, ProductsBalanceReport, ProductView, CityView, PositionView, StorageAdminView,
+    AddItemToDocView, SendDoxToSuppliers, ProductRequestItemView, SupplierOrderViewSet, ProductAutocompleteView,
+)
 
-from django.urls import path
+from django.urls import path, include
+from rest_framework.routers import DefaultRouter
+
+router = DefaultRouter()
+router.register(r'supplier-orders', SupplierOrderViewSet, basename='supplier-order')
+router.register(r'products-autocomplete', ProductAutocompleteView, basename='products-autocomplete')
 
 urlpatterns = [
+    path('', include(router.urls)),
     path('category/<category_id>/products/',
          CategoryProductsListAPIView.as_view(), name='category-products'),
     path('order/', OrderView.as_view(), name='order-create'),

@@ -15,7 +15,8 @@ from django.http.response import FileResponse
 import os
 from django.conf import settings
 from pyexpat.errors import messages
-from rest_framework.decorators import permission_classes
+from rest_framework import viewsets
+from rest_framework.decorators import permission_classes, action
 from rest_framework.exceptions import ValidationError
 from rest_framework.generics import ListAPIView
 from rest_framework.views import APIView
@@ -26,10 +27,12 @@ from app.serializers import (ProductSerializer, ShopSerializer, OrgClientSeriali
                              ProductRequestDocumentSerializer, UserSerializer, ProductCreateSerializer,
                              UserCreateSerializer,
                              KeyTypeEditSerializer, CitySerializer, PositionSerializer, ShopControlSerializer, \
-                             ProductsRequestSerializer, ProductsRequestItemSerializer)
+                             ProductsRequestSerializer, ProductsRequestItemSerializer, SupplierOrderItemSerializer,
+                             SupplierOrderSerializer)
 from app.models import Product, Order, ShopUserAssign, Shop, User, UserShops, City, OrgClient, \
     ProductRequest, ProductRequestItem, Waste, ShopStock, ProductAccept, ProductRequestDocument, \
-    KeyType, AuthLog, CARD, BANK, CACHE, Position, SupplierOrder, Supplier, UserShopAssign, SupplierOrderAccept
+    KeyType, AuthLog, CARD, BANK, CACHE, Position, SupplierOrder, Supplier, UserShopAssign, SupplierOrderAccept, \
+    SupplierOrderItem
 from django.utils.timezone import now
 from django.db.models import Sum, Q, F, Count
 from django.db.models.expressions import RawSQL, Subquery, OuterRef
@@ -2379,3 +2382,92 @@ class SendDoxToSuppliers(APIView):
                 ]
             )
         return Response({'success': True})
+
+
+class SupplierOrderViewSet(viewsets.ModelViewSet):
+    queryset = SupplierOrder.objects.all().order_by('-ts')
+    serializer_class = SupplierOrderSerializer
+
+    def get_queryset(self):
+        queryset = super().get_queryset()
+
+        # Фильтрация по датам
+        date_from = self.request.query_params.get('date_from')
+        date_to = self.request.query_params.get('date_to')
+
+        if date_from and date_to:
+            queryset = queryset.filter(
+                ts__date__gte=date_from,
+                ts__date__lte=date_to
+            )
+
+        # Фильтрация только неподтвержденных заказов
+        new_only = self.request.query_params.get('new_only')
+        if new_only and new_only.lower() == 'true':
+            queryset = queryset.filter(confirmed=False)
+
+        return queryset
+
+    @action(detail=True, methods=['post'], url_path='confirm')
+    def confirm(self, request, pk=None):
+        order = self.get_object()
+
+        if order.confirmed:
+            return Response(
+                {'message': 'Заказ уже подтвержден'}, status=400)
+
+        order.confirmed = True
+        order.save()
+
+        # Создаем или обновляем запись о подтверждении
+        accept, created = SupplierOrderAccept.objects.update_or_create(
+            order=order,
+            defaults={
+                'accepted_by': request.user,
+                'ts': timezone.now()  # Добавляем текущую дату/время
+            }
+        )
+
+        serializer = self.get_serializer(order)
+        return Response(serializer.data)
+
+    @action(detail=True, methods=['post'])
+    def add_item(self, request, pk=None):
+        order = self.get_object()
+        serializer = SupplierOrderItemSerializer(data=request.data)
+
+        if serializer.is_valid():
+            serializer.save(order=order)
+            return Response(serializer.data, status=201)
+
+        return Response(serializer.errors, status=400)
+
+    @action(detail=True, methods=['delete'], url_path='(?P<item_id>[^/.]+)')
+    def delete_item(self, request, pk=None, item_id=None):
+        order = self.get_object()
+        try:
+            item = order.supplierorderitem_set.get(id=item_id)
+            item.delete()
+            return Response(status=204)
+        except SupplierOrderItem.DoesNotExist:
+            return Response(
+                {"error": "Item not found"},
+                status=404
+            )
+
+
+class ProductAutocompleteView(viewsets.ReadOnlyModelViewSet):
+    queryset = Product.objects.all()
+    serializer_class = ProductSerializer
+
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        search = self.request.query_params.get('search', '')
+
+        if search:
+            queryset = queryset.filter(
+                Q(name__icontains=search) |
+                Q(article__icontains=search)
+            )
+
+        return queryset[:10]  # Ограничиваем количество результатов
