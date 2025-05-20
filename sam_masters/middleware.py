@@ -11,6 +11,10 @@ class GroupAccessMiddleware:
         try:
             current_path = request.path
 
+            # Исключаем API и статические файлы из проверки
+            if current_path.startswith('/api/') or current_path.startswith('/static/'):
+                return self.get_response(request)
+
             # 1. Обработка неавторизованных пользователей
             if not request.user.is_authenticated:
                 if current_path == reverse('account_login'):
@@ -23,12 +27,17 @@ class GroupAccessMiddleware:
 
             # 3. Проверка существования URL
             try:
-                url_name = resolve(current_path).url_name
+                resolved = resolve(current_path)
+                url_name = resolved.url_name
             except:
                 # Если URL не существует - перенаправляем на домашнюю
                 return HttpResponseRedirect(self.get_user_home_page(request.user))
 
-            # 4. Проверка прав для ограниченных URL
+            # 4. Пропускаем DELETE и другие не-GET методы
+            if request.method != 'GET':
+                return self.get_response(request)
+
+            # 5. Проверка прав для ограниченных URL
             if url_name in settings.GROUP_RESTRICTED_URLS:
                 allowed_groups = settings.GROUP_RESTRICTED_URLS[url_name]
                 user_groups = set(request.user.groups.values_list('name', flat=True))
@@ -39,7 +48,7 @@ class GroupAccessMiddleware:
             return self.get_response(request)
 
         except Exception as e:
-            # На всякий случай перехватываем все исключения и перенаправляем
+            print(f"Middleware error: {str(e)}")  # Логирование ошибки
             return HttpResponseRedirect(self.get_user_home_page(request.user))
 
     def get_user_home_page(self, user):
