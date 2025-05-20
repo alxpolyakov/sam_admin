@@ -2106,6 +2106,15 @@ def generate_report(data, title, return_file=False):
     return response
 
 
+class SaveStockView(APIView):
+    def post(self, request, pk, *args, **kwargs):
+        product = Product.objects.get(id=pk)
+        product.stock_qty = request.data.get('stock_qty', 0)
+        product.save()
+        ser = ProductSerializer(instance=product)
+        return Response({'product': ser.data})
+
+
 class StorageAdminView(APIView):
     new_only = False
     to_storage = False

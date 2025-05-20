@@ -5,6 +5,7 @@ from .views import (
     UserListAPIView, UserSortView, ReportCardsView, ReportWorkersView, ReportShopsView,
     ReportShopView, GroupView, ProductsBalanceReport, ProductView, CityView, PositionView, StorageAdminView,
     AddItemToDocView, SendDoxToSuppliers, ProductRequestItemView, SupplierOrderViewSet, ProductAutocompleteView,
+    SaveStockView
 )
 
 from django.urls import path, include
@@ -89,6 +90,8 @@ urlpatterns = [
                                                                      to_storage=False, report_title='storage')),
 
     path('storage-admin/mail-suppliers/', SendDoxToSuppliers.as_view()),
+
+    path('storage-admin/save-stock/<pk>', SaveStockView.as_view()),
 
     path('product-requests-item/<pk>', ProductRequestItemView.as_view(), name='product-requests-item')
 ]

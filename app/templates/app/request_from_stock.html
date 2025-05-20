@@ -96,10 +96,10 @@
               <th scope="col">№</th>
               <th scope="col">Группа</th>
               <th scope="col">Артикул</th>
-              <th scope="col">Отгружено</th>
               <th scope="col">Остаток</th>
               <th scope="col">Кол-во</th>
-              <th scope="col"></th>
+              <th scope="col">
+              </th>
             </tr>
             </thead>
             <tbody>
@@ -108,9 +108,8 @@
                 <th scope="row">{{ forloop.counter }}</th>
                 <td>{{ product.group_name }}</td>
                 <td>{{ product.sku }}</td>
-                <td>{{ product.ordered }}</td>
                 <td>
-                  <input class="product__qty input-sm form-control" type="number" min="0" name="stock-{{ product.id }}"
+                  <input class="product-stock input-sm form-control" type="number" min="0" name="stock-{{ product.id }}"
                          value="{{ product.stock_qty }}">
 
                 </td>
@@ -120,7 +119,11 @@
                            data-name="{{ product.sku }}" data-suppliers="{{ product.suppliers }}"/>
                   </div>
                 </td>
-                <td></td>
+                <td>
+                  <button class="btn-sm btn btn-info save-stock" title="Сохранить складской остаток" data-product="{{ product.id }}">
+                    <i class="fa fa-save"></i>
+                  </button>
+                </td>
               </tr>
             {% endfor %}
             </tbody>
@@ -195,7 +198,55 @@
           }
         }
       });
-    })
+    });
+
+    function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        var cookies = document.cookie.split(';');
+        for (var i = 0; i < cookies.length; i++) {
+            var cookie = cookies[i].trim();
+            // Does this cookie string begin with the name we want?
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+
+    (function ($) {
+      $(document).ready(function () {
+        $(document).on('click', '.btn.save-stock', function(evt) {
+          evt.preventDefault();
+          let productId = $(this).data('product')
+          console.log(productId)
+
+          let qty = $(this).parent().parent().find('input.product-stock').val()
+
+          if (!parseInt(qty)){
+            return
+          }
+
+          (async () => {
+            const rawResponse = await fetch(`/api/storage-admin/save-stock/${productId}`, {
+              method: 'POST',
+              headers: {
+                'Accept': 'application/json',
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCookie('csrftoken')
+              },
+              body: JSON.stringify({stock_qty: qty})
+            });
+            const content = await rawResponse.json();
+
+            console.log(content);
+          })();
+        })
+      })
+    })(jQuery)
+
     btn.addEventListener("click", () => {
       $('#orderModal').modal("show");
       const form = document.getElementById("orderForm");
@@ -219,6 +270,7 @@
                   `;
         }
       }
+
       formBody += "</div>"
       form.insertAdjacentHTML("afterbegin", formBody);
     })

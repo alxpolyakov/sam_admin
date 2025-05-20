@@ -186,3 +186,14 @@ td.btn-group-xs {
     opacity: 0.65;
     cursor: not-allowed;
 }
+
+.input-sm {
+    font-size: 0.8rem;
+    line-height: 1.2rem;
+    height: calc(1.5em + 0.35rem + 2px);
+    padding: 0 0;
+}
+.table-sm {
+    font-size: .8rem;
+    padding: .15rem;
+}

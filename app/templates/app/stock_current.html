@@ -19,7 +19,7 @@
 {% endblock %}
 {% block content %}
   <h4>Остатки</h4>
-  <div class="container">
+  <div class="">
     <div class="row">
       <div class="col">
         <form method="get">
@@ -29,12 +29,9 @@
               <select required name="workshop" class="selectpicker form-control" id="inputWorkshop"
                       data-live-search="true" title="Выбeрите мастерские">
                 {% for workshop in workshops %}
-                  {% ifchanged workshop.firm %}
-                    {% if forloop.first %} {% else %} </optgroup> {% endif %}
-                    <optgroup label="{{ workshop.firm }}">
-                  {% endifchanged %}
+
                   <option {% if workshop == current_workshop %}selected {% endif %}
-                          value="{{ workshop.id }}">{{ workshop.name }}</option>
+                          value="{{ workshop.id }}">{{ workshop.sort }} - {{ workshop.name }}</option>
                 {% endfor %}
               </select>
             </div>
@@ -60,7 +57,7 @@
 
           {% if current_workshop.sort > 0 %}
             {% if products %}
-              <table class="table table-bordered">
+              <table class="table-sm table-bordered">
                 <thead>
                 <tr>
                   <th scope="col">№</th>
@@ -77,7 +74,7 @@
                     </th>
                     <td>{{ product.product.group.name }}</td>
                     <td>{{ product.product.sku }}</td>
-                    <td><input type="number" name="product_stock" value="{{ product.in_stock|default_if_none:0 }}"></td>
+                    <td><input type="number" name="product_stock"  class="input-sm" value="{{ product.in_stock|default_if_none:0 }}"></td>
                   </tr>
                 {% endfor %}
                 </tbody>
@@ -86,7 +83,7 @@
               <p>Записей с <b>{{ date_start }}</b> по <b>{{ date_end }}</b> не найдено</p>
             {% endif %}
           {% else %}
-            <table class="table table-bordered">
+            <table class="table-sm table-bordered">
               <thead>
               <tr>
                 <th scope="col">№</th>
