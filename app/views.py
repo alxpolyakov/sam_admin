@@ -566,14 +566,18 @@ class StockCurrentView(ListView):
                     values += x
                 cur = connection.cursor()
                 cur.execute(sql, values)
-            # elif len(data) and self.workshop.sort == 0:
-
+            elif len(data) and self.workshop.sort == 0:
+                for x in range(len(pids)):
+                    data.append(ShopStock(product_id=pids[x], in_stock=stock[x], shop_id=self.workshop.id))
+                ShopStock.objects.bulk_create(data, unique_fields=('product_id', 'shop_id'),
+                                              update_fields=('in_stock',))
+            messages.success('Остатки в мастерской %s - %s сохранены' % (self.workshop.sort, self.workshop.name,))
         return self.get(request, *args, **kwargs)
 
     def get_context_data(self, *args, **kwargs):
         context = super().get_context_data(*args, **kwargs)
         context["current_workshop"] = self.workshop
-        context['workshops'] = Shop.objects.exclude(firm__isnull=True).order_by("-firm__name", "name")
+        context['workshops'] = Shop.objects.order_by('sort', "-firm__name", "name")
         return context
 
     def get_queryset(self):
