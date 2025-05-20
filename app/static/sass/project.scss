@@ -35,3 +35,10 @@ $red: #b94a48;
   border-color: $dark-pink;
   color: $red;
 }
+
+.input-sm {
+    font-size: 0.8rem;
+    line-height: 1.2rem;
+    height: calc(1.5em + 0.35rem + 2px);
+    padding: 0 0;
+}
