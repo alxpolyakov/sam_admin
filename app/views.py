@@ -416,7 +416,7 @@ class OrderRequestView(ProductAddView):
     template_name = 'app/order_request.html'
 
     def get_queryset(self):
-        qs = Product.objects.filter(type="G", stock_only=True)
+        qs = Product.objects.filter(stock_only=True)
         return qs
 
     def post(self, request, *args, **kwargs):
