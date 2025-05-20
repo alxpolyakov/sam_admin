@@ -10,7 +10,7 @@
       <div class="col-12">
         <form id="productAdd">
           <div class="form-row align-items-end">
-            <div class="form-group col-12 col-md-9">
+            <div class="form-group col-4">
               <label for="inputProduct">Товар</label>
               <select name="product" class="selectpicker form-control" id="inputProduct" required data-live-search="true" title="Выбeрите товар">
                 {% for product in products %}
@@ -18,11 +18,11 @@
                 {% endfor %}
               </select>
             </div>
-            <div class="form-group col-12 col-md-1">
+            <div class="form-group col-1">
               <label for="quantity">Количество</label>
               <input type="number" class="form-control" id="quantity" min="1" step="1" name="quantity" value="1" required>
             </div>
-            <div class="form-group col-2">
+            <div class="form-group col-1">
               <button type="submit" class="btn btn-primary btn-block btn-submit">Добавить</button>
             </div>
           </div>
@@ -99,7 +99,7 @@
                     <div class="row mb-3"><div class="col"><h2>Оформление заявки</h2></div></div>
                     <div class="row mb-1">
                       <div class="col">
-                        <table class="table table-bordered" id="createOrderTable">
+                        <table class="table-sm table-bordered" id="createOrderTable">
                           <thead>
                           <tr>
                             <th scope="col">Товар</th>
@@ -111,20 +111,21 @@
                         </table>
                       </div>
                     </div>
-                    <div class="row">
-                      <div class="col">
-                        <form id="createOrder" class="text-right d-flex flex-column justify-content-end align-items-end mb-3">
-                            <div class="form-group col-md-8 p-0">
-                              <label for="inputProduct">Мастерская</label>
-                              <select name="shop" class="form-control" required>
-                                ${getAllShopOptions()}
-                              </select>
-                            </div>
-                            {% csrf_token %}
-                            <button type="submit" class="btn btn-primary btn-submit">Оформить</button>
-                        </form>
+                    <form id="createOrder" class="mb-3 pt-3">
+                      <div class="row">
+                        <div class="form-group col-5 p-0">
+                          <label for="inputProduct">Мастерская</label>
+                          <select name="shop" class="form-control" required>
+                            ${getAllShopOptions()}
+                          </select>
+                        </div>
+                        {% csrf_token %}
+                        <div class="form-group col-1 p-0">
+                          <label class="d-block">&nbsp;</label>
+                          <button type="submit" class="btn btn-primary btn-submit">Оформить</button>
+                        </div>
                       </div>
-                    </div>
+                    </form>
                   </div>
                  </div>
               `

@@ -426,10 +426,13 @@ class OrderRequestView(ProductAddView):
             shop = Shop.objects.get(id=shop_id)
             current_date = now().date()
             try:
-                order = ProductRequest.objects.get(shop=shop, user=request.user, ts__gte=current_date-7)
+                order = ProductRequest.objects.get(shop=shop, user=request.user,
+                                                   ts__gte=current_date-timedelta(days=7))
             except ProductRequest.DoesNotExist:
-                order = ProductRequest.objects.get(shop=shop, user=request.user, ts=current_date)
+                doc = ProductRequestDocument.objects.create(shop=shop, ts=now())
 
+                order = ProductRequest.objects.create(shop=shop, user=request.user, ts=current_date,
+                                                      document=doc)
             for product_id, product in json.loads(products).items():
                 ProductRequestItem.objects.create(
                     request=order,
@@ -437,7 +440,7 @@ class OrderRequestView(ProductAddView):
                     qty=product["quantity"]
                 )
             return JsonResponse(
-                {'success': True, 'order_id': order.id, 'shop': shop.name},
+                {'success': True, 'order_id': order.id, 'shop': shop.name, 'shop_sort': shop.sort},
                 status=201)
         return JsonResponse({'success': False}, status=400)
 
