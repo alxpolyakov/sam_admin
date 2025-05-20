@@ -38,7 +38,7 @@
                                 {% for workshop in workshops %}
                                     {% ifchanged workshop.firm %}
                                         {% if forloop.first %} {% else %} </optgroup> {% endif %}
-                                        <optgroup label="{{ workshop.firm }}">
+                                        <optgroup label="{{ workshop.firm }}" />
                                     {% endifchanged %}
                                     <option {% if workshop in selected_workshops %}selected {% endif %}
                                             value="{{ workshop.id }}">{{ workshop.sort }} - {{ workshop.name }}</option>
@@ -59,7 +59,7 @@
         <div class="row">
             <div class="col">
                 {% if products %}
-                    <table class="table table-bordered table-sm">
+                    <table class="table-bordered table-sm">
                         <thead>
                         <tr>
                             <th scope="col">№</th>

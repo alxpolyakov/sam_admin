@@ -475,7 +475,7 @@ class StockOnDateView(ListView):
                     'Content-Disposition': f'attachment;filename=balance-{date_from}.xlsx'}
             )
         if workshops is not None:
-            self.workshops = Shop.objects.filter(id__in=workshops)
+            self.workshops = Shop.objects.filter(id__in=workshops).order_by('sort')
         if date_from is not None:
             self.from_date = datetime.strptime(date_from, "%d.%m.%Y")
         return self.get(request, *args, **kwargs)
@@ -484,7 +484,7 @@ class StockOnDateView(ListView):
         context = super().get_context_data(*args, **kwargs)
         context['date_from'] = self.from_date.strftime("%d.%m.%Y")
         context["selected_workshops"] = self.workshops
-        context['workshops'] = Shop.objects.exclude(firm__isnull=True).order_by("-firm__name", "name")
+        context['workshops'] = Shop.objects.exclude(firm__isnull=True).order_by('sort', "-firm__name", "name")
         return context
 
     def get_queryset(self):
