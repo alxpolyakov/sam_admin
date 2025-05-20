@@ -173,7 +173,7 @@ LOGIN_REDIRECT_URL = '/'
 LOGOUT_REDIRECT_URL = '/'
 STATIC_ROOT = BASE_DIR / 'static'
 STATICFILES_DIRS = [
-    BASE_DIR / 'vue_frontend' / 'src' / 'entry'
+    BASE_DIR / 'vue_frontend' / 'src' / 'sam_masters' / 'entry'
 ]
 STATIC_URL = '/static/'
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'

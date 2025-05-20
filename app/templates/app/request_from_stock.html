@@ -203,9 +203,9 @@
     function getCookie(name) {
     let cookieValue = null;
     if (document.cookie && document.cookie !== '') {
-        var cookies = document.cookie.split(';');
-        for (var i = 0; i < cookies.length; i++) {
-            var cookie = cookies[i].trim();
+        let cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            let cookie = cookies[i].trim();
             // Does this cookie string begin with the name we want?
             if (cookie.substring(0, name.length + 1) === (name + '=')) {
                 cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
@@ -213,19 +213,18 @@
             }
         }
     }
-    return cookieValue;
-}
+      return cookieValue;
+    }
 
     (function ($) {
       $(document).ready(function () {
         $(document).on('click', '.btn.save-stock', function(evt) {
           evt.preventDefault();
           let productId = $(this).data('product')
-          console.log(productId)
 
           let qty = $(this).parent().parent().find('input.product-stock').val()
 
-          if (!parseInt(qty)){
+          if (!parseInt(qty) && parseInt(qty) !== 0){
             return
           }
 
