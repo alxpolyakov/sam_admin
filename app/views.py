@@ -646,51 +646,57 @@ class RequestFromStockView(RequestStatisticsView):
         context['orders'] = self.orders
         return context
 
+    # def get_queryset(self):
+    #     items = (
+    #         ProductRequestItem.objects
+    #         .select_related(
+    #             "item__id",
+    #             "item__group_id",
+    #             "item__group__name",
+    #             "item__suppliers")
+    #         .filter(
+    #             request__ts__gte=datetime.date(self.start_date),
+    #             request__ts__lte=datetime.date(self.end_date),
+    #             item__suppliers__in=self.suppliers)
+    #         .values("item__id")
+    #         .annotate(total_ordered=Sum("qty"))
+    #         .values("item__id", "total_ordered")
+    #     )
+    #
+    #     ordered = {item["item__id"]: item["total_ordered"] for item in items}
+    #
+    #     if not self.suppliers:
+    #         self.suppliers = Supplier.objects.filter(is_active=True)
+    #
+    #     shop = Shop.objects.get(name="Склад")
+    #
+    #     products = (
+    #         ShopStock.objects
+    #         .select_related("shop", "product")
+    #         .prefetch_related("product__suppliers")
+    #         .filter(product__suppliers__in=self.suppliers, shop=shop, product__stock_only=True)
+    #         .order_by('product__group__name', "product__sku")
+    #         .distinct()
+    #     )
+    #
+    #     for product in products:
+    #         yield {
+    #             "id": product.product.pk,
+    #             "group_name": product.product.group.name,
+    #             "suppliers": json.dumps({
+    #                 supplier.id: supplier.name
+    #                 for supplier in product.product.suppliers.all()}),
+    #             "ordered": ordered.get(product.id, 0),
+    #             "sku": product.product.sku,
+    #             "stock_qty": product.product.stock_qty,
+    #             'in_stock': product.in_stock
+    #         }
+
     def get_queryset(self):
-        items = (
-            ProductRequestItem.objects
-            .select_related(
-                "item__id",
-                "item__group_id",
-                "item__group__name",
-                "item__suppliers")
-            .filter(
-                request__ts__gte=datetime.date(self.start_date),
-                request__ts__lte=datetime.date(self.end_date),
-                item__suppliers__in=self.suppliers)
-            .values("item__id")
-            .annotate(total_ordered=Sum("qty"))
-            .values("item__id", "total_ordered")
-        )
-
-        ordered = {item["item__id"]: item["total_ordered"] for item in items}
-
-        if not self.suppliers:
-            self.suppliers = Supplier.objects.filter(is_active=True)
-
-        shop = Shop.objects.get(name="Склад")
-
-        products = (
-            ShopStock.objects
-            .select_related("shop", "product")
-            .prefetch_related("product__suppliers")
-            .filter(product__suppliers__in=self.suppliers, shop=shop, product__stock_only=True)
-            .order_by('product__group__name', "product__sku")
-            .distinct()
-        )
-
-        for product in products:
-            yield {
-                "id": product.product.pk,
-                "group_name": product.product.group.name,
-                "suppliers": json.dumps({
-                    supplier.id: supplier.name
-                    for supplier in product.product.suppliers.all()}),
-                "ordered": ordered.get(product.id, 0),
-                "sku": product.product.sku,
-                "stock_qty": product.product.stock_qty,
-                'in_stock': product.in_stock
-            }
+        qs = Product.objects.filter(stock_only=True).annotate(
+            group_name=F('group__name')
+        ).select_related('group').order_by('group__name', 'sku')
+        return qs
 
 
 class RequestsEquipView(TemplateView):
