@@ -61,7 +61,6 @@
                   </div>
                 </div>
 
-
                 <!-- Модальное окно для добавления товара -->
                 <div class="modal fade" :id="'addItemModal-' + order.id" tabindex="-1" role="dialog"
                      :aria-labelledby="'addItemModalLabel-' + order.id" aria-hidden="true">
@@ -84,7 +83,7 @@
                                 :ref="'productSearch' + order.id"
                                 v-model="productQuery"
                                 :data="searchedProducts"
-                                :serializer="item => `${item.sku} - ${item.name}`"
+                                :serializer="function (item) {return `${item.sku}`}"
                                 :maxMatches="999"
                                 @hit="onProductSelect"
                                 placeholder="Введите артикул или название"
@@ -120,16 +119,18 @@
                   <table class="table table-sm table-bordered table-condensed width-auto">
                     <thead>
                     <tr>
-                      <th class="w-auto">Товар</th>
+                      <th class="w-auto">№</th>
+                      <th class="w-auto">Группа</th>
                       <th class="w-auto">Артикул</th>
                       <th class="w-auto">Количество</th>
                       <th class="w-auto" v-if="!order.confirmed">Действия</th>
                     </tr>
                     </thead>
                     <tbody>
-                    <tr v-for="item in order.items" :key="item.id">
+                    <tr v-for="(item, idx) in order.items" :key="item.id">
+                      <td class="text-nowrap">{{ idx + 1 }}</td>
+                      <td class="text-nowrap">{{ item.item.group_name }}</td>
                       <td class="text-nowrap">{{ item.item.sku }}</td>
-                      <td class="text-nowrap">{{ item.item.id }}</td>
                       <td class="text-nowrap">
                         <input type="number" class="form-control form-control-sm d-inline-block"
                                style="width: 80px; height: 20px" v-model.number="item.qty"
@@ -197,6 +198,7 @@ export default {
 
       axios.get(`/api/product-search/?q=${encodeURI(this.productQuery)}&area=storage`)
           .then(response => {
+            console.log(response.data)
             this.searchedProducts = response.data;
           })
           .catch(error => {

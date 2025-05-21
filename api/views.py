@@ -797,15 +797,22 @@ class ProductSearchView(ListAPIView):
         q = self.request.GET.get('q', '')
         if len(q) < 3:
             return []
-        product_ids = ShopStock.objects.filter(shop_id=shop_id).values_list('product_id', flat=True).distinct()
-        qs = (Product.objects.filter(sku__icontains=q, is_active=True, id__in=product_ids)
-              .select_related('group')
-              .order_by('sku')
-              .distinct())
+        shop = Shop.objects.get(id=shop_id)
+        if shop.sort != 0:
+            product_ids = ShopStock.objects.filter(shop_id=shop_id).values_list('product_id', flat=True).distinct()
+            qs = (Product.objects.filter(sku__icontains=q, is_active=True, id__in=product_ids)
+                  .select_related('group')
+                  .order_by('sku')
+                  .distinct())
+        else:
+            qs = (Product.objects.filter(sku__icontains=q)
+                  .select_related('group')
+                  .order_by('sku')
+                  .distinct())
+
         if self.request.GET.get('type', None) in ['G', 'S']:
             qs = qs.filter(type=self.request.GET.get('type', None))
         if 'stock' in self.request.GET:
-
             qs = qs.annotate(in_stock=RawSQL(
                 'SELECT st.in_stock FROM app_shopstock AS st '
                 'WHERE st.product_id=app_product.id AND st.shop_id=%s',
@@ -819,9 +826,10 @@ class ProductSearchView(ListAPIView):
         if area in ['workspace', 'unprocessed']:
             qs = qs.filter(group__is_internal=False)
         elif area == 'storage':
-            qs = qs.filter(stock_only=True, group__is_internal=False)
+            qs = qs.filter(stock_only=True)
         elif area == 'suppliers':
-            qs = qs.filter(stock_only=False, group__is_internal=False)
+            qs = qs.filter(stock_only=False)
+        print(qs.query)
         return qs
 
 
@@ -2462,7 +2470,10 @@ class SupplierOrderViewSet(viewsets.ModelViewSet):
             existing_item = order.supplierorderitem_set.filter(item_id=item_id).first()
 
             if existing_item:
-                return Response({'message': 'Этот товар уже в заявке'}, status=400)
+                existing_item.qty += qty
+                existing_item.save()
+                item_serializer = SupplierOrderItemSerializer(existing_item)
+                return Response({'item': item_serializer.data, 'message': 'Товар добавлен'}, status=200)
             else:
                 item = serializer.save(order=order)
                 item_serializer = SupplierOrderItemSerializer(item)
