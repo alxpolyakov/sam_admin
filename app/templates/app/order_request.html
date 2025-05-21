@@ -14,7 +14,7 @@
               <label for="inputProduct">Товар</label>
               <select name="product" class="selectpicker form-control" id="inputProduct" required data-live-search="true" title="Выбeрите товар">
                 {% for product in products %}
-                  <option value="id={{ product.id }};sku=`{{ product.sku }}`">{{ product.sku }}</option>
+                  <option value="id={{ product.id }};sku=`{{ product.sku }}`">{{ product.group.name }} - {{ product.sku }}</option>
                 {% endfor %}
               </select>
             </div>
