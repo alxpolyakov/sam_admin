@@ -294,9 +294,9 @@
                       <button class="btn btn-sm btn-primary" @click="saveWorker(u)" title="Сохранить">
                         <i class="fa-solid fa-floppy-disk"></i>
                       </button>
-                      <button class="btn btn-sm btn-danger ml-2px" @click="deleteWorker(u)" title="Удалить">
+                      <!-- button class="btn btn-sm btn-danger ml-2px" @click="deleteWorker(u)" title="Удалить">
                         <i class="fa-solid fa-trash"></i>
-                      </button>
+                      </button -->
                     </div>
                   </td>
 
