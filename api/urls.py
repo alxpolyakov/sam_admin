@@ -4,8 +4,8 @@ from .views import (
     ProductRequestsListAPIView, ProductAcceptAPIView, LoginControlView, ShopListAPIView,
     UserListAPIView, UserSortView, ReportCardsView, ReportWorkersView, ReportShopsView,
     ReportShopView, GroupView, ProductsBalanceReport, ProductView, CityView, PositionView, StorageAdminView,
-    AddItemToDocView, SendDoxToSuppliers, ProductRequestItemView, SupplierOrderViewSet, ProductAutocompleteView,
-    SaveStockView
+    AddItemToDocView, SendDoxToSuppliers, ProductRequestItemView, SupplierOrderViewSet,
+    SaveStockView,
 )
 
 from django.urls import path, include
@@ -13,7 +13,6 @@ from rest_framework.routers import DefaultRouter
 
 router = DefaultRouter()
 router.register(r'supplier-orders', SupplierOrderViewSet, basename='supplier-order')
-router.register(r'products-autocomplete', ProductAutocompleteView, basename='products-autocomplete')
 
 urlpatterns = [
     path('', include(router.urls)),

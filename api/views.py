@@ -2398,9 +2398,13 @@ class SupplierOrderViewSet(viewsets.ModelViewSet):
     serializer_class = SupplierOrderSerializer
 
     def get_queryset(self):
+        # Если запрос делается без параметров дат, возвращаем только неподтвержденный последний заказ
+        if not self.request.query_params.get('date_from') and not self.request.query_params.get('date_to'):
+            return super().get_queryset().filter(confirmed=False).order_by('-ts')[:1]
+
         queryset = super().get_queryset()
 
-        # Фильтрация по датам
+        # Фильтрация по датам, если они указаны
         date_from = self.request.query_params.get('date_from')
         date_to = self.request.query_params.get('date_to')
 
@@ -2410,7 +2414,7 @@ class SupplierOrderViewSet(viewsets.ModelViewSet):
                 ts__date__lte=date_to
             )
 
-        # Фильтрация только неподтвержденных заказов
+        # Фильтрация только неподтвержденных заказов, если указан параметр new_only
         new_only = self.request.query_params.get('new_only')
         if new_only and new_only.lower() == 'true':
             queryset = queryset.filter(confirmed=False)
@@ -2440,16 +2444,36 @@ class SupplierOrderViewSet(viewsets.ModelViewSet):
         serializer = self.get_serializer(order)
         return Response(serializer.data)
 
-    @action(detail=True, methods=['post'])
+    @action(detail=True, methods=['post'], url_path='add-item')
     def add_item(self, request, pk=None):
         order = self.get_object()
+
+        if order.confirmed:
+            return Response(
+                {'message': 'Нельзя добавлять товары в подтвержденную заявку'},
+                status=400
+            )
+
         serializer = SupplierOrderItemSerializer(data=request.data)
+        if not serializer.is_valid():
+            return Response(serializer.errors, status=400)
 
-        if serializer.is_valid():
-            serializer.save(order=order)
-            return Response(serializer.data, status=201)
+        item_id = request.data.get('item_id')
+        qty = int(request.data.get('qty', 1))
 
-        return Response(serializer.errors, status=400)
+        try:
+            # Проверяем, есть ли уже такой товар в заказе
+            existing_item = order.supplierorderitem_set.filter(item_id=item_id).first()
+
+            if existing_item:
+                return Response({'message': 'Этот товар уже в заявке'}, status=400)
+            else:
+                item = serializer.save(order=order)
+                item_serializer = SupplierOrderItemSerializer(item)
+                return Response({'item': item_serializer.data, 'message': 'Товар добавлен'}, status=200)
+
+        except Exception as e:
+            return Response({'message': str(e)}, status=400)
 
     @action(detail=True, methods=['delete'], url_path='(?P<item_id>[^/.]+)')
     def delete_item(self, request, pk=None, item_id=None):
@@ -2460,23 +2484,6 @@ class SupplierOrderViewSet(viewsets.ModelViewSet):
             return Response(status=204)
         except SupplierOrderItem.DoesNotExist:
             return Response(
-                {"error": "Item not found"},
+                {"message": "Item not found"},
                 status=404
             )
-
-
-class ProductAutocompleteView(viewsets.ReadOnlyModelViewSet):
-    queryset = Product.objects.all()
-    serializer_class = ProductSerializer
-
-    def get_queryset(self):
-        queryset = super().get_queryset()
-        search = self.request.query_params.get('search', '')
-
-        if search:
-            queryset = queryset.filter(
-                Q(name__icontains=search) |
-                Q(article__icontains=search)
-            )
-
-        return queryset[:10]  # Ограничиваем количество результатов

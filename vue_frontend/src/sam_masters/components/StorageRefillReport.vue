@@ -45,7 +45,12 @@
                           v-if="!order.confirmed && Array.isArray(order.items) && order.items.length">
                     <i class="fa fa-save"></i> Сохранить изменения
                   </button>
-
+                  <button class="btn btn-warning btn-sm ml-2"
+                          data-toggle="modal"
+                          :data-target="'#addItemModal-' + order.id"
+                          v-if="!order.confirmed">
+                    <i class="fa-solid fa-plus"></i> Добавить товар
+                  </button>
                   <button class="btn btn-success btn-sm ml-3" @click="confirmOrder(order)"
                           v-if="!order.confirmed && hasValidItems(order)">
                     <i class="fas fa-check-circle"></i> Подтвердить
@@ -53,6 +58,61 @@
 
                   <div v-if="order.accept && order.accept.accepted_by" class="text-muted small">
                     Подтверждено: {{ formatDate(order.accept.ts) }} - {{ order.accept.accepted_by }}
+                  </div>
+                </div>
+
+
+                <!-- Модальное окно для добавления товара -->
+                <div class="modal fade" :id="'addItemModal-' + order.id" tabindex="-1" role="dialog"
+                     :aria-labelledby="'addItemModalLabel-' + order.id" aria-hidden="true">
+                  <div class="modal-dialog modal-lg" role="document">
+                    <div class="modal-content">
+                      <div class="modal-header">
+                        <h5 class="modal-title" :id="'addItemModalLabel-' + order.id">
+                          Добавить товар в заявку #{{ order.id }}
+                        </h5>
+                        <button type="button" class="close" data-dismiss="modal" aria-label="Close"
+                                @click="resetAddItemData()">
+                          <span aria-hidden="true">&times;</span>
+                        </button>
+                      </div>
+                      <div class="modal-body text-left">
+                        <div class="row">
+                          <div class="col-8">
+                            <label>Поиск товара</label>
+                            <vue-bootstrap-autocomplete
+                                :ref="'productSearch' + order.id"
+                                v-model="productQuery"
+                                :data="searchedProducts"
+                                :serializer="item => `${item.sku} - ${item.name}`"
+                                :maxMatches="999"
+                                @hit="onProductSelect"
+                                placeholder="Введите артикул или название"
+                                @input="searchProducts">
+                              <template slot="suggestion" slot-scope="{ data, htmlText }">
+                                <div>
+                                  <span v-html="htmlText"></span>
+                                  <small class="ml-2 text-muted">{{ data.group_name }}</small>
+                                </div>
+                              </template>
+                            </vue-bootstrap-autocomplete>
+                          </div>
+                          <div class="col-2">
+                            <label>Количество</label>
+                            <input type="number" class="form-control" v-model.number="newItemQty" min="1" step="1">
+                          </div>
+                        </div>
+                      </div>
+                      <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-dismiss="modal"
+                                @click="resetAddItemData()">Отмена
+                        </button>
+                        <button type="button" class="btn btn-primary" @click="addItemToOrder(order)"
+                                :disabled="!selectedProduct || !newItemQty">
+                          Добавить
+                        </button>
+                      </div>
+                    </div>
                   </div>
                 </div>
 
@@ -97,6 +157,8 @@
 const moment = require('moment');
 import NProgress from 'nprogress';
 import 'nprogress/nprogress.css';
+import VueBootstrapAutocomplete from "@vue-bootstrap-components/vue-bootstrap-autocomplete";
+import {debounce} from "lodash";
 
 const axios = require('axios')
 axios.defaults.xsrfHeaderName = "X-CSRFToken";
@@ -104,6 +166,9 @@ axios.defaults.xsrfCookieName = 'csrftoken';
 
 export default {
   name: 'StorageRefillReport',
+  components: {
+    VueBootstrapAutocomplete
+  },
   props: {
     newOnly: Boolean,
     toStorage: Boolean
@@ -111,15 +176,85 @@ export default {
   data() {
     return {
       orders: [],
-      dateFrom: moment().subtract(1, 'month').format('YYYY-MM-DD'),
-      dateTo: moment().format('YYYY-MM-DD'),
-      loading: false
+      dateFrom: null,
+      dateTo: null,
+      loading: false,
+      productQuery: '',
+      searchedProducts: [],
+      selectedProduct: null,
+      newItemQty: 1
     }
   },
   mounted() {
     this.initData();
   },
   methods: {
+    searchProducts: debounce(function () {
+      if (!this.productQuery || this.productQuery.length < 2) {
+        this.searchedProducts = [];
+        return;
+      }
+
+      axios.get(`/api/product-search/?q=${encodeURI(this.productQuery)}&area=storage`)
+          .then(response => {
+            this.searchedProducts = response.data;
+          })
+          .catch(error => {
+            console.error('Error searching products:', error);
+            this.$awn.alert('Ошибка при поиске товаров');
+          });
+    }, 300),
+
+    onProductSelect(product) {
+      this.selectedProduct = product;
+    },
+
+    async addItemToOrder(order) {
+      if (!this.selectedProduct || !this.newItemQty || this.newItemQty <= 0) {
+        this.$awn.warning('Укажите товар и количество');
+        return;
+      }
+
+      NProgress.start();
+      try {
+        const response = await axios.post(`/api/supplier-orders/${order.id}/add-item/`, {
+          item_id: this.selectedProduct.id,
+          qty: this.newItemQty
+        });
+
+        if (response.data) {
+          // Всегда закрываем модальное окно
+          const modal = document.getElementById(`addItemModal-${order.id}`);
+          if (modal) {
+            $(modal).modal('hide'); // eslint-disable-line no-undef
+          }
+
+          // Всегда сбрасываем данные
+          this.resetAddItemData();
+
+          if (!order.items) {
+            order.items = [];
+          }
+
+          // Добавляем новый товар
+          order.items.push(response.data.item);
+          this.$awn.success('Товар добавлен в заявку');
+        }
+
+      } catch (error) {
+        this.$awn.warning(error.response?.data?.message || 'Ошибка при добавлении товара');
+      } finally {
+        NProgress.done();
+      }
+    },
+
+    resetAddItemData() {
+      this.productQuery = '';
+      this.searchedProducts = [];
+      this.selectedProduct = null;
+      this.newItemQty = 1;
+    },
+
     async initData() {
       NProgress.start();
       this.loading = true;
@@ -238,5 +373,27 @@ export default {
 .w-auto {
   width: 1%;
   white-space: nowrap;
+}
+
+.modal-content {
+  padding: 15px;
+}
+
+.vue-autocomplete-input {
+  width: 100% !important;
+}
+
+.vue-autocomplete-list {
+  max-height: 300px;
+  overflow-y: auto;
+}
+
+.vue-autocomplete-list-item {
+  padding: 8px 12px;
+  cursor: pointer;
+}
+
+.vue-autocomplete-list-item:hover {
+  background-color: #f8f9fa;
 }
 </style>
