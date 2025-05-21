@@ -14,7 +14,7 @@
     </div>
 
     <div class="row mt-3">
-      <div class="col-12">
+      <div class="col-6">
         <div v-if="orders.length === 0" class="alert alert-info">
           Нет данных для отображения
         </div>
@@ -33,6 +33,20 @@
                 <span v-else class="status-badge badge-new ml-2">
                   <i class="fas fa-clock"></i> Черновик
                 </span>
+                  <a class="btn btn-success btn-sm ml-3" target="_blank"
+                     :href="`/api/supplier-orders/${order.id}/download/`"
+                          v-if="order.confirmed">
+                  <i class="fas fa-file-excel"></i> Скачать
+                  </a>
+                  <button class="btn btn-success btn-sm ml-3" @click="confirmOrder(order)"
+                          v-if="order.confirmed">
+                      <i class="fas fa-envelope"></i> Выслать
+                  </button>
+                  <button class="btn btn-success btn-sm ml-3" @click="receiveOrder(order)"
+                          v-if="order.confirmed">
+                      <i class="fas fa-plus-circle"></i> Приходовать
+                  </button>
+
               </h6>
             </div>
 
@@ -55,6 +69,7 @@
                           v-if="!order.confirmed && hasValidItems(order)">
                     <i class="fas fa-check-circle"></i> Подтвердить
                   </button>
+
 
                   <div v-if="order.accept && order.accept.accepted_by" class="text-muted small">
                     Подтверждено: {{ formatDate(order.accept.ts) }} - {{ order.accept.accepted_by }}
@@ -123,6 +138,7 @@
                       <th class="w-auto">Группа</th>
                       <th class="w-auto">Артикул</th>
                       <th class="w-auto">Количество</th>
+                      <th scope="col">Примечание</th>
                       <th class="w-auto" v-if="!order.confirmed">Действия</th>
                     </tr>
                     </thead>
@@ -133,8 +149,13 @@
                       <td class="text-nowrap">{{ item.item.sku }}</td>
                       <td class="text-nowrap">
                         <input type="number" class="form-control form-control-sm d-inline-block"
-                               style="width: 80px; height: 20px" v-model.number="item.qty"
-                               :disabled="order.confirmed" min="0">
+                               style="height: 20px" v-model="item.qty"
+                               min="0">
+                      </td>
+                      <td class="text-nowrap">
+                        <input type="text" class="form-control form-control-sm"
+                               style="height: 20px" v-model="item.note"
+                               >
                       </td>
                       <td class="text-nowrap" v-if="!order.confirmed">
                         <button class="btn btn-danger btn-sm" @click="removeItem(order, item.id)">
@@ -257,7 +278,7 @@ export default {
       this.newItemQty = 1;
     },
 
-    async initData() {
+    async initData(cb) {
       NProgress.start();
       this.loading = true;
       try {
@@ -278,6 +299,9 @@ export default {
       } finally {
         NProgress.done();
         this.loading = false;
+        if (cb!==undefined){
+          cb()
+        }
       }
     },
 
@@ -288,7 +312,7 @@ export default {
     async removeItem(order, itemId) {
       NProgress.start();
       try {
-        await axios.delete(`/api/supplier-orders/${order.id}/${itemId}/`);
+        await axios.delete(`/api/supplier-orders/${order.id}/delete-item/${itemId}/`);
         order.items = order.items.filter(item => item.id !== itemId);
         this.$awn.success('Позиция удалена');
       } catch (error) {
@@ -297,6 +321,19 @@ export default {
       } finally {
         NProgress.done();
       }
+    },
+
+    receiveOrder(order){
+      NProgress.start();
+      let self = this
+      axios.post(`/api/supplier-orders/${order.id}/receive/`).then(function () {
+        self.$awn.success('Заявка оприходована');
+        self.initData(NProgress.done)
+      }).catch(function (err) {
+        self.$awn.alert('Ошибка приходования заявки')
+        console.log(err)
+        self.initData(NProgress.done)
+      })
     },
 
     async saveOrder(order) {
@@ -311,7 +348,8 @@ export default {
               .map(item => ({
                 id: item.id,
                 item_id: item.item.id,
-                qty: item.qty
+                qty: item.qty,
+                note: item.note
               }))
         };
 
@@ -397,5 +435,11 @@ export default {
 
 .vue-autocomplete-list-item:hover {
   background-color: #f8f9fa;
+}
+#ordersAccordion {
+  display: block;
+}
+.table.table-sm {
+  width: 100% !important;
 }
 </style>

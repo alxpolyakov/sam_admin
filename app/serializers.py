@@ -584,7 +584,7 @@ class SupplierOrderItemSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = SupplierOrderItem
-        fields = ['id', 'item', 'item_id', 'qty']
+        fields = ['id', 'item', 'item_id', 'qty', 'note']
 
 
 class SupplierOrderAcceptSerializer(serializers.ModelSerializer):

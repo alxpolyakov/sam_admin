@@ -12,7 +12,7 @@
       </div>
     </div>
     <div class="row">
-      <div class="accordion col-12" id="accordionExample">
+      <div class="accordion col-6" id="accordionExample">
         <div class="card" v-for="(doc, idx) in documents" :key="doc.id"
         >
           <div class="card-header" data-toggle="collapse"
@@ -424,5 +424,8 @@ export default {
 
 .table input {
   height: 22px;
+}
+#ordersAccordion {
+  display: block;
 }
 </style>

@@ -116,6 +116,7 @@
               <th scope="col">Артикул</th>
               <th scope="col">Остаток</th>
               <th scope="col">Кол-во</th>
+              <th scope="col">Примечание</th>
               <th scope="col">
               </th>
             </tr>
@@ -133,7 +134,13 @@
                 </td>
                 <td>
                   <div class="form-group small mb-0">
-                    <input class="product__qty input-sm form-control input-narrow" type="number" min="0" name="{{ product.id }}"
+                    <input class="product__qty input-sm form-control input-narrow" type="number" min="0" name="qty-{{ product.id }}"
+                           data-name="{{ product.sku }}" data-suppliers="{{ product.suppliers }}"/>
+                  </div>
+                </td>
+                <td>
+                  <div class="form-group small mb-0">
+                    <input class="product__note input-sm form-control"  type="text" name="note-{{ product.id }}"
                            data-name="{{ product.sku }}" data-suppliers="{{ product.suppliers }}"/>
                   </div>
                 </td>
@@ -190,13 +197,16 @@
     const request = {};
     const btn = document.getElementById("order");
     const selectors = document.querySelectorAll("input.product__qty");
+    const note_selectors = document.querySelectorAll("input.product__note");
     const select = $('#suppliers')[0].selectedOptions;
     const selectedSuppliers = {{ selected_suppliers|safe }};
     selectors.forEach(selector => {
       selector.addEventListener("input", e => {
         btn.style.display = "block";
-        const productId = e.target.name;
+        const productId = e.target.name.replace('qty-', '');
         const productName = e.target.dataset.name;
+        console.log(document.querySelector(`[name="note-${productId}"]`))
+        const productNote = document.querySelector(`[name="note-${productId}"]`).value
         const suppliers = JSON.parse(e.target.dataset.suppliers);
         for (const [id, name] of Object.entries(suppliers)) {
           if (id in selectedSuppliers) {
@@ -210,7 +220,35 @@
               ...request[id]["products"],
               [productId]: {
                 "name": productName,
-                "qty": e.target.value
+                "qty": e.target.value,
+                note: productNote
+              }
+            }
+          }
+        }
+      });
+    });
+    note_selectors.forEach(selector => {
+      selector.addEventListener("input", e => {
+        btn.style.display = "block";
+        const productId = e.target.name.replace('note-', '');
+        const productName = e.target.dataset.name;
+        const suppliers = JSON.parse(e.target.dataset.suppliers);
+        const productQty = document.querySelector(`[name="qty-${productId}"]`).value
+        for (const [id, name] of Object.entries(suppliers)) {
+          if (id in selectedSuppliers) {
+            if (!(id in request)) {
+              request[id] = {
+                "name": name,
+                "products": {}
+              }
+            }
+            request[id]["products"] = {
+              ...request[id]["products"],
+              [productId]: {
+                "name": productName,
+                "qty": productQty,
+                note: e.target.value
               }
             }
           }
@@ -277,11 +315,14 @@
         for (const [key, data] of Object.entries(value["products"])) {
           formBody += `
                     <div class="form-row align-items-end">
-                      <div class="form-group col-12 col-md-10">
+                      <div class="form-group col-6">
                         <input class="form-control" type="text" name="supplier[${id}][items]" value="${data['name']}" readonly>
                       </div>
-                      <div class="form-group col-12 col-md-2">
+                      <div class="form-group col-md-2">
                         <input class="form-control" type="number" name="supplier[${id}][qty]" value="${data['qty']}" min="0">
+                      </div>
+                      <div class="form-group col-md-4">
+                        <input class="form-control" type="text" name="supplier[${id}][note]" value="${data['note']}" min="0">
                       </div>
                     </div>
                   `;
