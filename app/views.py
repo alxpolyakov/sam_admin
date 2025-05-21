@@ -362,6 +362,7 @@ class ProductAddView(ListView):
     model = Product
     queryset = Product.objects.filter(stock_only=True).order_by('sku')
     template_name = 'app/product_add.html'
+    messages = []
 
     def post(self, request, *args, **kwargs):
         product_id = request.POST.get('product', None)
@@ -374,6 +375,7 @@ class ProductAddView(ListView):
             stock, created = ShopStock.objects.get_or_create(shop=shop, product=product)
             stock.in_stock = (stock.in_stock or 0) + int(quantity)
             stock.save()
+        messages.success(request, '%s  едениц %s добавлено. Остаток %s' % (int(quantity), product.sku, product.stock_qty,))
         return self.get(request, *args, **kwargs)
 
 
