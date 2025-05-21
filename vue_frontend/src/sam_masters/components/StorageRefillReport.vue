@@ -1,15 +1,14 @@
 <template>
   <div class="container-fluid">
     <div class="row" v-if="!newOnly">
-      <div class="col-4 input-group input-group-sm date-range-container">
+      <div class="col-4 input-group input-group-sm">
         <div class="input-group-prepend">
           <span class="input-group-text">Даты</span>
         </div>
         <input type="date" class="form-control form-control-sm" v-model="dateFrom">
         <input type="date" class="form-control form-control-sm" v-model="dateTo">
         <div class="input-group-append">
-          <button class="btn btn-primary btn-sm px-2" @click="initData()"><i class="fa fa-refresh"
-                                                                             aria-hidden="true"></i></button>
+          <button class="btn btn-primary btn-sm px-2" @click="initData()">Ok</button>
         </div>
       </div>
     </div>
@@ -145,6 +144,7 @@
                       <th class="w-auto">Группа</th>
                       <th class="w-auto">Артикул</th>
                       <th class="w-auto">Количество</th>
+                      <th scope="col">Примечание</th>
                       <th class="w-auto" v-if="!order.confirmed">Действия</th>
                     </tr>
                     </thead>
@@ -155,8 +155,13 @@
                       <td class="text-nowrap">{{ item.item.sku }}</td>
                       <td class="text-nowrap">
                         <input type="number" class="form-control form-control-sm d-inline-block"
-                               style="width: 80px; height: 20px" v-model.number="item.qty"
-                               :disabled="order.confirmed" min="0">
+                               style="height: 20px" v-model="item.qty"
+                               min="0">
+                      </td>
+                      <td class="text-nowrap">
+                        <input type="text" class="form-control form-control-sm"
+                               style="height: 20px" v-model="item.note"
+                               >
                       </td>
                       <td class="text-nowrap" v-if="!order.confirmed">
                         <button class="btn btn-danger btn-sm" @click="removeItem(order, item.id)">
@@ -336,7 +341,7 @@ export default {
       this.newItemQty = 1;
     },
 
-    async initData() {
+    async initData(cb) {
       NProgress.start();
       this.loading = true;
       try {
@@ -357,6 +362,9 @@ export default {
       } finally {
         NProgress.done();
         this.loading = false;
+        if (cb!==undefined){
+          cb()
+        }
       }
     },
 
@@ -390,7 +398,8 @@ export default {
               .map(item => ({
                 id: item.id,
                 item_id: item.item.id,
-                qty: item.qty
+                qty: item.qty,
+                note: item.note
               }))
         };
 
@@ -499,6 +508,10 @@ export default {
 .vue-autocomplete-list-item:hover {
   background-color: #f8f9fa;
 }
-
-
+#ordersAccordion {
+  display: block;
+}
+.table.table-sm {
+  width: 100% !important;
+}
 </style>

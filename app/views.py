@@ -620,6 +620,10 @@ class RequestFromStockView(RequestStatisticsView):
                     f'supplier[{supplier_id}][qty]',
                     None
                 )
+                notes = request.POST.getlist(
+                    f'supplier[{supplier_id}][note]',
+                    None
+                )
                 if items and totals and len(items) == len(totals):
                     order = SupplierOrder.objects.create(
                         supplier=supplier,
@@ -629,7 +633,8 @@ class RequestFromStockView(RequestStatisticsView):
                         SupplierOrderItem.objects.create(
                             order=order,
                             item=Product.objects.get(sku=sku),
-                            qty=totals[i]
+                            qty=totals[i],
+                            note=notes[i]
                         )
                 self.orders.append({
                     "order": order,
@@ -651,7 +656,8 @@ class RequestFromStockView(RequestStatisticsView):
                 'group_name': p.group.name,
                 'suppliers': json.dumps({s.id: s.name for s in p.suppliers.all()}),
                 'sku': p.sku,
-                "stock_qty": p.stock_qty
+                "stock_qty": p.stock_qty,
+                'note': None
             }
             products.append(data)
 

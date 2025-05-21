@@ -382,12 +382,14 @@ class SupplierOrder(models.Model):
     ts = models.DateTimeField(auto_created=True)
     confirmed = models.BooleanField(default=False)
     filename = models.CharField(max_length=255, blank=True, null=True)
+    is_received = models.BooleanField(default=False)
 
 
 class SupplierOrderItem(models.Model):
     order = models.ForeignKey(SupplierOrder, on_delete=models.CASCADE)
     item = models.ForeignKey('Product', on_delete=models.CASCADE)
     qty = models.PositiveIntegerField()
+    note = models.CharField(max_length=255, blank=True, null=True)
 
 
 class SupplierOrderAccept(models.Model):

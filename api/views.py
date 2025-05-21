@@ -46,7 +46,6 @@ from datetime import timedelta, datetime
 from functools import reduce
 from operator import or_
 
-from sam_masters.services import XLS
 from .bl.permissions import IsAdminGroup
 from .serializers import ShopReportSerializer
 from openpyxl.cell.rich_text import TextBlock
@@ -2409,21 +2408,9 @@ class SendDoxToSuppliers(APIView):
 class SupplierOrderViewSet(viewsets.ModelViewSet):
     queryset = SupplierOrder.objects.all().order_by('confirmed', '-ts')
     serializer_class = SupplierOrderSerializer
-
-    def _create_excel_by_order(self):
-        order = self.get_object()
-
-        values = (
-            SupplierOrderItem
-            .objects.select_related("item")
-            .filter(order=order)
-            .values_list("item__sku", "qty")
-        )
-
-        xls = XLS(values)
-        for_supplier = f" для {order.supplier.name}" if order.supplier else ""
-        title = f"Заявка №{order.id}{for_supplier} от {date_format(order.ts)}"
-        return xls.get_file(title), f'order-{order.id}.xlsx'
+    border = None
+    worksheet = None
+    workbook = None
 
     def get_queryset(self):
         queryset = super().get_queryset()
@@ -2473,7 +2460,6 @@ class SupplierOrderViewSet(viewsets.ModelViewSet):
     @action(detail=True, methods=['post'], url_path='confirm')
     def confirm(self, request, pk=None):
         order = self.get_object()
-
         if order.confirmed:
             return Response(
                 {'message': 'Заказ уже подтвержден'}, status=400)
@@ -2568,3 +2554,80 @@ class SupplierOrderViewSet(viewsets.ModelViewSet):
                 {"message": "Item not found"},
                 status=404
             )
+
+    @action(detail=True, methods=['get'], url_path='receive')
+    def receive(self, request, pk=None):
+        try:
+            order = self.get_object()
+        except SupplierOrder.DoesNotExist:
+            return Response(
+                {'message': 'Заказ не сужествует'}, status=404)
+        for x in order.supplierorderitem_set.all():
+            x.item.stock_qty += x.qty
+            x.item.save()
+        return Response({'message': "Заказ №%s оприходован" % (order.id,) })
+
+    @action(detail=True, methods=['get'], url_path='download')
+    def download(self, request, pk=None):
+        self._init_worksheet()
+        tmp_file_name, xl_filename = self._fill_cells()
+        fp = open(tmp_file_name, 'rb')
+        resp = FileResponse(fp, as_attachment=True, filename=xl_filename)
+        return resp
+
+    def _create_excel_by_order(self):
+        order = self.get_object()
+
+        values = (
+            SupplierOrderItem
+            .objects.select_related("item")
+            .filter(order=order)
+            .values_list("item__sku", "qty")
+        )
+
+        xls = XLS(values)
+        for_supplier = f" для {order.supplier.name}" if order.supplier else ""
+        title = f"Заявка №{order.id}{for_supplier} от {date_format(order.ts)}"
+        return xls.get_file(title), f'order-{order.id}.xlsx'
+
+    def _init_worksheet(self):
+        wb = Workbook()
+        ws = wb.active
+        thin = Side(border_style="thin", color="000000")
+        self.border = Border(top=thin, left=thin, right=thin, bottom=thin)
+        col_headers = ['№', 'Группа', 'Артикул', 'Кол-во', 'Примечание']
+        col_widths = [5, 28, 36, 7, 24]
+        for i, x in enumerate(col_widths):
+            ws.column_dimensions[get_column_letter(i + 1)].width = x
+            ws.cell(2, i + 1).value = col_headers[i]
+            ws.cell(2, i + 1).border = self.border
+        page_margins = PageMargins(left=0.2, right=0.2, top=0.6, bottom=0.6,
+                                   header=0.2, footer=0.3)
+        ws.page_margins = page_margins
+        self.workbook = wb
+        self.worksheet =
+
+    def _fill_cells(self):
+        order = self.get_object()
+        self.worksheet['A1'].value = 'Заявка на продукцию №%s от %s' % \
+                                     (order.id, order.ts.strftime('%d.%m.%Y'),)
+        nr = 3
+        for row in order.supplierorderitem_set.all():
+            # ['№', 'Группа', 'Артикул', 'Кол-во', 'Примечание']
+            self.worksheet.cell(nr, 1).value = nr - 1
+            self.worksheet.cell(nr, 2).value = row.item.group.name
+            self.worksheet.cell(nr, 3).value = row.item.sku
+            self.worksheet.cell(nr, 4).value = row.qty
+            self.worksheet.cell(nr, 5).value = row.note
+            for col in range(1, 6):
+                self.worksheet.cell(nr, col).border = self.border
+            nr += 1
+
+        with NamedTemporaryFile(delete=False, suffix='.xlsx') as tmp_file:
+            tmp_file_name = tmp_file.name
+            tmp_file.close()
+
+        self.workbook.save(tmp_file_name)
+        self.workbook.close()
+
+        return tmp_file_name, self.worksheet['A1'].value + '.xlsx',
