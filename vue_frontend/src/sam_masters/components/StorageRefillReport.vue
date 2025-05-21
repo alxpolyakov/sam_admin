@@ -176,8 +176,8 @@ export default {
   data() {
     return {
       orders: [],
-      dateFrom: null,
-      dateTo: null,
+      dateFrom: moment().startOf('month').format('YYYY-MM-DD'),
+      dateTo: moment().format('YYYY-MM-DD'),
       loading: false,
       productQuery: '',
       searchedProducts: [],

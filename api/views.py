@@ -2398,10 +2398,6 @@ class SupplierOrderViewSet(viewsets.ModelViewSet):
     serializer_class = SupplierOrderSerializer
 
     def get_queryset(self):
-        # Если запрос делается без параметров дат, возвращаем только неподтвержденный последний заказ
-        if not self.request.query_params.get('date_from') and not self.request.query_params.get('date_to'):
-            return super().get_queryset().filter(confirmed=False).order_by('-ts')[:1]
-
         queryset = super().get_queryset()
 
         # Фильтрация по датам, если они указаны
