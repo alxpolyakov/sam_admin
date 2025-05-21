@@ -360,7 +360,7 @@ class StorageAdminView(TemplateView):
 class ProductAddView(ListView):
     context_object_name = 'products'
     model = Product
-    queryset = Product.objects.filter(type="G", stock_only=True)  # Only products type good need
+    queryset = Product.objects.filter(stock_only=True).order_by('sku')
     template_name = 'app/product_add.html'
 
     def post(self, request, *args, **kwargs):
