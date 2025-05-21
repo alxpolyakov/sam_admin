@@ -31,9 +31,24 @@
     }
 
 
-    .product__qty {
-      width: 6rem;
+    .input-narrow {
+      width: 4rem;
     }
+    .btn-xs {
+      padding: 0 0.4rem;
+    }
+    tr.danger td {
+      background-color: #BA6E6E !important;
+
+    }
+.input-sm {
+    font-size: 0.8rem;
+    line-height: 1.2rem;
+    height: calc(1.5em + 0.35rem + 2px);
+    padding: 0 0;
+    padding: 0 0.4rem;
+
+}
   </style>
 {% endblock %}
 {% block content %}
@@ -104,23 +119,23 @@
             </thead>
             <tbody>
             {% for product in  products %}
-              <tr>
+              <tr {% if product.stock_qty <= 0 %}class="danger"{% endif %}>
                 <th scope="row">{{ forloop.counter }}</th>
                 <td>{{ product.group_name }}</td>
                 <td>{{ product.sku }}</td>
                 <td>
-                  <input class="product-stock input-sm form-control" type="number" min="0" name="stock-{{ product.id }}"
+                  <input class="product-stock input-sm form-control input-narrow" type="number" min="0" name="stock-{{ product.id }}"
                          value="{{ product.stock_qty }}">
 
                 </td>
                 <td>
                   <div class="form-group small mb-0">
-                    <input class="product__qty input-sm form-control" type="number" min="0" name="{{ product.id }}"
+                    <input class="product__qty input-sm form-control input-narrow" type="number" min="0" name="{{ product.id }}"
                            data-name="{{ product.sku }}" data-suppliers="{{ product.suppliers }}"/>
                   </div>
                 </td>
                 <td>
-                  <button class="btn-sm btn btn-info save-stock" title="Сохранить складской остаток" data-product="{{ product.id }}">
+                  <button class="btn-xs btn btn-info save-stock" title="Сохранить складской остаток" data-product="{{ product.id }}">
                     <i class="fa fa-save"></i>
                   </button>
                 </td>

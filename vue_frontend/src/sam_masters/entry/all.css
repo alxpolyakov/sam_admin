@@ -197,3 +197,6 @@ td.btn-group-xs {
     font-size: .8rem;
     padding: .15rem;
 }
+input-narrow {
+    width: 4rem;
+}
