@@ -200,3 +200,6 @@ td.btn-group-xs {
 input-narrow {
     width: 4rem;
 }
+#ordersAccordion {
+    display: inline-block;
+}
