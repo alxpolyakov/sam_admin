@@ -1,14 +1,15 @@
 <template>
   <div class="container-fluid">
     <div class="row" v-if="!newOnly">
-      <div class="col-4 input-group input-group-sm">
+      <div class="col-4 input-group input-group-sm date-range-container">
         <div class="input-group-prepend">
           <span class="input-group-text">Даты</span>
         </div>
         <input type="date" class="form-control form-control-sm" v-model="dateFrom">
         <input type="date" class="form-control form-control-sm" v-model="dateTo">
         <div class="input-group-append">
-          <button class="btn btn-primary btn-sm px-2" @click="initData()">Ok</button>
+          <button class="btn btn-primary btn-sm px-2" @click="initData()"><i class="fa fa-refresh"
+                                                                             aria-hidden="true"></i></button>
         </div>
       </div>
     </div>
@@ -28,10 +29,10 @@
                 ({{ formatDate(order.ts) }}
 
                 <span v-if="order.confirmed" class="status-badge badge-accepted ml-2">
-                  <i class="fas fa-check-circle"></i> Подтверждена
+                  <i class="fas fa-check-circle"></i> Приходована
                 </span>
                 <span v-else class="status-badge badge-new ml-2">
-                  <i class="fas fa-clock"></i> Черновик
+                  <i class="fas fa-clock"></i> Необработанная
                 </span>
               </h6>
             </div>
@@ -51,13 +52,34 @@
                           v-if="!order.confirmed">
                     <i class="fa-solid fa-plus"></i> Добавить товар
                   </button>
-                  <button class="btn btn-success btn-sm ml-3" @click="confirmOrder(order)"
-                          v-if="!order.confirmed && hasValidItems(order)">
-                    <i class="fas fa-check-circle"></i> Подтвердить
+
+                  <!-- Кнопка Excel -->
+                  <a
+                      class="btn btn-success btn-sm ml-2"
+                      title="Скачать Excel"
+                      :href="`/api/supplier-orders/${order.id}/download-excel/`"
+                      :download="`order-${order.id}.xlsx`"
+                      v-if="Array.isArray(order.items) && order.items.length">
+
+                    <i class="fa fa-file-excel"></i> Excel
+                  </a>
+
+                  <!-- Кнопка Отправить по емейл -->
+                  <button
+                      class="btn btn-secondary btn-sm ml-2"
+                      title="Отправить заявку"
+                      @click="sendEmail(order)"
+                      v-if="!order.confirmed && Array.isArray(order.items) && order.items.length">
+                    <i class="fa fa-envelope"></i> Отправить заявку
                   </button>
 
-                  <div v-if="order.accept && order.accept.accepted_by" class="text-muted small">
-                    Подтверждено: {{ formatDate(order.accept.ts) }} - {{ order.accept.accepted_by }}
+                  <button class="btn btn-danger btn-sm ml-2" @click="confirmOrder(order)"
+                          v-if="!order.confirmed && hasValidItems(order)">
+                    <i class="fas fa-check-circle"></i> Приходовать
+                  </button>
+
+                  <div v-if="order.accept && order.accept.accepted_by" class="text-muted small ml-3">
+                    Приходовано: {{ formatDate(order.accept.ts) }} - {{ order.accept.accepted_by }}
                   </div>
                 </div>
 
@@ -190,6 +212,63 @@ export default {
     this.initData();
   },
   methods: {
+    async downloadExcel(order) {
+      NProgress.start();
+      try {
+        const response = await axios.get(
+            `/api/supplier-orders/${order.id}/download-excel/`,  // Note the underscore
+            {
+              responseType: 'blob',
+              headers: {
+                'Accept': 'application/vnd.ms-excel'
+              }
+            }
+        );
+
+        // Create download link
+        const url = window.URL.createObjectURL(new Blob([response.data]));
+        const link = document.createElement('a');
+        link.href = url;
+        link.setAttribute('download', `order-${order.id}.xlsx`);
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+
+      } catch (error) {
+        console.error('Error downloading Excel:', error);
+        this.$awn.alert('Ошибка при скачивании Excel файла');
+      } finally {
+        NProgress.done();
+      }
+    },
+
+    async sendEmail(order) {
+      try {
+        // Ждем подтверждения пользователя
+        const confirmed = await new Promise((resolve) => {
+          this.$awn.confirm(
+              'Вы уверены, что хотите отправить заявку поставщику?',
+              {
+                labels: {confirm: 'Отправить'},
+                onOk: () => resolve(true),
+                onCancel: () => resolve(false)
+              }
+          );
+        });
+
+        if (!confirmed) return;
+
+        NProgress.start();
+        await axios.post(`/api/supplier-orders/${order.id}/send-email/`);
+        this.$awn.success('Заявка отправлена поставщику');
+      } catch (error) {
+        console.error('Error sending email:', error);
+        this.$awn.alert('Ошибка при отправке заявки');
+      } finally {
+        NProgress.done();
+      }
+    },
+
     searchProducts: debounce(function () {
       if (!this.productQuery || this.productQuery.length < 2) {
         this.searchedProducts = [];
@@ -288,7 +367,7 @@ export default {
     async removeItem(order, itemId) {
       NProgress.start();
       try {
-        await axios.delete(`/api/supplier-orders/${order.id}/${itemId}/`);
+        await axios.delete(`/api/supplier-orders/${order.id}/delete-item/${itemId}/`);
         order.items = order.items.filter(item => item.id !== itemId);
         this.$awn.success('Позиция удалена');
       } catch (error) {
@@ -327,14 +406,28 @@ export default {
     },
 
     async confirmOrder(order) {
-      NProgress.start();
       try {
+        // Ждем подтверждения пользователя
+        const confirmed = await new Promise((resolve) => {
+          this.$awn.confirm(
+              'Вы уверены, что хотите приходовать эту заявку? После подтверждения изменения будут невозможны.',
+              {
+                labels: {confirm: 'Приходовать'},
+                onOk: () => resolve(true),
+                onCancel: () => resolve(false)
+              }
+          );
+        });
+
+        if (!confirmed) return;
+
+        NProgress.start();
         await axios.post(`/api/supplier-orders/${order.id}/confirm/`);
-        this.$awn.success('Заявка успешно подтверждена');
-        this.initData(); // Обновляем список
+        this.$awn.success('Заявка успешно приходована');
+        this.initData();
       } catch (error) {
         console.error('Error confirming order:', error);
-        this.$awn.warning(error.response.data.message);
+        this.$awn.warning(error.response?.data?.message || 'Ошибка при приходовании');
       } finally {
         NProgress.done();
       }
@@ -352,11 +445,19 @@ export default {
   width: auto !important;
 }
 
+
+.accordion {
+  width: 100%;
+  max-width: 1200px;
+  min-width: 700px;
+  margin: 0 auto;
+}
+
 .accordion .card-header {
   cursor: pointer;
   background-color: #f8f9fa;
   padding: 0.5rem 1rem;
-
+  width: auto;
 }
 
 .accordion .card-header .title {
@@ -398,4 +499,6 @@ export default {
 .vue-autocomplete-list-item:hover {
   background-color: #f8f9fa;
 }
+
+
 </style>

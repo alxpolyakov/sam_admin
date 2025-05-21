@@ -1,10 +1,13 @@
 import base64
 import json
 from lib2to3.fixes.fix_input import context
+
+import celery
 from celery.bin.control import status
 from django.db.models.functions import Coalesce
-from django.http import JsonResponse
+from django.http import JsonResponse, HttpResponse
 from django.utils import timezone
+from django.utils.formats import date_format
 from openpyxl import Workbook
 from openpyxl.utils import get_column_letter, column_index_from_string
 from openpyxl.styles.borders import Border, Side
@@ -19,6 +22,7 @@ from rest_framework import viewsets
 from rest_framework.decorators import permission_classes, action
 from rest_framework.exceptions import ValidationError
 from rest_framework.generics import ListAPIView
+from rest_framework.renderers import BaseRenderer, JSONRenderer
 from rest_framework.views import APIView
 from rest_framework.response import Response
 
@@ -42,6 +46,7 @@ from datetime import timedelta, datetime
 from functools import reduce
 from operator import or_
 
+from sam_masters.services import XLS
 from .bl.permissions import IsAdminGroup
 from .serializers import ShopReportSerializer
 from openpyxl.cell.rich_text import TextBlock
@@ -2402,8 +2407,23 @@ class SendDoxToSuppliers(APIView):
 
 
 class SupplierOrderViewSet(viewsets.ModelViewSet):
-    queryset = SupplierOrder.objects.all().order_by('-ts')
+    queryset = SupplierOrder.objects.all().order_by('confirmed', '-ts')
     serializer_class = SupplierOrderSerializer
+
+    def _create_excel_by_order(self):
+        order = self.get_object()
+
+        values = (
+            SupplierOrderItem
+            .objects.select_related("item")
+            .filter(order=order)
+            .values_list("item__sku", "qty")
+        )
+
+        xls = XLS(values)
+        for_supplier = f" для {order.supplier.name}" if order.supplier else ""
+        title = f"Заявка №{order.id}{for_supplier} от {date_format(order.ts)}"
+        return xls.get_file(title), f'order-{order.id}.xlsx'
 
     def get_queryset(self):
         queryset = super().get_queryset()
@@ -2425,6 +2445,31 @@ class SupplierOrderViewSet(viewsets.ModelViewSet):
 
         return queryset
 
+    @action(detail=True, methods=['get'], url_path='download-excel', url_name='download-excel', )
+    def download_excel(self, request, pk=None):
+        file, filename = self._create_excel_by_order()
+
+        response = HttpResponse(file, content_type='application/vnd.ms-excel', )
+        response['Content-Disposition'] = f'attachment;filename={filename}'
+        return response
+
+    @action(detail=True, methods=['post'], url_path='send-email')
+    def send_email(self, request, pk=None):
+        order = self.get_object()
+
+        file, filename = self._create_excel_by_order()
+
+        celery.current_app.send_task(
+            "app.tasks.send_order_to_supplier",
+            (
+                order.id,
+                base64.b64encode(file),
+                order.supplier.email if order.supplier else None,
+            ),
+        )
+
+        return Response({'status': 'email sent'})
+
     @action(detail=True, methods=['post'], url_path='confirm')
     def confirm(self, request, pk=None):
         order = self.get_object()
@@ -2433,20 +2478,46 @@ class SupplierOrderViewSet(viewsets.ModelViewSet):
             return Response(
                 {'message': 'Заказ уже подтвержден'}, status=400)
 
-        order.confirmed = True
-        order.save()
+        # Получаем все товары из заказа
+        order_items = order.supplierorderitem_set.all()
+        items_id = [item.id for item in order_items]
+        items_qty = [item.qty for item in order_items]
 
-        # Создаем или обновляем запись о подтверждении
-        accept, created = SupplierOrderAccept.objects.update_or_create(
-            order=order,
-            defaults={
-                'accepted_by': request.user,
-                'ts': timezone.now()  # Добавляем текущую дату/время
-            }
-        )
+        try:
+            shop = Shop.objects.get(name="Склад")
+            with transaction.atomic():
 
-        serializer = self.get_serializer(order)
-        return Response(serializer.data)
+                # Пополняем склад
+                for item_id, qty in zip(items_id, items_qty):
+                    product = SupplierOrderItem.objects.get(id=item_id).item
+                    stock, created = ShopStock.objects.get_or_create(
+                        shop=shop,
+                        product=product
+                    )
+                    stock.in_stock = (stock.in_stock or 0) + int(qty)
+                    stock.save()
+
+                # Создаем или обновляем запись о подтверждении
+                accept, created = SupplierOrderAccept.objects.update_or_create(
+                    order=order,
+                    defaults={
+                        'accepted_by': request.user,
+                        'ts': timezone.now()
+                    }
+                )
+
+            # Обновляем статус заказа
+            order.confirmed = True
+            order.save()
+
+            serializer = self.get_serializer(order)
+            return Response(serializer.data)
+
+        except Exception as e:
+            return Response(
+                {'message': f'Ошибка при подтверждении заказа: {str(e)}'},
+                status=400
+            )
 
     @action(detail=True, methods=['post'], url_path='add-item')
     def add_item(self, request, pk=None):
@@ -2470,19 +2541,22 @@ class SupplierOrderViewSet(viewsets.ModelViewSet):
             existing_item = order.supplierorderitem_set.filter(item_id=item_id).first()
 
             if existing_item:
-                existing_item.qty += qty
-                existing_item.save()
-                item_serializer = SupplierOrderItemSerializer(existing_item)
-                return Response({'item': item_serializer.data, 'message': 'Товар добавлен'}, status=200)
+                # Фронт адаптируй под это, иначе сбивает с толку, записи дублируются, последняя показвает сумму всех предыдущих)
+                # existing_item.qty += qty
+                # existing_item.save()
+                # item_serializer = SupplierOrderItemSerializer(existing_item)
+                # return Response({'item': item_serializer.data, 'message': 'Товар добавлен'}, status=200)
+                return Response({'message': 'Этот товар уже добавлен'}, status=400)
             else:
                 item = serializer.save(order=order)
                 item_serializer = SupplierOrderItemSerializer(item)
+
                 return Response({'item': item_serializer.data, 'message': 'Товар добавлен'}, status=200)
 
         except Exception as e:
             return Response({'message': str(e)}, status=400)
 
-    @action(detail=True, methods=['delete'], url_path='(?P<item_id>[^/.]+)')
+    @action(detail=True, methods=['delete'], url_path='delete-item/(?P<item_id>[^/.]+)')
     def delete_item(self, request, pk=None, item_id=None):
         order = self.get_object()
         try:
