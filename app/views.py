@@ -639,11 +639,24 @@ class RequestFromStockView(RequestStatisticsView):
 
     def get_context_data(self, *args, **kwargs):
         context = super().get_context_data(*args, **kwargs)
-        context['suppliers'] = Supplier.objects.all()
+        context['suppliers'] = Supplier.objects.filter(is_active=True)
         context['selected_suppliers'] = {
             supplier.id: supplier.name for supplier in self.suppliers
         }
         context['orders'] = self.orders
+        products = []
+        for p in context['products']:
+            data = {
+                'id': p.id,
+                'group_name': p.group.name,
+                'suppliers': json.dumps({s.id: s.name for s in p.suppliers.all()}),
+                'sku': p.sku,
+                "stock_qty": p.stock_qty
+            }
+            products.append(data)
+
+        context['products'] = products
+
         return context
 
     # def get_queryset(self):
@@ -695,7 +708,7 @@ class RequestFromStockView(RequestStatisticsView):
     def get_queryset(self):
         qs = Product.objects.filter(stock_only=True).annotate(
             group_name=F('group__name')
-        ).select_related('group').order_by('group__name', 'sku')
+        ).select_related('group').prefetch_related('suppliers').order_by('group__name', 'sku')
         return qs
 
 

@@ -17,11 +17,6 @@
     }
 
     #order {
-      position: fixed;
-      right: 24px;
-      bottom: 24px;
-      {#display: none;#}
-      z-index: 100;
     }
 
     @media (max-width: 991.98px) {
@@ -72,37 +67,45 @@
       <div class="col">
         <form method="POST">
           <div class="form-row align-items-end">
-            <div class="form-group col-12 col-md-3">
+            <div class="form-group col-1">
               <label for="startDate">Дата начала</label>
               <input id="startDate" type="text" class="form-control" name="date_start" value="{{ date_start }}">
               <i class="fa-solid fa-calendar-days"></i>
             </div>
-            <div class="form-group col-12 col-md-3">
+            <div class="form-group col-1">
               <label for="endDate">Дата окончания</label>
               <input id="endDate" type="text" class="form-control" name="date_end" value="{{ date_end }}">
               <i class="fa-solid fa-calendar-days"></i>
             </div>
-            <div class="form-group col-12 col-md-4">
+            <div class="form-group col-3">
               <label for="supplier">Поставщики</label>
               <select name="suppliers" class="selectpicker form-control" id="suppliers" multiple data-live-search="true"
                       title="Выбeрите поставщика(ов)">
                 {% for supplier in suppliers %}
                   <option value="{{ supplier.id }}"
-                          {% if supplier in view.suppliers %}selected {% endif %}>{{ supplier.name }}</option>
+                          {% if supplier.id in selected_suppliers %}selected {% endif %}>{{ supplier.name }}</option>
                 {% endfor %}
               </select>
             </div>
-            <div class="form-group col-12 col-md-2">
+            <div class="form-group col-12 col-md-1">
               {% csrf_token %}
               <button type="submit" class="btn btn-primary btn-block">Показать</button>
             </div>
           </div>
         </form>
+        <div class="form-row">
+          <div class="col-5 form-group">
+
+          </div>
+          <div class="col-1 form-group">
+            <button id="order" class="btn btn-primary btn-block" data-target="#orderModal" data-toggle="modal">Оформить
+      </button>
+          </div>
+        </div>
       </div>
     </div>
     <div class="row">
-      <button id="order" class="btn btn-primary btn-lg px-5" data-target="#orderModal" data-toggle="modal">Оформить
-      </button>
+
       <div class="col">
         {% if products %}
           <table class="table table-bordered table-sm" style="width: auto">
