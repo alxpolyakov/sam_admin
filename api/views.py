@@ -2504,12 +2504,14 @@ class SupplierOrderViewSet(viewsets.ModelViewSet):
         if existing_item:
             existing_item.qty += int(request.data.get('qty', 0))
             existing_item.save()
+
+        serializer = SupplierOrderItemSerializer(data=request.data)
+        if serializer.is_valid():
+            item = serializer.save(order=order)
+            item.order = order
+            item.save()
         else:
-            try:
-                serializer = SupplierOrderItemSerializer(data=request.data)
-                item = serializer.save(order=order)
-            except Exception as e:
-                return Response({'message': str(e)}, status=400)
+            return Response({'message': serializer.errors[0]}, status=400)
         item_serializer = SupplierOrderItemSerializer(item)
 
         return Response({'item': item_serializer.data, 'message': 'Товар добавлен'}, status=200)
