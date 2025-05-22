@@ -12,7 +12,7 @@ from openpyxl import Workbook
 from openpyxl.utils import get_column_letter, column_index_from_string
 from openpyxl.styles.borders import Border, Side
 from openpyxl.worksheet.page import PageMargins
-from openpyxl.styles import Font, Alignment
+from openpyxl.styles import Font, Alignment, Color
 from tempfile import NamedTemporaryFile
 from django.http.response import FileResponse
 import os
@@ -2536,17 +2536,25 @@ class SupplierOrderViewSet(viewsets.ModelViewSet):
         return resp
 
     def _init_worksheet(self):
+        order = self.get_object()
         wb = Workbook()
         ws = wb.active
         thin = Side(border_style="thin", color="000000")
         self.border = Border(top=thin, left=thin, right=thin, bottom=thin)
-        col_headers = ['№', 'Группа', 'Артикул', 'Кол-во', 'Примечание']
-        col_widths = [5, 28, 36, 7, 24]
+        col_headers = ['№', 'Группа', 'Артикул', 'Кол-во',
+                       # 'Примечание'
+                       ]
+        ws.cell(2, 1).value = 'Заявка на продукцию №%s от %s' % (order.id, order.ts.strftime('%d.%m.%Y'),)
+        ws.cell(3, 1).value = 'Мастерская: Склад'
+        col_widths = [4, 30, 40, 7  # , 24
+                      ]
         for i, x in enumerate(col_widths):
             ws.column_dimensions[get_column_letter(i + 1)].width = x
-            ws.cell(1, i + 1).value = col_headers[i]
-            ws.cell(1, i + 1).border = self.border
-            ws.cell(1, i + 1).font = Font(name='Calibri', bold=True)
+            ws.cell(5, i + 1).value = col_headers[i]
+            ws.cell(5, i + 1).border = self.border
+            # ws.cell(5, i + 1).font = Font(name='Calibri', bold=True)
+            ws.cell(5, i + 1).fill = PatternFill(fill_type='solid', start_color='00CCCCCC', end_color='00CCCCCC')
+
         page_margins = PageMargins(left=0.2, right=0.2, top=0.6, bottom=0.6,
                                    header=0.2, footer=0.3)
         ws.page_margins = page_margins
@@ -2555,18 +2563,18 @@ class SupplierOrderViewSet(viewsets.ModelViewSet):
 
     def _fill_cells(self):
         order = self.get_object()
-        self.worksheet['A1'].value = 'Заявка на продукцию №%s от %s' % \
+        self.worksheet['A2'].value = 'Заявка на продукцию №%s от %s' % \
                                      (order.id, order.ts.strftime('%d.%m.%Y'),)
         # self.worksheet['A1'].font = Font(name='Calibri', bold=True, size=14)
-        nr = 2
+        nr = 6
         for row in order.supplierorderitem_set.all():
             # ['№', 'Группа', 'Артикул', 'Кол-во', 'Примечание']
-            self.worksheet.cell(nr, 1).value = nr - 1
+            self.worksheet.cell(nr, 1).value = nr - 4
             self.worksheet.cell(nr, 2).value = row.item.group.name
             self.worksheet.cell(nr, 3).value = row.item.sku
             self.worksheet.cell(nr, 4).value = row.qty
-            self.worksheet.cell(nr, 5).value = row.note
-            for col in range(1, 6):
+            # self.worksheet.cell(nr, 5).value = row.note
+            for col in range(1, 5):
                 self.worksheet.cell(nr, col).border = self.border
             nr += 1
 
@@ -2578,4 +2586,5 @@ class SupplierOrderViewSet(viewsets.ModelViewSet):
         self.workbook.save(tmp_file_name)
         # self.workbook.close()
 
-        return tmp_file_name, 'Заявка на продукцию №%s от %s.xlsx' % (order.id, order.ts.strftime('%d.%m.%Y'),),
+        return tmp_file_name, 'Заявка поставщику %s №%s от %s.xlsx' % \
+                              (order.supplier.name, order.id,  order.ts.strftime('%d.%m.%Y')),
