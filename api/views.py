@@ -2603,8 +2603,9 @@ class SupplierOrderViewSet(viewsets.ModelViewSet):
         col_widths = [5, 28, 36, 7, 24]
         for i, x in enumerate(col_widths):
             ws.column_dimensions[get_column_letter(i + 1)].width = x
-            ws.cell(2, i + 1).value = col_headers[i]
-            ws.cell(2, i + 1).border = self.border
+            ws.cell(1, i + 1).value = col_headers[i]
+            ws.cell(1, i + 1).border = self.border
+            ws.cell(1, i + 1).font = Font(name='Calibri', bold=True)
         page_margins = PageMargins(left=0.2, right=0.2, top=0.6, bottom=0.6,
                                    header=0.2, footer=0.3)
         ws.page_margins = page_margins
@@ -2613,9 +2614,10 @@ class SupplierOrderViewSet(viewsets.ModelViewSet):
 
     def _fill_cells(self):
         order = self.get_object()
-        self.worksheet['A1'].value = 'Заявка на продукцию №%s от %s' % \
-                                     (order.id, order.ts.strftime('%d.%m.%Y'),)
-        nr = 3
+        # self.worksheet['A1'].value = 'Заявка на продукцию №%s от %s' % \
+        #                              (order.id, order.ts.strftime('%d.%m.%Y'),)
+        # self.worksheet['A1'].font = Font(name='Calibri', bold=True, size=14)
+        nr = 2
         for row in order.supplierorderitem_set.all():
             # ['№', 'Группа', 'Артикул', 'Кол-во', 'Примечание']
             self.worksheet.cell(nr, 1).value = nr - 1
