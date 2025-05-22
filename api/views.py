@@ -1,6 +1,7 @@
 import base64
 import json
 from lib2to3.fixes.fix_input import context
+import re
 
 import celery
 from celery.bin.control import status
@@ -2439,26 +2440,41 @@ class SupplierOrderViewSet(viewsets.ModelViewSet):
             order = self.get_object()
         except SupplierOrder.DoesNotExist:
             return Response(
-                {'message': 'Заказ не сужествует'}, status=404)
-        for x in order.supplierorderitem_set.all():
-            x.item.stock_qty += x.qty
-            x.item.save()
-        order.is_received = True
-        order.received_at = now()
-        order.save()
-        SupplierOrderAccept.objects.get_or_create(
-            order=order,
-            defaults={'ts': now(), 'accepted_by': request.user}
-        )
+                {'message': 'Заказ не существует'},
+                status=404)
 
-        return Response({'message': "Заказ №%s оприходован" % (order.id,)})
+        if order.is_received:
+            return Response(
+                {'message': 'Заказ уже был оприходован ранее'},
+                status=400)
+
+        with transaction.atomic():
+            for item in order.supplierorderitem_set.all():
+                item.item.stock_qty += item.qty
+                item.item.save()
+
+            order.is_received = True
+            order.received_at = now()
+            order.save()
+
+            accept, created = SupplierOrderAccept.objects.update_or_create(
+                order=order,
+                defaults={
+                    'ts': now(),
+                    'accepted_by': request.user
+                }
+            )
+
+        return Response(
+            {'message': f'Заказ №{order.id} успешно оприходован'},
+            status=200)
 
     @action(detail=True, methods=['get'], url_path='send-mail')
     def send_mail(self, request, pk=None):
         self._init_worksheet()
         order = self.get_object()
         tmp_file_name, xl_filename = self._fill_cells()
-        items = order.supplierorderitem_set.filter(item__suppliers__isnull=False)\
+        items = order.supplierorderitem_set.filter(item__suppliers__isnull=False) \
             .values_list('item_id', flat=True).distinct()
         for supplier in Supplier.objects.filter(products__in=items, email__isnull=False).distinct():
             content = open(tmp_file_name, 'rb').read()
@@ -2500,21 +2516,17 @@ class SupplierOrderViewSet(viewsets.ModelViewSet):
 
         # Проверяем, есть ли уже такой товар в заказе
         existing_item = order.supplierorderitem_set.filter(item_id=item_id).first()
-
         if existing_item:
-            existing_item.qty += int(request.data.get('qty', 0))
-            existing_item.save()
+            # фронт отладишь для такого поведения - тогда складывай!
+            return Response({'message': 'Позиция уже добавлена'}, status=400)
 
         serializer = SupplierOrderItemSerializer(data=request.data)
-        if serializer.is_valid():
-            item = serializer.save(order=order)
-            item.order = order
-            item.save()
-        else:
-            return Response({'message': serializer.errors[0]}, status=400)
-        item_serializer = SupplierOrderItemSerializer(item)
 
-        return Response({'item': item_serializer.data, 'message': 'Товар добавлен'}, status=200)
+        if serializer.is_valid():
+            serializer.save(order=order)
+            return Response({'message': 'Товар добавлен', 'item': serializer.data}, status=200)
+
+        return Response({'message': serializer.errors[0]}, status=400)
 
     @action(detail=True, methods=['delete'], url_path='delete-item/(?P<item_id>[^/.]+)')
     def delete_item(self, request, pk=None, item_id=None):
@@ -2589,11 +2601,17 @@ class SupplierOrderViewSet(viewsets.ModelViewSet):
 
         with NamedTemporaryFile(delete=False, suffix='.xlsx') as tmp_file:
             tmp_file_name = tmp_file.name
-
             tmp_file.close()
 
         self.workbook.save(tmp_file_name)
-        # self.workbook.close()
 
-        return tmp_file_name, 'Заявка поставщику %s №%s от %s.xlsx' % \
-                              (order.supplier.name, order.id,  order.ts.strftime('%d.%m.%Y')),
+        supplier_name = order.supplier.name if order.supplier else 'Без поставщика'
+        filename = 'Заявка поставщику {} №{} от {}.xlsx'.format(
+            supplier_name,
+            order.id,
+            order.ts.strftime('%d.%m.%Y')
+        )
+
+        filename = re.sub(r'[\\/*?:"<>|]', '_', filename)
+
+        return tmp_file_name, filename

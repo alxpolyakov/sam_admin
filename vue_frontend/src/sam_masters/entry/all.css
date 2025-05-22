@@ -188,9 +188,9 @@ td.btn-group-xs {
 }
 
 .date-range-container {
+    width: 350px;
     min-width: 350px;
     max-width: 350px;
-    width: auto;
 }
 
 .input-sm {
@@ -205,7 +205,7 @@ td.btn-group-xs {
     padding: .15rem;
 }
 
-input-narrow {
+.input-narrow {
     width: 4rem;
 }
 

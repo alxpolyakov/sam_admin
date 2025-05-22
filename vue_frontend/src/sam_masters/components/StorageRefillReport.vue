@@ -1,14 +1,16 @@
 <template>
   <div class="">
     <div class="row" v-if="!newOnly">
-      <div class="col-3 input-group input-group-sm">
+      <div class="col-3 input-group input-group-sm date-range-container">
         <div class="input-group-prepend">
           <span class="input-group-text">Даты</span>
         </div>
         <input type="date" class="form-control form-control-sm" v-model="dateFrom">
         <input type="date" class="form-control form-control-sm" v-model="dateTo">
         <div class="input-group-append">
-          <button class="btn btn-primary btn-sm px-2" @click="initData()">Ok</button>
+          <button class="btn btn-primary btn-sm px-2" @click="initData()" title="Обновить">
+            <i class="fas fa-sync-alt"></i>
+          </button>
         </div>
       </div>
     </div>
@@ -31,6 +33,14 @@
                   <i class="fas fa-check-circle"></i> Приходована
                 </span>
 
+                <span v-if="order.confirmed && !order.is_received" class="status-badge badge-danger ml-2">
+                  <i class="fas fa-lock"></i> Утверждена
+                </span>
+
+                <span v-if="!order.confirmed && !order.is_received" class="status-badge badge-new ml-2">
+                  <i class="fas fa-clock"></i> Необработанная
+                </span>
+
               </h6>
             </div>
 
@@ -39,16 +49,12 @@
               <div class="card-body p-2">
                 <div class="d-flex mb-2 mt-4 ml-2">
 
-                  <button class="btn btn-primary btn-sm" @click="saveOrder(order)"
+                  <button class="btn btn-primary btn-sm ml-3" @click="saveOrder(order)"
                           v-if="!order.confirmed && Array.isArray(order.items) && order.items.length">
                     <i class="fa fa-save"></i> Сохранить изменения
                   </button>
-                    <button class="btn btn-success btn-sm ml-3" @click="confirmOrder(order)"
-                      v-if="!order.confirmed && hasValidItems(order)">
-                    <i class="fas fa-check-circle"></i> Подтвердить
-                  </button>
 
-                  <button class="btn btn-warning btn-sm ml-2"
+                  <button class="btn btn-warning btn-sm ml-3"
                           data-toggle="modal"
                           :data-target="'#addItemModal-' + order.id"
                           v-if="!order.confirmed">
@@ -57,7 +63,7 @@
 
                   <!-- Кнопка Excel -->
                   <a
-                      class="btn btn-success btn-sm ml-2"
+                      class="btn btn-success btn-sm ml-3"
                       title="Скачать Excel"
                       :href="`/api/supplier-orders/${order.id}/download/`"
                       :download="`order-${order.id}.xlsx`"
@@ -65,18 +71,25 @@
 
                     <i class="fa fa-file-excel"></i> Excel
                   </a>
-                  <button class="btn btn-success btn-sm ml-3" @click="sendEmail(order)"
-                          v-if="order.confirmed && !order.is_received">
-                      <i class="fas fa-envelope"></i> Выслать
+
+                  <button class="btn btn-danger btn-sm ml-3" @click="confirmOrder(order)"
+                          v-if="!order.confirmed && hasValidItems(order)">
+                    <i class="fas fa-check-circle"></i> Подтвердить
                   </button>
 
-                  <button class="btn btn-danger btn-sm ml-2" @click="receiveOrder(order)"
+
+                  <button class="btn btn-success btn-sm ml-3" @click="sendEmail(order)"
+                          v-if="order.confirmed && !order.is_received">
+                    <i class="fas fa-envelope"></i> Отправить
+                  </button>
+
+                  <button class="btn btn-danger btn-sm ml-3" @click="receiveOrder(order)"
                           v-if="order.confirmed && !order.is_received">
                     <i class="fas fa-check-circle"></i> Приходовать
                   </button>
 
                   <div v-if="order.accept && order.accept.accepted_by"
-                       class="d-inline-flex align-items-center bg-light-success rounded-pill ml-3"
+                       class="align-items-center bg-light-success rounded-pill ml-3"
                        style="font-size: 0.8rem; font-weight: 400; color: lightslategray">
                     <i class="fas fa-check-circle mr-2" style="color: #2e6da4"></i>
                     <span>Приход {{ formatDate(order.accept.ts) }} | {{ order.accept.accepted_by }}</span>
@@ -155,19 +168,20 @@
                       <td class="text-nowrap">{{ item.item.group_name }}</td>
                       <td class="text-nowrap">{{ item.item.sku }}</td>
                       <td class="text-nowrap">
-
-
-                          <input type="number" class="form-control form-control-sm d-inline-block input-sm input-narrow"
+                        <input type="number"
+                               class="form-control form-control-sm d-inline-block input-sm input-narrow"
+                               style="height: 20px;"
                                v-model="item.qty"
+                               :disabled="order.confirmed"
                                min="0">
-
                       </td>
                       <td class="text-nowrap">
 
-                        <input type="text" class="form-control form-control-sm"
-                               style="height: 20px;" v-model="item.note" :disabled="order.confirmed"
-                        >
-
+                        <input type="text"
+                               class="form-control form-control-sm"
+                               style="height: 20px;"
+                               v-model="item.note"
+                               :disabled="order.confirmed">
                       </td>
                       <td class="text-nowrap" v-if="!order.confirmed">
                         <button class="btn btn-danger btn-sm" @click="removeItem(order, item.id)">
@@ -365,11 +379,11 @@ export default {
 
     async confirmOrder(order) {
       let self = this
-      axios.post(`/api/supplier-orders/${order.id}/confirm/`).then(function (){
+      axios.post(`/api/supplier-orders/${order.id}/confirm/`).then(function () {
         self.$awn.success(`Заказ №${order.id} подтвержден`)
         self.initData(NProgress.done)
 
-      }).catch(function (err){
+      }).catch(function (err) {
         self.$awn.alert('Ошибка при приходовании: ' +
             (err.response?.data?.message || err.message))
         self.initData(NProgress.done)
@@ -387,7 +401,7 @@ export default {
         console.log(err)
       })
     },
-    receiveOrder(order){
+    receiveOrder(order) {
       NProgress.start();
       let self = this
       axios.post(`/api/supplier-orders/${order.id}/receive/`).then(function (resp) {
@@ -416,7 +430,7 @@ export default {
 .accordion {
   width: 100%;
   max-width: 1200px;
-  min-width: 700px;
+  min-width: 900px;
   margin: 0 auto;
 }
 
@@ -470,9 +484,11 @@ export default {
 #ordersAccordion {
   display: block;
 }
+
 .table.table-sm {
-  width: 100% !important;
+  width: auto !important;
 }
+
 .input-narrow {
   width: 4rem;
 }
