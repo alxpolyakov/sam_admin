@@ -403,8 +403,20 @@ export default {
         self.$awn.alert(err.response.data.message);
         console.log(err)
       })
-
     },
+        receiveOrder(order){
+      NProgress.start();
+      let self = this
+      axios.post(`/api/supplier-orders/${order.id}/receive/`).then(function () {
+        self.$awn.success('Заявка оприходована');
+        self.initData(NProgress.done)
+      }).catch(function (err) {
+        self.$awn.alert('Ошибка приходования заявки')
+        console.log(err)
+        self.initData(NProgress.done)
+      })
+    },
+
     formatDate(value) {
       return moment(value).format('DD.MM.YYYY HH:mm')
     }

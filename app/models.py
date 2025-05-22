@@ -383,6 +383,7 @@ class SupplierOrder(models.Model):
     confirmed = models.BooleanField(default=False)
     filename = models.CharField(max_length=255, blank=True, null=True)
     is_received = models.BooleanField(default=False)
+    received_at = models.DateTimeField(null=True)
 
 
 class SupplierOrderItem(models.Model):

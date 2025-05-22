@@ -2433,42 +2433,20 @@ class SupplierOrderViewSet(viewsets.ModelViewSet):
 
         return queryset
 
-    @action(detail=True, methods=['post'], url_path='send-email')
-    def send_email(self, request, pk=None):
-        order = self.get_object()
-
+    @action(detail=True, methods=['get'], url_path='receive')
+    def receive(self, request, pk=None):
         try:
-            self._init_worksheet()
-            tmp_file_name, xl_filename = self._fill_cells()
-
-            try:
-                with open(tmp_file_name, 'rb') as fp:
-                    file_content = base64.b64encode(fp.read()).decode('utf-8')
-
-                    celery.current_app.send_task(
-                        "app.tasks.send_order_to_supplier",
-                        (
-                            order.id,
-                            file_content,
-                            order.supplier.email,
-                        ),
-                    )
-
-                if os.path.exists(tmp_file_name):
-                    os.remove(tmp_file_name)
-
-                return Response({'message': 'email sent'})
-
-            except IOError as e:
-                return Response(
-                    {'message': f'File error: {str(e)}'}, status=500)
-
-        except Exception as e:
+            order = self.get_object()
+        except SupplierOrder.DoesNotExist:
             return Response(
                 {'message': 'Заказ не сужествует'}, status=404)
         for x in order.supplierorderitem_set.all():
             x.item.stock_qty += x.qty
             x.item.save()
+        order.is_received = True
+        order.received_at = now()
+        order.save()
+
         return Response({'message': "Заказ №%s оприходован" % (order.id,)})
 
     @action(detail=True, methods=['get'], url_path='send-mail')
