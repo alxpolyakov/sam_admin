@@ -14,7 +14,7 @@
     </div>
 
     <div class="row mt-3">
-      <div class="col-6">
+      <div class="col-12">
         <div v-if="orders.length === 0" class="alert alert-info">
           Нет данных для отображения
         </div>
@@ -28,10 +28,10 @@
                 ({{ formatDate(order.ts) }}
 
                 <span v-if="order.confirmed" class="status-badge badge-accepted ml-2">
-                  <i class="fas fa-check-circle"></i> Подтверждена
+                  <i class="fas fa-check-circle"></i> Приходована
                 </span>
                 <span v-else class="status-badge badge-new ml-2">
-                  <i class="fas fa-clock"></i> Черновик
+                  <i class="fas fa-clock"></i> Необработанная
                 </span>
                   <a class="btn btn-success btn-sm ml-3" target="_blank"
                      :href="`/api/supplier-orders/${order.id}/download/`"
@@ -46,7 +46,6 @@
                           v-if="order.confirmed">
                       <i class="fas fa-plus-circle"></i> Приходовать
                   </button>
-
               </h6>
             </div>
 
@@ -65,14 +64,37 @@
                           v-if="!order.confirmed">
                     <i class="fa-solid fa-plus"></i> Добавить товар
                   </button>
-                  <button class="btn btn-success btn-sm ml-3" @click="confirmOrder(order)"
-                          v-if="!order.confirmed && hasValidItems(order)">
-                    <i class="fas fa-check-circle"></i> Подтвердить
+
+                  <!-- Кнопка Excel -->
+                  <a
+                      class="btn btn-success btn-sm ml-2"
+                      title="Скачать Excel"
+                      :href="`/api/supplier-orders/${order.id}/download/`"
+                      :download="`order-${order.id}.xlsx`"
+                      v-if="Array.isArray(order.items) && order.items.length">
+
+                    <i class="fa fa-file-excel"></i> Excel
+                  </a>
+
+                  <!-- Кнопка Отправить по емейл -->
+                  <button
+                      class="btn btn-secondary btn-sm ml-2"
+                      title="Отправить заявку"
+                      @click="sendEmail(order)"
+                      v-if="!order.confirmed && Array.isArray(order.items) && order.items.length">
+                    <i class="fa fa-envelope"></i> Отправить заявку
                   </button>
 
+                  <button class="btn btn-danger btn-sm ml-2" @click="confirmOrder(order)"
+                          v-if="!order.confirmed && hasValidItems(order)">
+                    <i class="fas fa-check-circle"></i> Приходовать
+                  </button>
 
-                  <div v-if="order.accept && order.accept.accepted_by" class="text-muted small">
-                    Подтверждено: {{ formatDate(order.accept.ts) }} - {{ order.accept.accepted_by }}
+                  <div v-if="order.accept && order.accept.accepted_by"
+                       class="d-inline-flex align-items-center bg-light-success rounded-pill ml-3"
+                       style="font-size: 0.8rem; font-weight: 400; color: lightslategray">
+                    <i class="fas fa-check-circle mr-2" style="color: #2e6da4"></i>
+                    <span>Приход {{ formatDate(order.accept.ts) }} | {{ order.accept.accepted_by }}</span>
                   </div>
                 </div>
 
@@ -134,12 +156,12 @@
                   <table class="table table-sm table-bordered table-condensed width-auto">
                     <thead>
                     <tr>
-                      <th class="w-auto">№</th>
-                      <th class="w-auto">Группа</th>
-                      <th class="w-auto">Артикул</th>
-                      <th class="w-auto">Кол-во</th>
+                      <th>№</th>
+                      <th>Группа</th>
+                      <th>Артикул</th>
+                      <th>Количество</th>
                       <th scope="col">Примечание</th>
-                      <th class="w-auto" v-if="!order.confirmed">Действия</th>
+                      <th v-if="!order.confirmed">Действия</th>
                     </tr>
                     </thead>
                     <tbody>
@@ -149,6 +171,7 @@
                       <td class="text-nowrap">{{ item.item.sku }}</td>
                       <td class="text-nowrap">
 
+
                           <input type="number" class="form-control form-control-sm d-inline-block input-sm input-narrow"
                                v-model="item.qty"
                                min="0">
@@ -156,9 +179,9 @@
                       </td>
                       <td class="text-nowrap">
 
-                          <input type="text" class="form-control form-control-sm input-sm"
-                                 v-model="item.note"
-                                 >
+                        <input type="text" class="form-control form-control-sm"
+                               style="height: 20px;" v-model="item.note" :disabled="order.confirmed"
+                        >
 
                       </td>
                       <td class="text-nowrap" v-if="!order.confirmed">
@@ -303,7 +326,7 @@ export default {
       } finally {
         NProgress.done();
         this.loading = false;
-        if (cb!==undefined){
+        if (cb !== undefined) {
           cb()
         }
       }
@@ -325,19 +348,6 @@ export default {
       } finally {
         NProgress.done();
       }
-    },
-
-    receiveOrder(order){
-      NProgress.start();
-      let self = this
-      axios.post(`/api/supplier-orders/${order.id}/receive/`).then(function () {
-        self.$awn.success('Заявка оприходована');
-        self.initData(NProgress.done)
-      }).catch(function (err) {
-        self.$awn.alert('Ошибка приходования заявки')
-        console.log(err)
-        self.initData(NProgress.done)
-      })
     },
 
     async saveOrder(order) {
@@ -369,14 +379,15 @@ export default {
     },
 
     async confirmOrder(order) {
-      NProgress.start();
       try {
+        NProgress.start();
         await axios.post(`/api/supplier-orders/${order.id}/confirm/`);
-        this.$awn.success('Заявка успешно подтверждена');
-        this.initData(); // Обновляем список
+        this.$awn.success('Заявка успешно приходована');
+        await this.initData(); // Обновляем список
       } catch (error) {
         console.error('Error confirming order:', error);
-        this.$awn.warning(error.response.data.message);
+        this.$awn.alert('Ошибка при приходовании: ' +
+            (error.response?.data?.message || error.message));
       } finally {
         NProgress.done();
       }
@@ -405,11 +416,19 @@ export default {
   width: auto !important;
 }
 
+
+.accordion {
+  width: 100%;
+  max-width: 1200px;
+  min-width: 700px;
+  margin: 0 auto;
+}
+
 .accordion .card-header {
   cursor: pointer;
   background-color: #f8f9fa;
   padding: 0.5rem 1rem;
-
+  width: auto;
 }
 
 .accordion .card-header .title {
@@ -451,6 +470,7 @@ export default {
 .vue-autocomplete-list-item:hover {
   background-color: #f8f9fa;
 }
+
 #ordersAccordion {
   display: block;
 }
@@ -460,4 +480,5 @@ export default {
 .input-narrow {
   width: 4rem;
 }
+
 </style>

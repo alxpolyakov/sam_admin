@@ -1,10 +1,13 @@
 import base64
 import json
 from lib2to3.fixes.fix_input import context
+
+import celery
 from celery.bin.control import status
 from django.db.models.functions import Coalesce
-from django.http import JsonResponse
+from django.http import JsonResponse, HttpResponse
 from django.utils import timezone
+from django.utils.formats import date_format
 from openpyxl import Workbook
 from openpyxl.utils import get_column_letter, column_index_from_string
 from openpyxl.styles.borders import Border, Side
@@ -19,6 +22,7 @@ from rest_framework import viewsets
 from rest_framework.decorators import permission_classes, action
 from rest_framework.exceptions import ValidationError
 from rest_framework.generics import ListAPIView
+from rest_framework.renderers import BaseRenderer, JSONRenderer
 from rest_framework.views import APIView
 from rest_framework.response import Response
 
@@ -42,6 +46,7 @@ from datetime import timedelta, datetime
 from functools import reduce
 from operator import or_
 
+from sam_masters.services import XLS
 from .bl.permissions import IsAdminGroup
 from .serializers import ShopReportSerializer
 from openpyxl.cell.rich_text import TextBlock
@@ -2402,7 +2407,7 @@ class SendDoxToSuppliers(APIView):
 
 
 class SupplierOrderViewSet(viewsets.ModelViewSet):
-    queryset = SupplierOrder.objects.all().order_by('-ts')
+    queryset = SupplierOrder.objects.all().order_by('confirmed', '-ts')
     serializer_class = SupplierOrderSerializer
     border = None
     worksheet = None
@@ -2428,11 +2433,37 @@ class SupplierOrderViewSet(viewsets.ModelViewSet):
 
         return queryset
 
-    @action(detail=True, methods=['get'], url_path='receive')
-    def receive(self, request, pk=None):
+    @action(detail=True, methods=['post'], url_path='send-email')
+    def send_email(self, request, pk=None):
+        order = self.get_object()
+
         try:
-            order = self.get_object()
-        except SupplierOrder.DoesNotExist:
+            self._init_worksheet()
+            tmp_file_name, xl_filename = self._fill_cells()
+
+            try:
+                with open(tmp_file_name, 'rb') as fp:
+                    file_content = base64.b64encode(fp.read()).decode('utf-8')
+
+                    celery.current_app.send_task(
+                        "app.tasks.send_order_to_supplier",
+                        (
+                            order.id,
+                            file_content,
+                            order.supplier.email,
+                        ),
+                    )
+
+                if os.path.exists(tmp_file_name):
+                    os.remove(tmp_file_name)
+
+                return Response({'message': 'email sent'})
+
+            except IOError as e:
+                return Response(
+                    {'message': f'File error: {str(e)}'}, status=500)
+
+        except Exception as e:
             return Response(
                 {'message': 'Заказ не сужествует'}, status=404)
         for x in order.supplierorderitem_set.all():
@@ -2463,6 +2494,98 @@ class SupplierOrderViewSet(viewsets.ModelViewSet):
             )
         return Response({'message': 'Email для заказа №%s отправлен' % (order.id,)})
 
+    @action(detail=True, methods=['post'], url_path='confirm')
+    def confirm(self, request, pk=None):
+        order = self.get_object()
+        if order.confirmed:
+            return Response(
+                {'message': 'Заказ уже подтвержден'}, status=400)
+
+        # Получаем все товары из заказа
+        order_items = order.supplierorderitem_set.all()
+        items_id = [item.id for item in order_items]
+        items_qty = [item.qty for item in order_items]
+
+        try:
+            shop = Shop.objects.get(name="Склад")
+            with transaction.atomic():
+
+                # Пополняем склад
+                for item_id, qty in zip(items_id, items_qty):
+                    product = SupplierOrderItem.objects.get(id=item_id).item
+                    stock, created = ShopStock.objects.get_or_create(
+                        shop=shop,
+                        product=product
+                    )
+                    stock.in_stock = (stock.in_stock or 0) + int(qty)
+                    stock.save()
+
+                # Создаем или обновляем запись о подтверждении
+                accept, created = SupplierOrderAccept.objects.update_or_create(
+                    order=order,
+                    defaults={
+                        'accepted_by': request.user,
+                        'ts': timezone.now()
+                    }
+                )
+
+            # Обновляем статус заказа
+            order.confirmed = True
+            order.save()
+
+            serializer = self.get_serializer(order)
+            return Response(serializer.data)
+
+        except Exception as e:
+            return Response(
+                {'message': f'Ошибка при подтверждении заказа: {str(e)}'},
+                status=400
+            )
+
+    @action(detail=True, methods=['post'], url_path='add-item')
+    def add_item(self, request, pk=None):
+        order = self.get_object()
+
+        if order.confirmed:
+            return Response(
+                {'message': 'Нельзя добавлять товары в подтвержденную заявку'},
+                status=400
+            )
+
+        serializer = SupplierOrderItemSerializer(data=request.data)
+        if not serializer.is_valid():
+            return Response(serializer.errors, status=400)
+
+        item_id = request.data.get('item_id')
+
+        try:
+            # Проверяем, есть ли уже такой товар в заказе
+            existing_item = order.supplierorderitem_set.filter(item_id=item_id).first()
+
+            if existing_item:
+                return Response({'message': 'Этот товар уже добавлен'}, status=400)
+            else:
+                item = serializer.save(order=order)
+                item_serializer = SupplierOrderItemSerializer(item)
+
+                return Response({'item': item_serializer.data, 'message': 'Товар добавлен'}, status=200)
+
+        except Exception as e:
+            return Response({'message': str(e)}, status=400)
+
+    @action(detail=True, methods=['delete'], url_path='delete-item/(?P<item_id>[^/.]+)')
+    def delete_item(self, request, pk=None, item_id=None):
+        order = self.get_object()
+        try:
+            item = order.supplierorderitem_set.get(id=item_id)
+            item.delete()
+            return Response(status=204)
+        except SupplierOrderItem.DoesNotExist:
+            return Response(
+                {"message": "Item not found"},
+                status=404
+            )
+
     @action(detail=True, methods=['get'], url_path='download')
     def download(self, request, pk=None):
         self._init_worksheet()
@@ -2470,6 +2593,23 @@ class SupplierOrderViewSet(viewsets.ModelViewSet):
         fp = open(tmp_file_name, 'rb')
         resp = FileResponse(fp, as_attachment=True, filename=xl_filename)
         return resp
+
+    def _init_worksheet(self):
+        wb = Workbook()
+        ws = wb.active
+        thin = Side(border_style="thin", color="000000")
+        self.border = Border(top=thin, left=thin, right=thin, bottom=thin)
+        col_headers = ['№', 'Группа', 'Артикул', 'Кол-во', 'Примечание']
+        col_widths = [5, 28, 36, 7, 24]
+        for i, x in enumerate(col_widths):
+            ws.column_dimensions[get_column_letter(i + 1)].width = x
+            ws.cell(2, i + 1).value = col_headers[i]
+            ws.cell(2, i + 1).border = self.border
+        page_margins = PageMargins(left=0.2, right=0.2, top=0.6, bottom=0.6,
+                                   header=0.2, footer=0.3)
+        ws.page_margins = page_margins
+        self.workbook = wb
+        self.worksheet = ws
 
     def _fill_cells(self):
         order = self.get_object()
@@ -2495,89 +2635,3 @@ class SupplierOrderViewSet(viewsets.ModelViewSet):
         self.workbook.close()
 
         return tmp_file_name, self.worksheet['A1'].value + '.xlsx',
-
-    @action(detail=True, methods=['post'], url_path='confirm')
-    def confirm(self, request, pk=None):
-        order = self.get_object()
-        if order.confirmed:
-            return Response(
-                {'message': 'Заказ уже подтвержден'}, status=400)
-
-        order.confirmed = True
-        order.save()
-
-        # Создаем или обновляем запись о подтверждении
-        accept, created = SupplierOrderAccept.objects.update_or_create(
-            order=order,
-            defaults={
-                'accepted_by': request.user,
-                'ts': timezone.now()  # Добавляем текущую дату/время
-            }
-        )
-
-        serializer = self.get_serializer(order)
-        return Response(serializer.data)
-
-    @action(detail=True, methods=['post'], url_path='add-item')
-    def add_item(self, request, pk=None):
-        order = self.get_object()
-
-        if order.confirmed:
-            return Response(
-                {'message': 'Нельзя добавлять товары в подтвержденную заявку'},
-                status=400
-            )
-
-        serializer = SupplierOrderItemSerializer(data=request.data)
-        if not serializer.is_valid():
-            return Response(serializer.errors, status=400)
-
-        item_id = request.data.get('item_id')
-        qty = int(request.data.get('qty', 1))
-
-        try:
-            # Проверяем, есть ли уже такой товар в заказе
-            existing_item = order.supplierorderitem_set.filter(item_id=item_id).first()
-
-            if existing_item:
-                existing_item.qty += qty
-                existing_item.save()
-                item_serializer = SupplierOrderItemSerializer(existing_item)
-                return Response({'item': item_serializer.data, 'message': 'Товар добавлен'}, status=200)
-            else:
-                item = serializer.save(order=order)
-                item_serializer = SupplierOrderItemSerializer(item)
-                return Response({'item': item_serializer.data, 'message': 'Товар добавлен'}, status=200)
-
-        except Exception as e:
-            return Response({'message': str(e)}, status=400)
-
-    @action(detail=True, methods=['delete'], url_path='delete-item/(?P<item_id>[^/.]+)')
-    def delete_item(self, request, pk=None, item_id=None):
-        order = self.get_object()
-        try:
-            item = order.supplierorderitem_set.get(id=item_id)
-            item.delete()
-            return Response(status=204)
-        except SupplierOrderItem.DoesNotExist:
-            return Response(
-                {"message": "Item not found"},
-                status=404
-            )
-
-    def _init_worksheet(self):
-        wb = Workbook()
-        ws = wb.active
-        thin = Side(border_style="thin", color="000000")
-        self.border = Border(top=thin, left=thin, right=thin, bottom=thin)
-        col_headers = ['№', 'Группа', 'Артикул', 'Кол-во', 'Примечание']
-        col_widths = [5, 28, 36, 7, 24]
-        for i, x in enumerate(col_widths):
-            ws.column_dimensions[get_column_letter(i + 1)].width = x
-            ws.cell(2, i + 1).value = col_headers[i]
-            ws.cell(2, i + 1).border = self.border
-        page_margins = PageMargins(left=0.2, right=0.2, top=0.6, bottom=0.6,
-                                   header=0.2, footer=0.3)
-        ws.page_margins = page_margins
-        self.workbook = wb
-        self.worksheet = ws
