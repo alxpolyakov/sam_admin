@@ -42,7 +42,7 @@ class Command(BaseCommand):
                 )
                 product.save()
                 self.stdout.write(
-                    self.style.I(f"{pid} - Not found in database")
+                    f"{pid} - Ok"
                 )
             if qs.count() == 0:
                 self.stdout.write(
