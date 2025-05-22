@@ -375,7 +375,8 @@ class ProductAddView(ListView):
             stock, created = ShopStock.objects.get_or_create(shop=shop, product=product)
             stock.in_stock = (stock.in_stock or 0) + int(quantity)
             stock.save()
-        messages.success(request, '%s  едениц %s добавлено. Остаток %s' % (int(quantity), product.sku, product.stock_qty,))
+        messages.success(request,
+                         '%s  едениц %s добавлено. Остаток %s' % (int(quantity), product.sku, product.stock_qty,))
         return self.get(request, *args, **kwargs)
 
 
@@ -406,8 +407,9 @@ class RequestStatisticsView(ListView):
         return context
 
     def get_queryset(self):
-        return ProductRequestItem.objects.select_related("request", "item",
-                                                         "item__group").filter(
+        # статистика заявок о поставщика
+        return ProductRequestItem.objects.filter(item__stock_only=False).select_related("request", "item",
+                                                                                        "item__group").filter(
             request__ts__gte=datetime.date(self.start_date),
             request__ts__lte=datetime.date(self.end_date)
         ).values("item__group__name", "item__sku").annotate(
@@ -429,7 +431,7 @@ class OrderRequestView(ProductAddView):
             current_date = now().date()
             try:
                 order = ProductRequest.objects.get(shop=shop, user=request.user,
-                                                   ts__gte=current_date-timedelta(days=7))
+                                                   ts__gte=current_date - timedelta(days=7))
             except ProductRequest.DoesNotExist:
                 doc = ProductRequestDocument.objects.create(shop=shop, ts=now())
 
