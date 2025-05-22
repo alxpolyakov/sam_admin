@@ -77,8 +77,11 @@
                     <i class="fas fa-check-circle"></i> Приходовать
                   </button>
 
-                  <div v-if="order.accept && order.accept.accepted_by" class="text-muted small ml-3">
-                    Приходовано: {{ formatDate(order.accept.ts) }} - {{ order.accept.accepted_by }}
+                  <div v-if="order.accept && order.accept.accepted_by"
+                       class="d-inline-flex align-items-center bg-light-success rounded-pill ml-3"
+                       style="font-size: 0.8rem; font-weight: 400; color: lightslategray">
+                    <i class="fas fa-check-circle mr-2" style="color: #2e6da4"></i>
+                    <span>Приход {{ formatDate(order.accept.ts) }} | {{ order.accept.accepted_by }}</span>
                   </div>
                 </div>
 
@@ -155,12 +158,13 @@
                       <td class="text-nowrap">{{ item.item.sku }}</td>
                       <td class="text-nowrap">
                         <input type="number" class="form-control form-control-sm d-inline-block"
-                               style="height: 20px" v-model="item.qty"
+                               style="height: 20px;width: 80px" v-model="item.qty"
+                               :disabled="order.confirmed"
                                min="0">
                       </td>
                       <td class="text-nowrap">
                         <input type="text" class="form-control form-control-sm"
-                               style="height: 20px" v-model="item.note"
+                               style="height: 20px;" v-model="item.note" :disabled="order.confirmed"
                         >
                       </td>
                       <td class="text-nowrap" v-if="!order.confirmed">
@@ -217,35 +221,6 @@ export default {
     this.initData();
   },
   methods: {
-    async downloadExcel(order) {
-      NProgress.start();
-      try {
-        const response = await axios.get(
-            `/api/supplier-orders/${order.id}/download-excel/`,  // Note the underscore
-            {
-              responseType: 'blob',
-              headers: {
-                'Accept': 'application/vnd.ms-excel'
-              }
-            }
-        );
-
-        // Create download link
-        const url = window.URL.createObjectURL(new Blob([response.data]));
-        const link = document.createElement('a');
-        link.href = url;
-        link.setAttribute('download', `order-${order.id}.xlsx`);
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-
-      } catch (error) {
-        console.error('Error downloading Excel:', error);
-        this.$awn.alert('Ошибка при скачивании Excel файла');
-      } finally {
-        NProgress.done();
-      }
-    },
 
     async sendEmail(order) {
       try {
