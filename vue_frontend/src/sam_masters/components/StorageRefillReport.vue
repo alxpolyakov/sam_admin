@@ -397,10 +397,10 @@ export default {
       NProgress.start();
       axios.get(`/api/supplier-orders/${order.id}/send-mail/`).then(function (resp) {
         self.initData(NProgress.done)
-        this.$awn.success(resp.data.message);
+        self.$awn.success(resp.data.message);
       }).catch(function (err) {
         self.initData(NProgress.done)
-        // this.$awn.alert(err.response.data.message);
+        self.$awn.alert(err.response.data.message);
         console.log(err)
       })
 
