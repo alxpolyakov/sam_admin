@@ -2544,8 +2544,8 @@ class SupplierOrderViewSet(viewsets.ModelViewSet):
         col_headers = ['№', 'Группа', 'Артикул', 'Кол-во',
                        # 'Примечание'
                        ]
-        ws.cell(2, 1).value = 'Заявка на продукцию №%s от %s' % (order.id, order.ts.strftime('%d.%m.%Y'),)
-        ws.cell(3, 1).value = 'Мастерская: Склад'
+        # ws.cell(2, 1).value = 'Заявка на продукцию №%s от %s' % (order.id, order.ts.strftime('%d.%m.%Y'),)
+
         col_widths = [4, 30, 40, 7  # , 24
                       ]
         for i, x in enumerate(col_widths):
@@ -2563,8 +2563,15 @@ class SupplierOrderViewSet(viewsets.ModelViewSet):
 
     def _fill_cells(self):
         order = self.get_object()
-        self.worksheet['A2'].value = 'Заявка на продукцию №%s от %s' % \
-                                     (order.id, order.ts.strftime('%d.%m.%Y'),)
+        self.worksheet['B2'].value = 'Заявка на продукцию'
+        self.worksheet['B2'].alignment = Alignment(horizontal='right')
+        self.worksheet['C2'].value = '№%s от %s' % (order.id, order.ts.strftime('%d.%m.%Y'),)
+        self.worksheet['C2'].font = Font(bold=True, name='Calibri')
+        self.worksheet['C3'].font = Font(bold=True, name='Calibri')
+        self.worksheet['B3'].value = 'Мастерская:'
+        self.worksheet['C3'].value = 'Склад'
+        self.worksheet.cell(3, 2).alignment = Alignment(horizontal='right')
+        self.worksheet.cell(2, 2).alignment = Alignment(horizontal='right')
         # self.worksheet['A1'].font = Font(name='Calibri', bold=True, size=14)
         nr = 6
         for row in order.supplierorderitem_set.all():
