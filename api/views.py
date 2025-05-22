@@ -2408,7 +2408,7 @@ class SendDoxToSuppliers(APIView):
 
 
 class SupplierOrderViewSet(viewsets.ModelViewSet):
-    queryset = SupplierOrder.objects.all().order_by('confirmed', '-ts')
+    queryset = SupplierOrder.objects.all().order_by('confirmed', 'is_received', '-ts')
     serializer_class = SupplierOrderSerializer
     border = None
     worksheet = None
@@ -2432,7 +2432,7 @@ class SupplierOrderViewSet(viewsets.ModelViewSet):
         if new_only and new_only.lower() == 'true':
             queryset = queryset.filter(confirmed=False)
 
-        return queryset.order_by('-id')
+        return queryset
 
     @action(detail=True, methods=['post'], url_path='receive')
     def receive(self, request, pk=None):

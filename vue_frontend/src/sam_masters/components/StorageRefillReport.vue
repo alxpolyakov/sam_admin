@@ -1,6 +1,8 @@
 <template>
   <div class="">
     <div class="row" v-if="!newOnly">
+
+      <!--Даты-->
       <div class="col-3 input-group input-group-sm date-range-container">
         <div class="input-group-prepend">
           <span class="input-group-text">Даты</span>
@@ -13,6 +15,57 @@
           </button>
         </div>
       </div>
+
+      <!--Сортировка-->
+      <div class="col-3 input-group input-group-sm date-range-container">
+        <div class="input-group-prepend">
+          <span class="input-group-text">Сортировка</span>
+        </div>
+        <select class="form-control form-control-sm"
+                v-model="selectedSort"
+                @change="sortOrders">
+          <option v-for="option in sortOptions"
+                  :value="option.value"
+                  :key="option.value">{{ option.label }}
+          </option>
+        </select>
+      </div>
+
+      <!--Поиск-->
+      <div class="col-3 input-group input-group-sm date-range-container">
+        <div class="input-group-prepend">
+          <div class="input-group input-group-sm">
+            <input
+                type="number"
+                class="form-control"
+                placeholder="Номер заявки"
+                v-model.number="searchOrderId"
+                @keyup.enter="loadSpecificOrder"
+                min="1"
+            >
+            <div class="input-group-append">
+              <button
+                  class="btn btn-primary btn-sm px-2"
+                  @click="loadSpecificOrder"
+                  :disabled="!searchOrderId">
+                <i class="fas fa-search"></i>
+              </button>
+            </div>
+            <div class="input-group-append">
+              <button
+                  class="btn btn-danger btn-sm px-2"
+                  @click="initData"
+                  v-if="isSpecificOrderSearch"
+                  title="Вернуться ко всем заявкам">
+                <i class="fas fa-times"></i> Сбросить
+              </button>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+
     </div>
 
     <div class="row mt-3">
@@ -223,6 +276,13 @@ export default {
   },
   data() {
     return {
+      sortOptions: [
+        {value: 'processing', label: 'По статусу обработки'},
+        {value: 'id', label: 'По номеру заявки'}
+      ],
+      selectedSort: 'processing',
+      isSpecificOrderSearch: false,
+      searchOrderId: null,
       orders: [],
       dateFrom: moment().startOf('month').format('YYYY-MM-DD'),
       dateTo: moment().format('YYYY-MM-DD'),
@@ -237,6 +297,45 @@ export default {
     this.initData();
   },
   methods: {
+    async loadSpecificOrder() {
+      if (!this.searchOrderId) {
+        this.$awn.warning('Введите номер заявки');
+        return;
+      }
+
+      NProgress.start();
+      try {
+        const response = await axios.get(`/api/supplier-orders/${this.searchOrderId}/`);
+        this.orders = [response.data];
+        this.isSpecificOrderSearch = true;
+        this.$awn.success(`Заявка №${this.searchOrderId} загружена`);
+      } catch (error) {
+        if (error.response?.status === 404) {
+          this.$awn.warning(`Заявка №${this.searchOrderId} не найдена`);
+        } else {
+          this.$awn.alert('Ошибка при загрузке заявки');
+          console.error('Error loading order:', error);
+        }
+        this.orders = [];
+      } finally {
+        NProgress.done();
+      }
+    },
+    sortOrders() {
+      if (this.selectedSort === 'id') {
+        // Сортировка по ID (новые сверху)
+        this.orders.sort((a, b) => b.id - a.id);
+      } else {
+        this.orders.sort((a, b) => {
+          // Сначала необработанные (confirmed=false)
+          if (a.confirmed !== b.confirmed) return a.confirmed - b.confirmed;
+          // Затем неоприходованные (is_received=false)
+          if (a.is_received !== b.is_received) return a.is_received - b.is_received;
+          // Новые сверху среди одинаковых статусов
+          return new Date(b.ts) - new Date(a.ts);
+        });
+      }
+    },
     searchProducts: debounce(function () {
       if (!this.productQuery || this.productQuery.length < 2) {
         this.searchedProducts = [];
@@ -305,6 +404,8 @@ export default {
     },
 
     async initData(cb) {
+      this.isSpecificOrderSearch = false;
+      this.searchOrderId = null;
       NProgress.start();
       this.loading = true;
       try {
@@ -319,14 +420,15 @@ export default {
 
         const response = await axios.get('/api/supplier-orders/', {params});
         this.orders = response.data;
+        this.sortOrders();
       } catch (error) {
         console.error('Error loading orders:', error);
         this.$awn.alert('Ошибка при загрузке заявок');
       } finally {
         NProgress.done();
         this.loading = false;
-        if (cb !== undefined) {
-          cb()
+        if (cb && typeof cb === 'function') {  // Добавляем проверку
+          cb();
         }
       }
     },
@@ -386,32 +488,38 @@ export default {
       }).catch(function (err) {
         self.$awn.alert('Ошибка при приходовании: ' +
             (err.response?.data?.message || err.message))
-        self.initData(NProgress.done)
+        self.initData()
       })
     },
     sendEmail(order) {
-      let self = this
+      let self = this;
       NProgress.start();
-      axios.get(`/api/supplier-orders/${order.id}/send-mail/`).then(function (resp) {
-        self.initData(NProgress.done)
-        self.$awn.success(resp.data.message);
-      }).catch(function (err) {
-        self.initData(NProgress.done)
-        self.$awn.alert(err.response.data.message);
-        console.log(err)
-      })
+      axios.get(`/api/supplier-orders/${order.id}/send-mail/`)
+          .then(function (resp) {
+            self.initData();  // Убираем колбэк
+            self.$awn.success(resp.data.message);
+          })
+          .catch(function (err) {
+            self.initData();  // Убираем колбэк
+            self.$awn.alert(err.response.data.message);
+            console.log(err);
+          })
+          .finally(() => NProgress.done());
     },
     receiveOrder(order) {
       NProgress.start();
-      let self = this
-      axios.post(`/api/supplier-orders/${order.id}/receive/`).then(function (resp) {
-        self.$awn.success(resp.data.message);
-        self.initData(NProgress.done)
-      }).catch(function (err) {
-        self.$awn.alert('Ошибка приходования заявки')
-        console.log(err)
-        self.initData(NProgress.done)
-      })
+      let self = this;
+      axios.post(`/api/supplier-orders/${order.id}/receive/`)
+          .then(function (resp) {
+            self.$awn.success(resp.data.message);
+            self.initData();  // Убираем колбэк
+          })
+          .catch(function (err) {
+            self.$awn.alert('Ошибка приходования заявки');
+            console.log(err);
+            self.initData();  // Убираем колбэк
+          })
+          .finally(() => NProgress.done());
     },
 
     formatDate(value) {
