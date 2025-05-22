@@ -176,7 +176,7 @@ class ShopPassword(models.Model):
 
 
 class Supplier(models.Model):
-    name = models.CharField(max_length=255)
+    name = models.CharField(max_length=255, unique=True)
     email = models.EmailField(null=True, blank=True)
     send_email = models.BooleanField(default=False)
     phone = models.CharField(null=True, blank=True, max_length=255)

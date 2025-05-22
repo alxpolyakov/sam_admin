@@ -34,8 +34,12 @@ class Command(BaseCommand):
 
             for supplier in product_suppliers:
                 if supplier not in suppliers:
-                    obj, *_ = Supplier.objects.get_or_create(name=supplier)
-                    suppliers[supplier] = obj
+                    try:
+                        obj, *_ = Supplier.objects.get_or_create(name=supplier)
+                        suppliers[supplier] = obj
+                    except Supplier.MultipleObjectsReturned:
+                        print(supplier)
+                        return
 
             qs = Product.objects.filter(id=pid)
             for product in qs:
