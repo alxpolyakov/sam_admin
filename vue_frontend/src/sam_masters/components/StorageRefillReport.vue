@@ -56,7 +56,7 @@
                   <a
                       class="btn btn-success btn-sm ml-2"
                       title="Скачать Excel"
-                      :href="`/api/supplier-orders/${order.id}/download-excel/`"
+                      :href="`/api/supplier-orders/${order.id}/download/`"
                       :download="`order-${order.id}.xlsx`"
                       v-if="Array.isArray(order.items) && order.items.length">
 
@@ -140,12 +140,12 @@
                   <table class="table table-sm table-bordered table-condensed width-auto">
                     <thead>
                     <tr>
-                      <th class="w-auto">№</th>
-                      <th class="w-auto">Группа</th>
-                      <th class="w-auto">Артикул</th>
-                      <th class="w-auto">Количество</th>
+                      <th>№</th>
+                      <th>Группа</th>
+                      <th>Артикул</th>
+                      <th>Количество</th>
                       <th scope="col">Примечание</th>
-                      <th class="w-auto" v-if="!order.confirmed">Действия</th>
+                      <th v-if="!order.confirmed">Действия</th>
                     </tr>
                     </thead>
                     <tbody>
@@ -161,7 +161,7 @@
                       <td class="text-nowrap">
                         <input type="text" class="form-control form-control-sm"
                                style="height: 20px" v-model="item.note"
-                               >
+                        >
                       </td>
                       <td class="text-nowrap" v-if="!order.confirmed">
                         <button class="btn btn-danger btn-sm" @click="removeItem(order, item.id)">
@@ -249,26 +249,13 @@ export default {
 
     async sendEmail(order) {
       try {
-        // Ждем подтверждения пользователя
-        const confirmed = await new Promise((resolve) => {
-          this.$awn.confirm(
-              'Вы уверены, что хотите отправить заявку поставщику?',
-              {
-                labels: {confirm: 'Отправить'},
-                onOk: () => resolve(true),
-                onCancel: () => resolve(false)
-              }
-          );
-        });
-
-        if (!confirmed) return;
-
         NProgress.start();
         await axios.post(`/api/supplier-orders/${order.id}/send-email/`);
         this.$awn.success('Заявка отправлена поставщику');
       } catch (error) {
         console.error('Error sending email:', error);
-        this.$awn.alert('Ошибка при отправке заявки');
+        this.$awn.alert('Ошибка при отправке заявки: ' +
+            (error.response?.data?.message || error.message));
       } finally {
         NProgress.done();
       }
@@ -362,7 +349,7 @@ export default {
       } finally {
         NProgress.done();
         this.loading = false;
-        if (cb!==undefined){
+        if (cb !== undefined) {
           cb()
         }
       }
@@ -416,27 +403,14 @@ export default {
 
     async confirmOrder(order) {
       try {
-        // Ждем подтверждения пользователя
-        const confirmed = await new Promise((resolve) => {
-          this.$awn.confirm(
-              'Вы уверены, что хотите приходовать эту заявку? После подтверждения изменения будут невозможны.',
-              {
-                labels: {confirm: 'Приходовать'},
-                onOk: () => resolve(true),
-                onCancel: () => resolve(false)
-              }
-          );
-        });
-
-        if (!confirmed) return;
-
         NProgress.start();
         await axios.post(`/api/supplier-orders/${order.id}/confirm/`);
         this.$awn.success('Заявка успешно приходована');
-        this.initData();
+        await this.initData(); // Обновляем список
       } catch (error) {
         console.error('Error confirming order:', error);
-        this.$awn.warning(error.response?.data?.message || 'Ошибка при приходовании');
+        this.$awn.alert('Ошибка при приходовании: ' +
+            (error.response?.data?.message || error.message));
       } finally {
         NProgress.done();
       }
@@ -508,10 +482,5 @@ export default {
 .vue-autocomplete-list-item:hover {
   background-color: #f8f9fa;
 }
-#ordersAccordion {
-  display: block;
-}
-.table.table-sm {
-  width: 100% !important;
-}
+
 </style>

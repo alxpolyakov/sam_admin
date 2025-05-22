@@ -46,6 +46,7 @@ from datetime import timedelta, datetime
 from functools import reduce
 from operator import or_
 
+from sam_masters.services import XLS
 from .bl.permissions import IsAdminGroup
 from .serializers import ShopReportSerializer
 from openpyxl.cell.rich_text import TextBlock
@@ -2432,30 +2433,39 @@ class SupplierOrderViewSet(viewsets.ModelViewSet):
 
         return queryset
 
-    @action(detail=True, methods=['get'], url_path='download-excel', url_name='download-excel', )
-    def download_excel(self, request, pk=None):
-        file, filename = self._create_excel_by_order()
-
-        response = HttpResponse(file, content_type='application/vnd.ms-excel', )
-        response['Content-Disposition'] = f'attachment;filename={filename}'
-        return response
-
     @action(detail=True, methods=['post'], url_path='send-email')
     def send_email(self, request, pk=None):
         order = self.get_object()
 
-        file, filename = self._create_excel_by_order()
+        try:
+            self._init_worksheet()
+            tmp_file_name, xl_filename = self._fill_cells()
 
-        celery.current_app.send_task(
-            "app.tasks.send_order_to_supplier",
-            (
-                order.id,
-                base64.b64encode(file),
-                order.supplier.email if order.supplier else None,
-            ),
-        )
+            try:
+                with open(tmp_file_name, 'rb') as fp:
+                    file_content = base64.b64encode(fp.read()).decode('utf-8')
 
-        return Response({'status': 'email sent'})
+                    celery.current_app.send_task(
+                        "app.tasks.send_order_to_supplier",
+                        (
+                            order.id,
+                            file_content,
+                            order.supplier.email,
+                        ),
+                    )
+
+                if os.path.exists(tmp_file_name):
+                    os.remove(tmp_file_name)
+
+                return Response({'message': 'email sent'})
+
+            except IOError as e:
+                return Response(
+                    {'message': f'File error: {str(e)}'}, status=500)
+
+        except Exception as e:
+            return Response(
+                {'message': f'Error generating order: {str(e)}'}, status=500)
 
     @action(detail=True, methods=['post'], url_path='confirm')
     def confirm(self, request, pk=None):
@@ -2520,18 +2530,12 @@ class SupplierOrderViewSet(viewsets.ModelViewSet):
             return Response(serializer.errors, status=400)
 
         item_id = request.data.get('item_id')
-        qty = int(request.data.get('qty', 1))
 
         try:
             # Проверяем, есть ли уже такой товар в заказе
             existing_item = order.supplierorderitem_set.filter(item_id=item_id).first()
 
             if existing_item:
-                # Фронт адаптируй под это, иначе сбивает с толку, записи дублируются, последняя показвает сумму всех предыдущих)
-                # existing_item.qty += qty
-                # existing_item.save()
-                # item_serializer = SupplierOrderItemSerializer(existing_item)
-                # return Response({'item': item_serializer.data, 'message': 'Товар добавлен'}, status=200)
                 return Response({'message': 'Этот товар уже добавлен'}, status=400)
             else:
                 item = serializer.save(order=order)
@@ -2555,18 +2559,6 @@ class SupplierOrderViewSet(viewsets.ModelViewSet):
                 status=404
             )
 
-    @action(detail=True, methods=['get'], url_path='receive')
-    def receive(self, request, pk=None):
-        try:
-            order = self.get_object()
-        except SupplierOrder.DoesNotExist:
-            return Response(
-                {'message': 'Заказ не сужествует'}, status=404)
-        for x in order.supplierorderitem_set.all():
-            x.item.stock_qty += x.qty
-            x.item.save()
-        return Response({'message': "Заказ №%s оприходован" % (order.id,) })
-
     @action(detail=True, methods=['get'], url_path='download')
     def download(self, request, pk=None):
         self._init_worksheet()
@@ -2574,21 +2566,6 @@ class SupplierOrderViewSet(viewsets.ModelViewSet):
         fp = open(tmp_file_name, 'rb')
         resp = FileResponse(fp, as_attachment=True, filename=xl_filename)
         return resp
-
-    def _create_excel_by_order(self):
-        order = self.get_object()
-
-        values = (
-            SupplierOrderItem
-            .objects.select_related("item")
-            .filter(order=order)
-            .values_list("item__sku", "qty")
-        )
-
-        xls = XLS(values)
-        for_supplier = f" для {order.supplier.name}" if order.supplier else ""
-        title = f"Заявка №{order.id}{for_supplier} от {date_format(order.ts)}"
-        return xls.get_file(title), f'order-{order.id}.xlsx'
 
     def _init_worksheet(self):
         wb = Workbook()
@@ -2605,7 +2582,7 @@ class SupplierOrderViewSet(viewsets.ModelViewSet):
                                    header=0.2, footer=0.3)
         ws.page_margins = page_margins
         self.workbook = wb
-        self.worksheet =
+        self.worksheet = ws
 
     def _fill_cells(self):
         order = self.get_object()
