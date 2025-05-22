@@ -27,7 +27,10 @@ class Command(BaseCommand):
         suppliers = {}
         for i in range(2, sheet.max_row + 1):
             pid = int(str(sheet.cell(row=i, column=1).value).strip())
-            product_suppliers = sheet.cell(row=i, column=4).value.split(", ")
+            try:
+                product_suppliers = sheet.cell(row=i, column=4).value.split(", ")
+            except AttributeError:
+                product_suppliers = []
 
             for supplier in product_suppliers:
                 if supplier not in suppliers:
