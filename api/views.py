@@ -2476,20 +2476,17 @@ class SupplierOrderViewSet(viewsets.ModelViewSet):
         self._init_worksheet()
         order = self.get_object()
         tmp_file_name, xl_filename = self._fill_cells()
-
-        for supplier in Supplier.objects.filter(
-                products__id__in=order.supplierorderitem_set.filter(
-                    item__suppliers__email__isnull=Font).values_list(
-                    'item__suppliers', flat=True
-                )).distinct():
-            content = open(xl_filename, 'rb').read()
+        items = order.supplierorderitem_set.filter(item__suppliers__isnull=False)\
+            .values_list('item_id', flat=True).distinct()
+        for supplier in Supplier.objects.filter(products__in=items, email__isnull=False).distinct():
+            content = open(tmp_file_name, 'rb').read()
             send_with_attachments(
                 subject=xl_filename,
                 template_name="emails/order_to_supplier.html",
                 context={'title': xl_filename, 'supplier_order': order},
                 recipient=supplier.email,
                 attachments=[
-                    ('%s.xlsx' % (xl_filename,), content, "application/vnd.ms-excel")
+                    (xl_filename, content, "application/vnd.ms-excel",)
                 ]
             )
         return Response({'message': 'Email для заказа №%s отправлен' % (order.id,)})
@@ -2614,8 +2611,8 @@ class SupplierOrderViewSet(viewsets.ModelViewSet):
 
     def _fill_cells(self):
         order = self.get_object()
-        # self.worksheet['A1'].value = 'Заявка на продукцию №%s от %s' % \
-        #                              (order.id, order.ts.strftime('%d.%m.%Y'),)
+        self.worksheet['A1'].value = 'Заявка на продукцию №%s от %s' % \
+                                     (order.id, order.ts.strftime('%d.%m.%Y'),)
         # self.worksheet['A1'].font = Font(name='Calibri', bold=True, size=14)
         nr = 2
         for row in order.supplierorderitem_set.all():
@@ -2631,9 +2628,10 @@ class SupplierOrderViewSet(viewsets.ModelViewSet):
 
         with NamedTemporaryFile(delete=False, suffix='.xlsx') as tmp_file:
             tmp_file_name = tmp_file.name
+
             tmp_file.close()
 
         self.workbook.save(tmp_file_name)
-        self.workbook.close()
+        # self.workbook.close()
 
-        return tmp_file_name, self.worksheet['A1'].value + '.xlsx',
+        return tmp_file_name, 'Заявка на продукцию №%s от %s.xlsx' % (order.id, order.ts.strftime('%d.%m.%Y'),),
