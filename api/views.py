@@ -2438,7 +2438,30 @@ class SupplierOrderViewSet(viewsets.ModelViewSet):
         for x in order.supplierorderitem_set.all():
             x.item.stock_qty += x.qty
             x.item.save()
-        return Response({'message': "Заказ №%s оприходован" % (order.id,) })
+        return Response({'message': "Заказ №%s оприходован" % (order.id,)})
+
+    @action(detail=True, methods=['get'], url_path='send-mail')
+    def send_mail(self, request, pk=None):
+        self._init_worksheet()
+        order = self.get_object()
+        tmp_file_name, xl_filename = self._fill_cells()
+
+        for supplier in Supplier.objects.filter(
+                products__id__in=order.supplierorderitem_set.filter(
+                    item__suppliers__email__isnull=Font).values_list(
+                    'item__suppliers', flat=True
+                )).distinct():
+            content = open(xl_filename, 'rb').read()
+            send_with_attachments(
+                subject=xl_filename,
+                template_name="emails/order_to_supplier.html",
+                context={'title': xl_filename, 'supplier_order': order},
+                recipient=supplier.email,
+                attachments=[
+                    ('%s.xlsx' % (xl_filename,), content, "application/vnd.ms-excel")
+                ]
+            )
+        return Response({'message': 'Email для заказа №%s отправлен' % (order.id,)})
 
     @action(detail=True, methods=['get'], url_path='download')
     def download(self, request, pk=None):

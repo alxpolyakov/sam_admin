@@ -1,7 +1,7 @@
 <template>
   <div class="container-fluid">
     <div class="row" v-if="!newOnly">
-      <div class="col-4 input-group input-group-sm">
+      <div class="col-3 input-group input-group-sm">
         <div class="input-group-prepend">
           <span class="input-group-text">Даты</span>
         </div>
@@ -38,7 +38,7 @@
                           v-if="order.confirmed">
                   <i class="fas fa-file-excel"></i> Скачать
                   </a>
-                  <button class="btn btn-success btn-sm ml-3" @click="confirmOrder(order)"
+                  <button class="btn btn-success btn-sm ml-3" @click="sendEmail(order)"
                           v-if="order.confirmed">
                       <i class="fas fa-envelope"></i> Выслать
                   </button>
@@ -112,7 +112,7 @@
                             </vue-bootstrap-autocomplete>
                           </div>
                           <div class="col-2">
-                            <label>Количество</label>
+                            <label>Кол-во</label>
                             <input type="number" class="form-control" v-model.number="newItemQty" min="1" step="1">
                           </div>
                         </div>
@@ -137,7 +137,7 @@
                       <th class="w-auto">№</th>
                       <th class="w-auto">Группа</th>
                       <th class="w-auto">Артикул</th>
-                      <th class="w-auto">Количество</th>
+                      <th class="w-auto">Кол-во</th>
                       <th scope="col">Примечание</th>
                       <th class="w-auto" v-if="!order.confirmed">Действия</th>
                     </tr>
@@ -148,14 +148,18 @@
                       <td class="text-nowrap">{{ item.item.group_name }}</td>
                       <td class="text-nowrap">{{ item.item.sku }}</td>
                       <td class="text-nowrap">
-                        <input type="number" class="form-control form-control-sm d-inline-block"
-                               style="height: 20px" v-model="item.qty"
+
+                          <input type="number" class="form-control form-control-sm d-inline-block input-sm input-narrow"
+                               v-model="item.qty"
                                min="0">
+
                       </td>
                       <td class="text-nowrap">
-                        <input type="text" class="form-control form-control-sm"
-                               style="height: 20px" v-model="item.note"
-                               >
+
+                          <input type="text" class="form-control form-control-sm input-sm"
+                                 v-model="item.note"
+                                 >
+
                       </td>
                       <td class="text-nowrap" v-if="!order.confirmed">
                         <button class="btn btn-danger btn-sm" @click="removeItem(order, item.id)">
@@ -377,7 +381,18 @@ export default {
         NProgress.done();
       }
     },
+    sendEmail(order) {
+      let self = this
+      NProgress.start();
+      axios.get(`/api/supplier-orders/${order.id}/send-mail/`).then(function (resp) {
+        self.initData(NProgress.done)
+        this.$awn.alert(resp.data.message);
+      }).catch(function (err) {
+        self.initData(NProgress.done)
+        console.log(err)
+      })
 
+    },
     formatDate(value) {
       return moment(value).format('DD.MM.YYYY HH:mm')
     }
@@ -441,5 +456,8 @@ export default {
 }
 .table.table-sm {
   width: 100% !important;
+}
+.input-narrow {
+  width: 4rem;
 }
 </style>
