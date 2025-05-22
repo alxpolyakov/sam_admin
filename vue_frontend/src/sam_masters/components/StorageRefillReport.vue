@@ -1,5 +1,5 @@
 <template>
-  <div class="container-fluid">
+  <div class="">
     <div class="row" v-if="!newOnly">
       <div class="col-3 input-group input-group-sm">
         <div class="input-group-prepend">
@@ -14,7 +14,7 @@
     </div>
 
     <div class="row mt-3">
-      <div class="col-12">
+      <div class="col-5">
         <div v-if="orders.length === 0" class="alert alert-info">
           Нет данных для отображения
         </div>
