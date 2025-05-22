@@ -194,7 +194,7 @@ export default {
       selectedProduct: null,
       qty: 0,
       searchedProducts: [],
-      comment: null
+      comment: ' '
     }
   },
   mounted() {
@@ -425,7 +425,15 @@ export default {
 .table input {
   height: 22px;
 }
+
 #ordersAccordion {
   display: block;
+}
+
+
+.accordion {
+  width: 100%;
+  max-width: 1200px;
+  min-width: 900px;
 }
 </style>

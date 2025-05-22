@@ -12,7 +12,8 @@
             <input type="date" class="form-control form-control-sm" v-model="dateFrom">
             <input type="date" class="form-control form-control-sm" v-model="dateTo">
             <div class="input-group-append">
-              <button class="btn btn-primary btn-sm px-2" @click="initData()">OK</button>
+              <button class="btn btn-primary btn-sm px-2" @click="initData()"><i class="fa-solid fa-arrows-rotate"></i>
+              </button>
             </div>
           </div>
         </div>
@@ -128,7 +129,7 @@
                   </div>
                 </div>
               </div>
-              <table class="table table-sm table-condensed width-auto">
+              <table class="table table-sm table-condensed table-responsive">
                 <thead>
                 <tr>
                   <th>№</th>
@@ -138,7 +139,7 @@
                   <th>Мастер</th>
                   <th>Телефон</th>
                   <th>Примечание</th>
-                  <th></th>
+                  <th>Операции</th>
                 </tr>
                 </thead>
                 <tbody v-for="req in doc.product_requests" :key="req.id">
@@ -152,12 +153,14 @@
                              step="1" v-model="x.qty">
                     </div>
                   </td>
-                  <td>{{ x.user_name }}</td>
+                  <td class="text-truncate" style="max-width: 70px" v-bind:title="x.user_name">{{ x.user_name }}</td>
+
                   <td>{{ x.user.phone }}</td>
 
                   <td>
                     <div class="form-group form-group-sm mb-0" v-if="doc">
-                      <input type="text" v-model="x.comment" class="form-control form-control-xs">
+                      <input type="text" v-model="x.comment" class="form-control form-control-xs"
+                             style="max-width: 80px">
                     </div>
                   </td>
                   <td>
@@ -425,19 +428,27 @@ export default {
 </script>
 
 <style>
-.width-auto {
-  width: auto !important;
-}
 
 .btn.btn-sm.btn-info .fa.fa-save {
   padding: 0 0.1rem;
 }
-
 
 /* Стиль для товаров с stock_only: true */
 .stock-only-row {
   background-color: #fff3cd !important; /* Желтый фон */
 }
 
+.table input {
+  height: 22px;
+}
 
+.table {
+  width: max-content;
+}
+
+.accordion {
+  width: 100%;
+  max-width: 1200px;
+  min-width: 1200px;
+}
 </style>
