@@ -2431,9 +2431,9 @@ class SupplierOrderViewSet(viewsets.ModelViewSet):
         if new_only and new_only.lower() == 'true':
             queryset = queryset.filter(confirmed=False)
 
-        return queryset
+        return queryset.order_by('-id')
 
-    @action(detail=True, methods=['get'], url_path='receive')
+    @action(detail=True, methods=['post'], url_path='receive')
     def receive(self, request, pk=None):
         try:
             order = self.get_object()
@@ -2446,6 +2446,10 @@ class SupplierOrderViewSet(viewsets.ModelViewSet):
         order.is_received = True
         order.received_at = now()
         order.save()
+        SupplierOrderAccept.objects.get_or_create(
+            order=order,
+            defaults={'ts': now(), 'accepted_by': request.user}
+        )
 
         return Response({'message': "Заказ №%s оприходован" % (order.id,)})
 
@@ -2476,46 +2480,11 @@ class SupplierOrderViewSet(viewsets.ModelViewSet):
             return Response(
                 {'message': 'Заказ уже подтвержден'}, status=400)
 
-        # Получаем все товары из заказа
-        order_items = order.supplierorderitem_set.all()
-        items_id = [item.id for item in order_items]
-        items_qty = [item.qty for item in order_items]
+        order.confirmed = True
+        order.save()
 
-        try:
-            shop = Shop.objects.get(name="Склад")
-            with transaction.atomic():
-
-                # Пополняем склад
-                for item_id, qty in zip(items_id, items_qty):
-                    product = SupplierOrderItem.objects.get(id=item_id).item
-                    stock, created = ShopStock.objects.get_or_create(
-                        shop=shop,
-                        product=product
-                    )
-                    stock.in_stock = (stock.in_stock or 0) + int(qty)
-                    stock.save()
-
-                # Создаем или обновляем запись о подтверждении
-                accept, created = SupplierOrderAccept.objects.update_or_create(
-                    order=order,
-                    defaults={
-                        'accepted_by': request.user,
-                        'ts': timezone.now()
-                    }
-                )
-
-            # Обновляем статус заказа
-            order.confirmed = True
-            order.save()
-
-            serializer = self.get_serializer(order)
-            return Response(serializer.data)
-
-        except Exception as e:
-            return Response(
-                {'message': f'Ошибка при подтверждении заказа: {str(e)}'},
-                status=400
-            )
+        serializer = self.get_serializer(order)
+        return Response(serializer.data)
 
     @action(detail=True, methods=['post'], url_path='add-item')
     def add_item(self, request, pk=None):
@@ -2527,26 +2496,23 @@ class SupplierOrderViewSet(viewsets.ModelViewSet):
                 status=400
             )
 
-        serializer = SupplierOrderItemSerializer(data=request.data)
-        if not serializer.is_valid():
-            return Response(serializer.errors, status=400)
-
         item_id = request.data.get('item_id')
 
-        try:
-            # Проверяем, есть ли уже такой товар в заказе
-            existing_item = order.supplierorderitem_set.filter(item_id=item_id).first()
+        # Проверяем, есть ли уже такой товар в заказе
+        existing_item = order.supplierorderitem_set.filter(item_id=item_id).first()
 
-            if existing_item:
-                return Response({'message': 'Этот товар уже добавлен'}, status=400)
-            else:
+        if existing_item:
+            existing_item.qty += int(request.data.get('qty', 0))
+            existing_item.save()
+        else:
+            try:
+                serializer = SupplierOrderItemSerializer(data=request.data)
                 item = serializer.save(order=order)
-                item_serializer = SupplierOrderItemSerializer(item)
+            except Exception as e:
+                return Response({'message': str(e)}, status=400)
+        item_serializer = SupplierOrderItemSerializer(item)
 
-                return Response({'item': item_serializer.data, 'message': 'Товар добавлен'}, status=200)
-
-        except Exception as e:
-            return Response({'message': str(e)}, status=400)
+        return Response({'item': item_serializer.data, 'message': 'Товар добавлен'}, status=200)
 
     @action(detail=True, methods=['delete'], url_path='delete-item/(?P<item_id>[^/.]+)')
     def delete_item(self, request, pk=None, item_id=None):

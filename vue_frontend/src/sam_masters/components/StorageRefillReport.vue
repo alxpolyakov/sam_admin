@@ -25,27 +25,12 @@
                  :data-target="'#collapse' + index" :aria-expanded="index === 0">
               <h6 class="title mb-0">
                 Заявка #{{ order.id }} - {{ order.supplier_name || 'Без поставщика' }}
-                ({{ formatDate(order.ts) }}
+                ({{ formatDate(order.ts) }})
 
-                <span v-if="order.confirmed" class="status-badge badge-accepted ml-2">
+                <span v-if="order.is_received" class="status-badge badge-accepted ml-2">
                   <i class="fas fa-check-circle"></i> Приходована
                 </span>
-                <span v-else class="status-badge badge-new ml-2">
-                  <i class="fas fa-clock"></i> Необработанная
-                </span>
-                  <a class="btn btn-success btn-sm ml-3" target="_blank"
-                     :href="`/api/supplier-orders/${order.id}/download/`"
-                          v-if="order.confirmed">
-                  <i class="fas fa-file-excel"></i> Скачать
-                  </a>
-                  <button class="btn btn-success btn-sm ml-3" @click="sendEmail(order)"
-                          v-if="order.confirmed">
-                      <i class="fas fa-envelope"></i> Выслать
-                  </button>
-                  <button class="btn btn-success btn-sm ml-3" @click="receiveOrder(order)"
-                          v-if="order.confirmed">
-                      <i class="fas fa-plus-circle"></i> Приходовать
-                  </button>
+
               </h6>
             </div>
 
@@ -58,6 +43,11 @@
                           v-if="!order.confirmed && Array.isArray(order.items) && order.items.length">
                     <i class="fa fa-save"></i> Сохранить изменения
                   </button>
+                    <button class="btn btn-success btn-sm ml-3" @click="confirmOrder(order)"
+                      v-if="!order.confirmed && hasValidItems(order)">
+                    <i class="fas fa-check-circle"></i> Подтвердить
+                  </button>
+
                   <button class="btn btn-warning btn-sm ml-2"
                           data-toggle="modal"
                           :data-target="'#addItemModal-' + order.id"
@@ -75,18 +65,13 @@
 
                     <i class="fa fa-file-excel"></i> Excel
                   </a>
-
-                  <!-- Кнопка Отправить по емейл -->
-                  <button
-                      class="btn btn-secondary btn-sm ml-2"
-                      title="Отправить заявку"
-                      @click="sendEmail(order)"
-                      v-if="!order.confirmed && Array.isArray(order.items) && order.items.length">
-                    <i class="fa fa-envelope"></i> Отправить заявку
+                  <button class="btn btn-success btn-sm ml-3" @click="sendEmail(order)"
+                          v-if="order.confirmed && !order.is_received">
+                      <i class="fas fa-envelope"></i> Выслать
                   </button>
 
-                  <button class="btn btn-danger btn-sm ml-2" @click="confirmOrder(order)"
-                          v-if="!order.confirmed && hasValidItems(order)">
+                  <button class="btn btn-danger btn-sm ml-2" @click="receiveOrder(order)"
+                          v-if="order.confirmed && !order.is_received">
                     <i class="fas fa-check-circle"></i> Приходовать
                   </button>
 
@@ -379,18 +364,16 @@ export default {
     },
 
     async confirmOrder(order) {
-      try {
-        NProgress.start();
-        await axios.post(`/api/supplier-orders/${order.id}/confirm/`);
-        this.$awn.success('Заявка успешно приходована');
-        await this.initData(); // Обновляем список
-      } catch (error) {
-        console.error('Error confirming order:', error);
-        this.$awn.alert('Ошибка при приходовании: ' +
-            (error.response?.data?.message || error.message));
-      } finally {
-        NProgress.done();
-      }
+      let self = this
+      axios.post(`/api/supplier-orders/${order.id}/confirm/`).then(function (){
+        self.$awn.success(`Заказ №${order.id} подтвержден`)
+        self.initData(NProgress.done)
+
+      }).catch(function (err){
+        self.$awn.alert('Ошибка при приходовании: ' +
+            (err.response?.data?.message || err.message))
+        self.initData(NProgress.done)
+      })
     },
     sendEmail(order) {
       let self = this
@@ -404,11 +387,11 @@ export default {
         console.log(err)
       })
     },
-        receiveOrder(order){
+    receiveOrder(order){
       NProgress.start();
       let self = this
-      axios.post(`/api/supplier-orders/${order.id}/receive/`).then(function () {
-        self.$awn.success('Заявка оприходована');
+      axios.post(`/api/supplier-orders/${order.id}/receive/`).then(function (resp) {
+        self.$awn.success(resp.data.message);
         self.initData(NProgress.done)
       }).catch(function (err) {
         self.$awn.alert('Ошибка приходования заявки')

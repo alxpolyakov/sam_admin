@@ -608,7 +608,7 @@ class SupplierOrderSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = SupplierOrder
-        fields = ['id', 'supplier', 'supplier_name', 'ts', 'confirmed', 'filename', 'items', 'accept']
+        fields = ['id', 'supplier', 'supplier_name', 'ts', 'confirmed', 'filename', 'items', 'accept', 'is_received']
 
     def create(self, validated_data):
         items_data = validated_data.pop('supplierorderitem_set', [])

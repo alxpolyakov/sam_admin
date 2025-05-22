@@ -82,3 +82,5 @@ db.sqlite3
 
 sample_html/
 .idea/
+webpack-stats.json
+.venv/
