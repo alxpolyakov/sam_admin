@@ -634,12 +634,13 @@ class RequestFromStockView(RequestStatisticsView):
     def dispatch(self, request, *args, **kwargs):
         self.orders = []
         self.suppliers = Supplier.objects.order_by('name')
+        self.selected_suppliers = Supplier.objects.filter(id=1)
         return super().dispatch(request, *args, **kwargs)
 
     def post(self, request, *args, **kwargs):
-        suppliers = request.POST.getlist('suppliers', None)
-        if suppliers is not None:
-            self.selected_suppliers = Supplier.objects.filter(pk__in=suppliers)
+        selected_suppliers = request.POST.getlist('suppliers', None)
+        if selected_suppliers is not None:
+            self.selected_suppliers = Supplier.objects.filter(pk__in=selected_suppliers)
         else:
             self.selected_suppliers = Supplier.objects.filter(id=1)
 
@@ -681,12 +682,11 @@ class RequestFromStockView(RequestStatisticsView):
     def get_context_data(self, *args, **kwargs):
         context = super().get_context_data(*args, **kwargs)
         context['suppliers'] = Supplier.objects.filter(is_active=True)
-        context['selected_suppliers'] = {
-            supplier.id: supplier.name for supplier in self.suppliers
-        }
+        context['selected_suppliers'] = self.selected_suppliers.values_list('id', flat=True)
+        print(context['selected_suppliers'])
         context['orders'] = self.orders
         products = []
-        qs = context['products'].filter(suppliers__id__in=context['selected_suppliers'].keys())
+        qs = context['products'].filter(suppliers__id__in=[context['selected_suppliers'].values_list('id', flat=True)])
         print(qs.query)
 
         for p in qs:
