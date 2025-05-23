@@ -310,28 +310,24 @@ export default {
       } catch (error) {
         if (error.response?.status === 404) {
           this.$awn.warning(`Заявка №${this.searchOrderId} не найдена`);
+          this.searchOrderId = null;
         } else {
           this.$awn.alert('Ошибка при загрузке заявки');
           console.error('Error loading order:', error);
         }
-        this.orders = [];
       } finally {
         NProgress.done();
       }
     },
+
     sortOrders() {
       if (this.selectedSort === 'processing') {
-        // Сортировка по статусу обработки
         this.orders.sort((a, b) => {
-          // Сначала необработанные (confirmed=false)
           if (a.confirmed !== b.confirmed) return a.confirmed - b.confirmed;
-          // Затем неоприходованные (is_received=false)
           if (a.is_received !== b.is_received) return a.is_received - b.is_received;
-          // Новые сверху среди одинаковых статусов
           return new Date(b.ts) - new Date(a.ts);
         });
       } else {
-        // По умолчанию сортировка по ID (новые сверху)
         this.orders.sort((a, b) => b.id - a.id);
       }
     },
@@ -469,6 +465,8 @@ export default {
 
         await axios.put(`/api/supplier-orders/${order.id}/`, dataToSave);
         this.$awn.success('Заявка успешно сохранена');
+        // Обновляем только эту заявку
+        await this.updateSingleOrder(order.id);
       } catch (error) {
         console.error('Error saving order:', error.response?.data);
         this.$awn.alert('Ошибка при сохранении заявки: ' +
@@ -479,32 +477,30 @@ export default {
     },
 
     sendEmail(order) {
-      let self = this;
       NProgress.start();
       axios.get(`/api/supplier-orders/${order.id}/send-mail/`)
-          .then(function (resp) {
-            self.initData();
-            self.$awn.success(resp.data.message);
+          .then(() => {
+            this.$awn.success('Письмо отправлено поставщику');
+            // Обновляем только эту заявку
+            this.updateSingleOrder(order.id);
           })
-          .catch(function (err) {
-            self.initData();
-            self.$awn.alert(err.response.data.message);
+          .catch((err) => {
+            this.$awn.alert(err.response?.data?.message || 'Ошибка при отправке письма');
             console.log(err);
           })
           .finally(() => NProgress.done());
     },
     receiveOrder(order) {
       NProgress.start();
-      let self = this;
       axios.post(`/api/supplier-orders/${order.id}/receive/`)
-          .then(function (resp) {
-            self.$awn.success(resp.data.message);
-            self.initData();
+          .then(() => {
+            this.$awn.success('Заявка оприходована');
+            // Обновляем только эту заявку
+            this.updateSingleOrder(order.id);
           })
-          .catch(function (err) {
-            self.$awn.alert('Ошибка оприходования заявки');
+          .catch((err) => {
+            this.$awn.alert('Ошибка оприходования заявки');
             console.log(err);
-            self.initData();
           })
           .finally(() => NProgress.done());
     },
