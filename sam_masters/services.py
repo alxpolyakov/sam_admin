@@ -56,8 +56,6 @@ class XLS:
         ws["A1"].font = Font(bold=True, sz=12, name="Arial")
         ws.merge_cells(start_row=1, start_column=1, end_row=1, end_column=5)
 
-        print(self.values)
-
         # Header
         for i, value in enumerate(headers):
             col_name = get_column_letter(i + 1)

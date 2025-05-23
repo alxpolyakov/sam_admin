@@ -48,7 +48,6 @@ def send_shop_sms(shop, message):
         'user': 'SAM-MASTERS', 'password': 'HN2GDUdN',
         'recipient': shop.phone, 'message': message, 'sender': 'SAM-MASTERS'}
     res = requests.post(url + urlencode(query))
-    # print()
     of = open(os.path.join(settings.BASE_DIR, 'sms-results.txt'), 'a')
     of.write('%s\t%s\n' % (res.status_code, res.text,))
     of.close()
@@ -571,45 +570,93 @@ class StockCurrentView(ListView):
         return super().dispatch(request, *args, **kwargs)
 
     def post(self, request, *args, **kwargs):
-        workshop = request.POST.get('workshop', None)
+        workshop_id = request.POST.get('workshop')
         download = request.POST.get('download', None)
-        # print("WORKSHOP", workshop)
-        if download is not None:
-            values = [tuple(item.values()) for item in self.get_queryset()]
-            xls = XLS(values, type="balance")
-            title = f"Остатки "
-            return HttpResponse(
-                xls.get_balance(title),
-                content_type='application/vnd.ms-excel',
-                headers={
-                    'Content-Disposition': f'attachment;filename=stock.xlsx'}
-            )
-        if workshop is not None:
-            self.workshop = Shop.objects.get(id=workshop)
+        save = request.POST.get('save', None)
 
-        if request.POST.get('save', None):
-            data = []
-            pids = request.POST.getlist('product_id', [])
-            stock = request.POST.getlist('product_stock', [])
+        # Получаем текущий workshop
+        if workshop_id:
+            self.workshop = Shop.objects.get(id=workshop_id)
+        else:
+            self.workshop = Shop.objects.order_by('sort', "-firm__name", "name").first()
+
+        if download:
+            return self.download_excel()
+
+        if save:
+            return self.save_stocks(request)
+
+        return redirect(f"{request.path}?workshop={self.workshop.id}")
+
+    def get(self, request, *args, **kwargs):
+        workshop_id = request.GET.get('workshop')
+        if workshop_id:
+            self.workshop = Shop.objects.get(id=workshop_id)
+        else:
+            self.workshop = Shop.objects.order_by('sort', "-firm__name", "name").first()
+
+        return super().get(request, *args, **kwargs)
+
+    def download_excel(self):
+        queryset = self.get_queryset()
+
+        if self.workshop.sort > 0:
+            values = list(queryset.values_list(
+                'product__group__name',
+                'product__sku',
+                'in_stock'
+            ))
+        else:
+            values = list(queryset.values_list(
+                'group__name',
+                'sku',
+                'stock_qty'
+            ))
+
+        xls = XLS(values, type="balance")
+        title = f"Остатки {self.workshop.name}"
+        response = HttpResponse(
+            xls.get_balance(title),
+            content_type='application/vnd.ms-excel'
+        )
+        response['Content-Disposition'] = f'attachment; filename="stock_{self.workshop.id}.xlsx"'
+        return response
+
+    def save_stocks(self, request):
+        data = []
+        pids = request.POST.getlist('product_id', [])
+        stock = request.POST.getlist('product_stock', [])
+        for x in range(len(pids)):
+            data.append([pids[x], stock[x], self.workshop.id])
+
+        if len(data) and self.workshop.sort != 0:
+            with transaction.atomic():
+                for product_id, in_stock, shop_id in data:
+                    ShopStock.objects.update_or_create(
+                        product_id=product_id,
+                        shop_id=shop_id,
+                        defaults={'in_stock': in_stock}
+                    )
+        elif len(data) and self.workshop.sort == 0:
+            instances = []
             for x in range(len(pids)):
-                data.append([pids[x], stock[x], self.workshop.id])
-            if len(data) and self.workshop.sort != 0:
-                sql = 'INSERT INTO app_shopstock (product_id, in_stock, shop_id) VALUES {} ' \
-                      'ON CONFLICT (product_id, shop_id) DO UPDATE SET in_stock=EXCLUDED.in_stock'
-                fmt = ', '.join(['(%s, %s, %s)'] * len(data))
-                sql = sql.format(fmt)
-                values = []
-                for x in data:
-                    values += x
-                cur = connection.cursor()
-                cur.execute(sql, values)
-            elif len(data) and self.workshop.sort == 0:
-                for x in range(len(pids)):
-                    data.append(ShopStock(product_id=pids[x], in_stock=stock[x], shop_id=self.workshop.id))
-                ShopStock.objects.bulk_create(data, unique_fields=('product_id', 'shop_id'),
-                                              update_fields=('in_stock',))
-            messages.success('Остатки в мастерской %s - %s сохранены' % (self.workshop.sort, self.workshop.name,))
-        return self.get(request, *args, **kwargs)
+                instances.append(ShopStock(
+                    product_id=pids[x],
+                    in_stock=stock[x],
+                    shop_id=self.workshop.id
+                ))
+            ShopStock.objects.bulk_create(
+                instances,
+                update_conflicts=True,
+                update_fields=['in_stock'],
+                unique_fields=['product_id', 'shop_id']
+            )
+
+        messages.success(
+            request,
+            f'Остатки в мастерской {self.workshop.sort} - {self.workshop.name} сохранены'
+        )
+        return redirect(f"{request.path}?workshop={self.workshop.id}")
 
     def get_context_data(self, *args, **kwargs):
         context = super().get_context_data(*args, **kwargs)
@@ -618,6 +665,9 @@ class StockCurrentView(ListView):
         return context
 
     def get_queryset(self):
+        if not hasattr(self, 'workshop') or not self.workshop:
+            self.workshop = Shop.objects.order_by('sort', "-firm__name", "name").first()
+
         if self.workshop.sort > 0:
             return ShopStock.objects.select_related("product__group").filter(
                 shop_id=self.workshop).order_by("product__group__name", "product__sku")
@@ -683,7 +733,6 @@ class RequestFromStockView(RequestStatisticsView):
         context = super().get_context_data(*args, **kwargs)
         context['suppliers'] = Supplier.objects.filter(is_active=True)
         context['selected_suppliers'] = list(self.selected_suppliers.values_list('id', flat=True))
-        print(context['selected_suppliers'])
         context['orders'] = self.orders
         products = []
         qs = context['products'].filter(suppliers__id__in=context['selected_suppliers'])
@@ -715,7 +764,6 @@ class RequestsEquipView(TemplateView):
     template_name = 'app/storage_admin_requests_equip.html'
 
     def get_context_data(self, **kwargs):
-        # print(self.from_suppliers)
         ctx = super().get_context_data(**kwargs)
         ctx['from_suppliers_js'] = json.dumps(self.from_suppliers)
         ctx['from_suppliers'] = self.from_suppliers
