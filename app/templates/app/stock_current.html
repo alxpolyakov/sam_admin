@@ -14,29 +14,24 @@
             padding-top: 0;
             font-size: 0.85rem;
         }
-
-        /* Уменьшаем шрифт в выпадающем меню */
+        
         .bootstrap-select .dropdown-menu {
             font-size: 0.75rem !important;
         }
-
-        /* Запрещаем прокрутку body при открытом меню */
+        
         body.dropdown-open {
             overflow: hidden;
         }
-
-        /* Фиксированная шапка при прокрутке */
+        
         .sticky-header {
             position: sticky;
             top: 0;
             background: white;
             z-index: 10;
             padding: 5px 0;
-            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
         }
 
-        /* Компактные формы */
         .compact-form .form-group {
             margin-bottom: 0.3rem;
         }
@@ -45,8 +40,7 @@
             margin-bottom: 0.1rem;
             font-size: 0.7rem;
         }
-
-        /* Компактная таблица */
+        
         .table-sm td, .table-sm th {
             font-size: 0.8rem;
             padding: 0.2rem 0.4rem;
@@ -59,31 +53,55 @@
             font-size: 0.8rem;
             width: 70px;
         }
-
-        /* Компактные кнопки */
+        
         .btn-group-compact .btn {
             padding: 0.2rem 0.4rem;
             font-size: 0.7rem;
         }
-
-        /* Таблица по ширине контента */
+        
         .table-fit {
             width: auto !important;
             max-width: none;
             margin-bottom: 0.5rem;
         }
-
-        /* Обертка для таблицы с прокруткой */
+        
         .table-scroll-container {
-            max-height: calc(90vh - 120px);
+            max-height: calc(95vh - 120px);
             overflow-y: auto;
             margin-top: 5px;
         }
-
-        /* Заголовок поменьше */
+        
         h4 {
             font-size: 1.2rem;
             margin-bottom: 0.5rem !important;
+        }
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 255, 255, 0.7);
+            z-index: 2000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+        }
+
+        .spinner {
+            width: 3rem;
+            height: 3rem;
+            border: 0.3em solid #f3f3f3;
+            border-top: 0.3em solid #3498db;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 1rem;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
         }
     </style>
 {% endblock %}
@@ -108,10 +126,9 @@
                         </div>
                         <div class="form-group col-auto mb-1">
                             <div class="btn-group btn-group-compact">
-                                <button type="button" class="btn btn-success btn-sm ml-2" id="saveBtn">Сохранить изменения
-                                </button>
+                                <button type="button" class="btn btn-success btn-sm ml-2" id="saveBtn">Сохранить</button>
                                 <button type="button" class="btn btn-outline-primary btn-sm ml-2" id="downloadBtn">
-                                    <i class="fa-solid fa-download mr-1"></i>Скачать Excel
+                                    <i class="fa-solid fa-download mr-1"></i>Скачать
                                 </button>
                             </div>
                         </div>
@@ -194,6 +211,12 @@
             </div>
         </form>
     </div>
+
+    <!-- Оверлей загрузки -->
+    <div id="loadingOverlay" class="loading-overlay" style="display: none;">
+        <div class="spinner"></div>
+        <div>Сохранение данных...</div>
+    </div>
 {% endblock %}
 
 {% block javascript %}
@@ -210,13 +233,13 @@
             loadScript('https://cdn.jsdelivr.net/npm/bootstrap-select@1.13.14/dist/js/bootstrap-select.min.js', function () {
                 if (window.jQuery && jQuery.fn.selectpicker) {
                     jQuery('.selectpicker').selectpicker();
-
+                    
                     // Обработчики для управления прокруткой
-                    jQuery('.bootstrap-select').on('shown.bs.dropdown', function () {
+                    jQuery('.bootstrap-select').on('shown.bs.dropdown', function() {
                         document.body.classList.add('dropdown-open');
                     });
-
-                    jQuery('.bootstrap-select').on('hidden.bs.dropdown', function () {
+                    
+                    jQuery('.bootstrap-select').on('hidden.bs.dropdown', function() {
                         document.body.classList.remove('dropdown-open');
                     });
                 }
@@ -225,14 +248,29 @@
                     document.getElementById('filter-form').submit();
                 });
             });
-
+            
             document.getElementById('downloadBtn').addEventListener('click', function () {
                 document.getElementById('download-form').submit();
             });
 
             document.getElementById('saveBtn').addEventListener('click', function () {
                 if (confirm('Сохранить остатки?')) {
+
+                    document.getElementById('loadingOverlay').style.display = 'flex';
+                    
+
+                    document.getElementById('saveBtn').disabled = true;
+                    document.getElementById('downloadBtn').disabled = true;
+                    
+
                     document.getElementById('save-form').submit();
+                    
+
+                    setTimeout(function() {
+                        document.getElementById('loadingOverlay').style.display = 'none';
+                        document.getElementById('saveBtn').disabled = false;
+                        document.getElementById('downloadBtn').disabled = false;
+                    }, 30000); // Таймаут 30 секунд на случай ошибки
                 }
             });
         });
