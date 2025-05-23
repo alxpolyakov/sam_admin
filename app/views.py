@@ -661,7 +661,7 @@ class StockCurrentView(ListView):
     def get_context_data(self, *args, **kwargs):
         context = super().get_context_data(*args, **kwargs)
         context["current_workshop"] = self.workshop
-        context['workshops'] = Shop.objects.order_by('sort', "-firm__name", "name")
+        context['workshops'] = Shop.objects.filter(id__gte=0).order_by('sort', "-firm__name", "name")
         return context
 
     def get_queryset(self):

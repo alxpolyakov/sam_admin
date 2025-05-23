@@ -59,7 +59,8 @@ class CustomUserCreationForm(UserCreationForm):
 
 class CustomUserChangeForm(UserChangeForm):
     shops = ShopMultipleChoiceField(widget=forms.CheckboxSelectMultiple,
-                                    queryset=Shop.objects.order_by('sort'), label='Доступные мастерские')
+                                    queryset=Shop.objects.filter(id__gt=0).order_by('sort'),
+                                    label='Доступные мастерские')
     username = forms.CharField(max_length=255)
 
     class Meta(UserChangeForm.Meta):
