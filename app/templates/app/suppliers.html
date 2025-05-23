@@ -1,44 +1,47 @@
 {% extends 'base.html' %}
 {% block title %}Поставщики{% endblock %}
 {% block content %}
-  <h4>Поставщики</h4>
-  <div class="container">
-    <div class="row mb-3">
-      <div class="col">
-        <a href="{% url 'supplier-add' %}" class="btn btn-success btn-lg px-5">Добавить</a>
-      </div>
+    <div class="container-fluid">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h4 class="mb-0">Поставщики</h4>
+            <a href="{% url 'supplier-add' %}" class="btn btn-success btn-sm">
+                <i class="fas fa-plus"></i> Добавить
+            </a>
+        </div>
+        
+        <div class="table-responsive">
+            <table class="table table-sm table-hover table-bordered" style="width: auto; float: left;">
+                <thead class="thead-light">
+                    <tr>
+                        <th scope="col" style="width: 40px;">№</th>
+                        <th scope="col">Название</th>
+                        <th scope="col">Почта</th>
+                        <th scope="col">Телефон</th>
+                        <th scope="col" style="width: 80px;">Активный</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for supplier in suppliers %}
+                        <tr>
+                            <th scope="row" class="text-right">{{ forloop.counter }}</th>
+                            <td>
+                                <a href="{% url 'supplier-update' pk=supplier.pk %}" class="text-nowrap">
+                                    {{ supplier.name }}
+                                </a>
+                            </td>
+                            <td class="text-nowrap">{{ supplier.email|default:"-" }}</td>
+                            <td class="text-nowrap">{{ supplier.phone|default:"-" }}</td>
+                            <td class="text-center">
+                                {% if supplier.is_active %}
+                                    <i class="fas fa-check-circle text-success"></i>
+                                {% else %}
+                                    <i class="fas fa-times-circle text-danger"></i>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
     </div>
-    <div class="row">
-      <div class="col">
-          <table class="table table-bordered">
-            <thead>
-            <tr>
-              <th scope="col">№</th>
-              <th scope="col">Название</th>
-              <th scope="col">Почта</th>
-              <th scope="col">Телефон</th>
-              <th scope="col">Активный</th>
-            </tr>
-            </thead>
-            <tbody>
-            {% for supplier in  suppliers %}
-              <tr>
-                <th scope="row">{{ forloop.counter }}</th>
-                <td><a href="{% url 'supplier-update' pk=supplier.pk %}">{{ supplier.name }}</a></td>
-                <td>{{ supplier.email }}</td>
-                <td>{{ supplier.phone }}</td>
-                <td>
-                  {% if supplier.is_active %}
-                    <i class="fa-solid fa-circle-check text-success"></i>
-                  {% else %}
-                    <i class="fa-solid fa-circle-xmark text-danger"></i>
-                  {% endif %}
-                </td>
-              </tr>
-            {% endfor %}
-            </tbody>
-          </table>
-      </div>
-    </div>
-  </div>
 {% endblock %}
