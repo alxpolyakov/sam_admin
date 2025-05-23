@@ -123,7 +123,7 @@
       <button class="btn btn-primary float-right" @click="save()">Сохранить
       </button>
     </h6>
-    <div class="row mb-5" v-if="request.items.length > 0">
+    <div class="row mb-5" v-if="request.items && request.items.length > 0">
       <div class="col-12">
         <table class="table table-condensed table-sm">
           <thead>
@@ -136,7 +136,7 @@
             <th></th>
           </tr>
           </thead>
-          <tbody>
+          <tbody v-if="request.items">
           <tr v-for="(x, idx) in request.items" :key="idx">
             <td v-text="idx+1"></td>
             <td v-text="x.item.group_name"></td>
@@ -221,15 +221,15 @@ export default {
     axios.get('/api/products-request/')
         .then(function (response) {
           self.request = response.data;
-          // Убедимся, что items всегда массив
-          if (!self.request.items) {
+          // Ensure items is always an array
+          if (!Array.isArray(self.request.items)) {
             self.request.items = [];
           }
-          self.originalRequest = JSON.parse(JSON.stringify(response.data));
+          self.originalRequest = JSON.parse(JSON.stringify(self.request));
         })
         .catch(function (error) {
           console.error(error);
-          // Инициализируем request с пустым массивом items при ошибке
+          // Initialize with empty array
           self.request = JSON.parse(JSON.stringify(initialRequest));
           self.request.items = [];
           self.originalRequest = JSON.parse(JSON.stringify(initialRequest));
@@ -285,7 +285,7 @@ export default {
     },
     addItem(item) {
       if (!this.request.items) {
-        this.$set(this.request, 'items', []); // Используем $set для реактивности
+        this.$set(this.request, 'items', []);
       }
 
       const isAlreadyAdded = this.request.items.some(x => x.item.id === item.id);
@@ -306,9 +306,8 @@ export default {
     },
 
     delItem(idx) {
-      this.request.items.splice(idx, 1);
+      this.$delete(this.request.items, idx);
       this.checkForChanges();
-      this.$forceUpdate();
     },
     getProductSearchValue(result) {
       return result.sku

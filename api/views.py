@@ -949,15 +949,16 @@ class ProductsRequestView(APIView):
             defaults={'ts': now, 'shop_id': shop_id}
         )
 
-        # Привязываем документ к запросу
+        # Привязываем документ к запросу (важно делать это всегда, а не только при создании product_req)
         product_req.document = doc
         product_req.save()
 
-        # Получаем текущие элементы заявки
-        current_items = ProductRequestItem.objects.filter(
-            document=doc,
-
-        )
+        # Получаем текущие элементы заявки только если документ не только что создан
+        current_items = []
+        if not created:
+            current_items = ProductRequestItem.objects.filter(
+                document=doc,
+            )
 
         # Собираем ID записей из отправленного запроса
         sent_item_record_ids = []
@@ -966,7 +967,7 @@ class ProductsRequestView(APIView):
                 if 'id' in item:  # Если у элемента есть ID записи (не товара)
                     sent_item_record_ids.append(item['id'])
 
-        # Удаляем элементы, которых нет в отправленном запросе
+        # Удаляем элементы, которых нет в отправленном запросе (только если документ не новый)
         deleted_count = 0
         deleted_products = []
         for current_item in current_items:
@@ -980,26 +981,39 @@ class ProductsRequestView(APIView):
                 deleted_count += 1
 
         # Обрабатываем товары из запроса
-        for item_data in data['items']:
-            item_id = item_data['item']['id']
-            qty = item_data['qty']
-            comment = item_data.get('comment', '')
+        if data and isinstance(data.get('items'), list):
+            for item_data in data['items']:
+                if not item_data or not isinstance(item_data, dict):
+                    continue
 
-            if item_data.get('id'):
-                # Обновляем существующий элемент
-                item = ProductRequestItem.objects.get(id=item_data['id'])
-                item.qty = qty
-                item.comment = comment
-                item.save()
-            else:
-                # Создаем новый элемент
-                ProductRequestItem.objects.create(
-                    item=Product.objects.get(id=item_id),
-                    request=product_req,
-                    qty=qty,
-                    document=doc,
-                    comment=comment
-                )
+                item_id = item_data.get('item', {}).get('id')
+                if not item_id:
+                    continue
+
+                qty = item_data.get('qty', 0)
+                comment = item_data.get('comment', '')
+
+                if item_data.get('id'):
+                    # Обновляем существующий элемент
+                    try:
+                        item = ProductRequestItem.objects.get(id=item_data['id'], document=doc)
+                        item.qty = qty
+                        item.comment = comment
+                        item.save()
+                    except ProductRequestItem.DoesNotExist:
+                        continue
+                else:
+                    # Создаем новый элемент
+                    try:
+                        ProductRequestItem.objects.create(
+                            item=Product.objects.get(id=item_id),
+                            request=product_req,
+                            qty=qty,
+                            document=doc,
+                            comment=comment
+                        )
+                    except Product.DoesNotExist:
+                        continue
 
         # Помечаем запрос как созданный
         product_req.is_created = True
