@@ -18,6 +18,7 @@ from tempfile import NamedTemporaryFile
 from django.http.response import FileResponse
 import os
 from django.conf import settings
+from prompt_toolkit.shortcuts import confirm
 from pyexpat.errors import messages
 from rest_framework import viewsets, mixins
 from rest_framework.decorators import permission_classes, action
@@ -2514,20 +2515,22 @@ class SupplierOrderViewSet(viewsets.ModelViewSet):
                     (xl_filename, content, "application/vnd.ms-excel",)
                 ]
             )
+        self._confirm_send_email(order)
         return Response({'message': 'Email для заказа №%s отправлен' % (order.id,)})
 
-    @action(detail=True, methods=['post'], url_path='confirm')
-    def confirm(self, request, pk=None):
-        order = self.get_object()
+    @staticmethod
+    def _confirm_send_email(order):
+        """
+        Подтверждаем что заявка отправлена на e-mail
+        :param order:
+        :return:
+        """
         if order.confirmed:
             return Response(
-                {'message': 'Заказ уже подтвержден'}, status=400)
+                {'message': 'Заказ уже отправлен.'}, status=400)
 
         order.confirmed = True
         order.save()
-
-        serializer = self.get_serializer(order)
-        return Response(serializer.data)
 
     @action(detail=True, methods=['post'], url_path='add-item')
     def add_item(self, request, pk=None):

@@ -86,8 +86,8 @@
                   <i class="fas fa-check-circle"></i> Оприходована
                 </span>
 
-                <span v-if="order.confirmed && !order.is_received" class="status-badge badge-danger ml-2">
-                  <i class="fas fa-lock"></i> Отправлена
+                <span v-if="order.confirmed && !order.is_received" class="status-badge badge-equiped ml-2">
+                  <i class="fas fa-truck"></i> Отправлена
                 </span>
 
                 <span v-if="!order.confirmed && !order.is_received" class="status-badge badge-new ml-2">
@@ -107,12 +107,12 @@
                     <i class="fa fa-save"></i> Сохранить изменения
                   </button>
 
-                  <button class="btn btn-warning btn-sm ml-3"
-                          data-toggle="modal"
-                          :data-target="'#addItemModal-' + order.id"
-                          v-if="!order.confirmed">
-                    <i class="fa-solid fa-plus"></i> Добавить товар
-                  </button>
+                  <!--                  <button class="btn btn-warning btn-sm ml-3"-->
+                  <!--                          data-toggle="modal"-->
+                  <!--                          :data-target="'#addItemModal-' + order.id"-->
+                  <!--                          v-if="!order.confirmed">-->
+                  <!--                    <i class="fa-solid fa-plus"></i> Добавить товар-->
+                  <!--                  </button>-->
 
                   <!-- Кнопка Excel -->
                   <a
@@ -125,20 +125,16 @@
                     <i class="fa fa-file-excel"></i> Excel
                   </a>
 
-                  <button class="btn btn-danger btn-sm ml-3" @click="confirmOrder(order)"
-                          v-if="!order.confirmed && hasValidItems(order)">
-                    <i class="fas fa-check-circle"></i> Отгрузить
+                  <button class="btn btn-success btn-sm ml-3"
+                          @click="sendEmail(order)"
+                          v-if="!order.is_received && hasValidItems(order)">
+                    <i class="fas fa-envelope"></i> Отправить поставщику
                   </button>
 
-
-                  <button class="btn btn-success btn-sm ml-3" @click="sendEmail(order)"
-                          v-if="order.confirmed && !order.is_received">
-                    <i class="fas fa-envelope"></i> Отправить
-                  </button>
-
-                  <button class="btn btn-danger btn-sm ml-3" @click="receiveOrder(order)"
-                          v-if="order.confirmed && !order.is_received">
-                    <i class="fas fa-check-circle"></i> Оприходовать
+                  <button class="btn btn-danger btn-sm ml-3"
+                          @click="receiveOrder(order)"
+                          v-if="!order.is_received && order.confirmed">
+                    <i class="fas fa-check-circle"></i> Сделать приход
                   </button>
 
                   <div v-if="order.accept && order.accept.accepted_by"
@@ -225,7 +221,7 @@
                                class="form-control form-control-sm d-inline-block input-sm input-narrow"
                                style="height: 20px;"
                                v-model="item.qty"
-                               :disabled="order.confirmed"
+                               :disabled="order.is_received"
                                min="0">
                       </td>
                       <td class="text-nowrap">
@@ -234,10 +230,12 @@
                                class="form-control form-control-sm"
                                style="height: 20px;"
                                v-model="item.note"
-                               :disabled="order.confirmed">
+                               :disabled="order.is_received">
                       </td>
-                      <td class="text-nowrap" v-if="!order.confirmed">
-                        <button class="btn btn-danger btn-sm" @click="removeItem(order, item.id)">
+                      <td class="text-nowrap">
+                        <button class="btn btn-danger btn-sm"
+                                @click="removeItem(order, item.id)"
+                                v-if="!order.is_received">
                           <i class="fa-solid fa-trash"></i>
                         </button>
                       </td>
@@ -479,18 +477,6 @@ export default {
       }
     },
 
-    async confirmOrder(order) {
-      let self = this
-      axios.post(`/api/supplier-orders/${order.id}/confirm/`).then(function () {
-        self.$awn.success(`Заказ №${order.id} отгружен`)
-        self.initData(NProgress.done)
-
-      }).catch(function (err) {
-        self.$awn.alert('Ошибка при оприходовании: ' +
-            (err.response?.data?.message || err.message))
-        self.initData()
-      })
-    },
     sendEmail(order) {
       let self = this;
       NProgress.start();
