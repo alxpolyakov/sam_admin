@@ -634,15 +634,15 @@ class RequestFromStockView(RequestStatisticsView):
     def dispatch(self, request, *args, **kwargs):
         self.orders = []
         self.suppliers = Supplier.objects.order_by('name')
-        self.selected_suppliers = Supplier.objects.filter(id=1)
+        self.selected_suppliers = Supplier.objects.filter(id=1).values_list('id', flat=True)
         return super().dispatch(request, *args, **kwargs)
 
     def post(self, request, *args, **kwargs):
         selected_suppliers = request.POST.getlist('suppliers', None)
         if selected_suppliers is not None:
-            self.selected_suppliers = Supplier.objects.filter(pk__in=selected_suppliers)
+            self.selected_suppliers = Supplier.objects.filter(pk__in=selected_suppliers).values_list('id', flat=True)
         else:
-            self.selected_suppliers = Supplier.objects.filter(id=1)
+            self.selected_suppliers = Supplier.objects.filter(id=1).values_list('id', flat=True)
 
         suppliers_ = request.POST.getlist('supplier', None)
         if suppliers_ is not None:
@@ -682,13 +682,11 @@ class RequestFromStockView(RequestStatisticsView):
     def get_context_data(self, *args, **kwargs):
         context = super().get_context_data(*args, **kwargs)
         context['suppliers'] = Supplier.objects.filter(is_active=True)
-        context['selected_suppliers'] = self.selected_suppliers.values_list('id', flat=True)
+        context['selected_suppliers'] = list(self.selected_suppliers.values_list('id', flat=True))
         print(context['selected_suppliers'])
         context['orders'] = self.orders
         products = []
-        qs = context['products'].filter(suppliers__id__in=[context['selected_suppliers'].values_list('id', flat=True)])
-        print(qs.query)
-
+        qs = context['products'].filter(suppliers__id__in=context['selected_suppliers'])
         for p in qs:
             data = {
                 'id': p.id,
@@ -697,6 +695,7 @@ class RequestFromStockView(RequestStatisticsView):
                 'sku': p.sku,
                 "stock_qty": p.stock_qty,
                 'note': None
+
             }
             products.append(data)
 
@@ -704,54 +703,8 @@ class RequestFromStockView(RequestStatisticsView):
 
         return context
 
-    # def get_queryset(self):
-    #     items = (
-    #         ProductRequestItem.objects
-    #         .select_related(
-    #             "item__id",
-    #             "item__group_id",
-    #             "item__group__name",
-    #             "item__suppliers")
-    #         .filter(
-    #             request__ts__gte=datetime.date(self.start_date),
-    #             request__ts__lte=datetime.date(self.end_date),
-    #             item__suppliers__in=self.suppliers)
-    #         .values("item__id")
-    #         .annotate(total_ordered=Sum("qty"))
-    #         .values("item__id", "total_ordered")
-    #     )
-    #
-    #     ordered = {item["item__id"]: item["total_ordered"] for item in items}
-    #
-    #     if not self.suppliers:
-    #         self.suppliers = Supplier.objects.filter(is_active=True)
-    #
-    #     shop = Shop.objects.get(name="Склад")
-    #
-    #     products = (
-    #         ShopStock.objects
-    #         .select_related("shop", "product")
-    #         .prefetch_related("product__suppliers")
-    #         .filter(product__suppliers__in=self.suppliers, shop=shop, product__stock_only=True)
-    #         .order_by('product__group__name', "product__sku")
-    #         .distinct()
-    #     )
-    #
-    #     for product in products:
-    #         yield {
-    #             "id": product.product.pk,
-    #             "group_name": product.product.group.name,
-    #             "suppliers": json.dumps({
-    #                 supplier.id: supplier.name
-    #                 for supplier in product.product.suppliers.all()}),
-    #             "ordered": ordered.get(product.id, 0),
-    #             "sku": product.product.sku,
-    #             "stock_qty": product.product.stock_qty,
-    #             'in_stock': product.in_stock
-    #         }
-
     def get_queryset(self):
-        qs = Product.objects.filter(stock_only=True).annotate(
+        qs = Product.objects.filter(stock_only=True, suppliers__id__in=self.selected_suppliers).annotate(
             group_name=F('group__name')
         ).select_related('group').prefetch_related('suppliers').order_by('group__name', 'sku')
         return qs

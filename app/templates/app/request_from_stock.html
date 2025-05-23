@@ -209,11 +209,13 @@
         btn.style.display = "block";
         const productId = e.target.name.replace('qty-', '');
         const productName = e.target.dataset.name;
-        console.log(document.querySelector(`[name="note-${productId}"]`))
         const productNote = document.querySelector(`[name="note-${productId}"]`).value
         const suppliers = JSON.parse(e.target.dataset.suppliers);
+
+        {#console.log(productId, productName, productNote, Object.entries(suppliers))#}
         for (const [id, name] of Object.entries(suppliers)) {
-          if (id in selectedSuppliers) {
+          console.log(id, typeof id, selectedSuppliers, typeof selectedSuppliers[0])
+          if (selectedSuppliers.indexOf(parseInt(id))!==-1) {
             if (!(id in request)) {
               request[id] = {
                 "name": name,
@@ -228,6 +230,7 @@
                 note: productNote
               }
             }
+            console.log(request)
           }
         }
       });
@@ -255,6 +258,7 @@
                 note: e.target.value
               }
             }
+            console.log(request)
           }
         }
       });
@@ -306,7 +310,8 @@
       })
     })(jQuery)
 
-    btn.addEventListener("click", () => {
+    btn.addEventListener("click", (evt) => {
+      evt.preventDefault();
       $('#orderModal').modal("show");
       const form = document.getElementById("orderForm");
       document.getElementById("formBody")?.remove();
@@ -335,6 +340,8 @@
 
       formBody += "</div>"
       form.insertAdjacentHTML("afterbegin", formBody);
+    })
+    $(document).on('click', '#orderForm button', function () {
     })
   </script>
 {% endblock %}
