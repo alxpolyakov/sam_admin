@@ -194,14 +194,17 @@ DATA_UPLOAD_MAX_NUMBER_FIELDS = 100000
 
 
 EMAIL_HOST = 'smtp.yandex.ru'
-EMAIL_HOST_PASSWORD = 'Jdg648Hgsfh6GDfk74'
-EMAIL_HOST_USER = 'info@usadba.by'
 EMAIL_PORT = 465
 EMAIL_USE_SSL = True
+EMAIL_USE_TLS = False
+EMAIL_HOST_USER = 'info@usadba.by'
+EMAIL_HOST_PASSWORD = 'Jdg648Hgsfh6GDfk74'
+
+EMAIL_HOST_USER = 'noreply@sys-admin.by'
+EMAIL_HOST_PASSWORD = 'j39gd5&W9'
 DEFAULT_FROM_EMAIL = EMAIL_HOST_USER
 
-
-MAILS = ['6715562@gmail.com', 'dmitriykozhuh@gmail.com',]
+MAILS = ['6715562@gmail.com', 'dmitriykozhuh@gmail.com']
 
 # start --------- настройки доступа к страницам по группам пользователя
 # в настройках используются имена url'ов и данные ('name') в 'auth_group'

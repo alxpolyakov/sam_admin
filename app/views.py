@@ -628,6 +628,7 @@ class RequestFromStockView(RequestStatisticsView):
     template_name = 'app/request_from_stock.html'
     model = ShopStock
     suppliers = None
+    selected_suppliers = None
     orders = None
 
     def dispatch(self, request, *args, **kwargs):
@@ -638,9 +639,9 @@ class RequestFromStockView(RequestStatisticsView):
     def post(self, request, *args, **kwargs):
         suppliers = request.POST.getlist('suppliers', None)
         if suppliers is not None:
-            self.suppliers = Supplier.objects.filter(pk__in=suppliers)
+            self.selected_suppliers = Supplier.objects.filter(pk__in=suppliers)
         else:
-            self.suppliers = Supplier.objects.filter(id=1)
+            self.selected_suppliers = Supplier.objects.filter(id=1)
 
         suppliers_ = request.POST.getlist('supplier', None)
         if suppliers_ is not None:
