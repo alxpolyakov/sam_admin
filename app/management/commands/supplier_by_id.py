@@ -28,7 +28,10 @@ class Command(BaseCommand):
         for i in range(2, sheet.max_row + 1):
             pid = int(str(sheet.cell(row=i, column=1).value).strip())
             try:
-                product_suppliers = sheet.cell(row=i, column=4).value.split(", ")
+                #
+                product_suppliers = sheet.cell(row=i, column=4).value
+                if product_suppliers != 'Кабели, з/у':
+                    product_suppliers = product_suppliers.split(", ")
             except AttributeError:
                 product_suppliers = []
 

@@ -685,7 +685,10 @@ class RequestFromStockView(RequestStatisticsView):
         }
         context['orders'] = self.orders
         products = []
-        for p in context['products'].filter(suppliers__id__in=context['selected_suppliers'].keys()):
+        qs = context['products'].filter(suppliers__id__in=context['selected_suppliers'].keys())
+        print(qs.query)
+
+        for p in qs:
             data = {
                 'id': p.id,
                 'group_name': p.group.name,
