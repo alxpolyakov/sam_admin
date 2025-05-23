@@ -92,7 +92,7 @@
             <td class="text-goods">
               {{ item.product.type === 'G' && item.total !== 0 ? item.total.toFixed(2) : '' }}
             </td>
-            <td>
+            <td style="font-weight: bold">
               {{ parseFloat(item.worker_sub_total) !== 0 ? parseFloat(item.worker_sub_total).toFixed(2) : '' }}
             </td>
             <td>
@@ -163,7 +163,7 @@
             <td class="text-goods">
               {{ report && report.total1 ? report.total1.toFixed(2) : '' }}
             </td>
-            <td colspan="5">
+            <td colspan="5" style="font-weight: bold">
               {{ report && report.workerTotal ? report.workerTotal.toFixed(2) : '' }}
             </td>
           </tr>
