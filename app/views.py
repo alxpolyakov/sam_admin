@@ -365,18 +365,51 @@ class ProductAddView(ListView):
     messages = []
 
     def post(self, request, *args, **kwargs):
-        product_id = request.POST.get('product', None)
-        quantity = request.POST.get('quantity', None)
-        if product_id is not None and quantity is not None:
-            shop = Shop.objects.get(name="Склад")
-            product = Product.objects.get(id=product_id)
-            product.stock_qty = (product.stock_qty or 0) + int(quantity)
-            product.save()
-            stock, created = ShopStock.objects.get_or_create(shop=shop, product=product)
-            stock.in_stock = (stock.in_stock or 0) + int(quantity)
-            stock.save()
-        messages.success(request,
-                         '%s  едениц %s добавлено. Остаток %s' % (int(quantity), product.sku, product.stock_qty,))
+        try:
+            product_id = request.POST.get('product')
+            quantity = request.POST.get('quantity')
+
+            if not product_id or not quantity:
+                messages.error(request, 'Не указан продукт или количество')
+                return self.get(request, *args, **kwargs)
+
+            try:
+                quantity = int(quantity)
+                if quantity <= 0:
+                    messages.error(request, 'Количество должно быть положительным числом')
+                    return self.get(request, *args, **kwargs)
+
+                shop = Shop.objects.get(name="Склад")
+                product = Product.objects.get(id=product_id)
+
+                # Обновляем количество продукта
+                product.stock_qty = (product.stock_qty or 0) + quantity
+                product.save()
+
+                # Обновляем или создаем запись на складе
+                stock, created = ShopStock.objects.get_or_create(
+                    shop=shop,
+                    product=product,
+                    defaults={'in_stock': quantity}
+                )
+
+                if not created:
+                    stock.in_stock = (stock.in_stock or 0) + quantity
+                    stock.save()
+
+                messages.success(
+                    request,
+                    f'{quantity} единиц {product.sku} добавлено. Остаток: {product.stock_qty}'
+                )
+
+            except (Shop.DoesNotExist, Product.DoesNotExist):
+                messages.error(request, 'Указанный продукт или склад не найдены')
+            except ValueError:
+                messages.error(request, 'Количество должно быть числом')
+
+        except Exception as e:
+            messages.error(request, f'Произошла ошибка: {str(e)}')
+
         return self.get(request, *args, **kwargs)
 
 
