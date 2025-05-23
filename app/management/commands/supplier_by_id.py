@@ -32,6 +32,8 @@ class Command(BaseCommand):
                 product_suppliers = sheet.cell(row=i, column=4).value
                 if product_suppliers != 'Кабели, з/у':
                     product_suppliers = product_suppliers.split(", ")
+                else:
+                    product_suppliers = [product_suppliers]
             except AttributeError:
                 product_suppliers = []
 

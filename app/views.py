@@ -632,7 +632,7 @@ class RequestFromStockView(RequestStatisticsView):
 
     def dispatch(self, request, *args, **kwargs):
         self.orders = []
-        self.suppliers = Supplier.objects.all()
+        self.suppliers = Supplier.objects.order_by('name')
         return super().dispatch(request, *args, **kwargs)
 
     def post(self, request, *args, **kwargs):
@@ -640,7 +640,7 @@ class RequestFromStockView(RequestStatisticsView):
         if suppliers is not None:
             self.suppliers = Supplier.objects.filter(pk__in=suppliers)
         else:
-            self.suppliers = Supplier.objects.all()
+            self.suppliers = Supplier.objects.filter(id=1)
 
         suppliers_ = request.POST.getlist('supplier', None)
         if suppliers_ is not None:
