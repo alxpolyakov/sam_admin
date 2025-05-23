@@ -2507,7 +2507,7 @@ class SupplierOrderViewSet(viewsets.ModelViewSet):
             content = open(tmp_file_name, 'rb').read()
             send_with_attachments(
                 subject=xl_filename,
-                template_name="emails/order_to_supplier.html",
+                template_name="emails/order_to_supplier_attachments.html",
                 context={'title': xl_filename, 'supplier_order': order},
                 recipient=supplier.email,
                 attachments=[
