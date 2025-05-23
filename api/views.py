@@ -2436,7 +2436,7 @@ class SendDoxToSuppliers(APIView):
 
 
 class SupplierOrderViewSet(viewsets.ModelViewSet):
-    queryset = SupplierOrder.objects.all().order_by('confirmed', 'is_received', '-ts')
+    queryset = SupplierOrder.objects.all().order_by('is_received', 'confirmed', '-id')
     serializer_class = SupplierOrderSerializer
     border = None
     worksheet = None

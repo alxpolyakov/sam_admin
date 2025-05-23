@@ -93,7 +93,6 @@
                 <span v-if="!order.confirmed && !order.is_received" class="status-badge badge-new ml-2">
                   <i class="fas fa-clock"></i> Необработанная
                 </span>
-
               </h6>
             </div>
 
@@ -103,7 +102,7 @@
                 <div class="d-flex mb-2 mt-4 ml-2">
 
                   <button class="btn btn-primary btn-sm ml-3" @click="saveOrder(order)"
-                          v-if="!order.confirmed && Array.isArray(order.items) && order.items.length">
+                          v-if="!order.is_received && Array.isArray(order.items) && order.items.length">
                     <i class="fa fa-save"></i> Сохранить изменения
                   </button>
 
@@ -127,7 +126,7 @@
 
                   <button class="btn btn-success btn-sm ml-3"
                           @click="sendEmail(order)"
-                          v-if="!order.is_received && hasValidItems(order)">
+                          v-if="!order.is_received && hasValidItems(order) && !order.confirmed">
                     <i class="fas fa-envelope"></i> Отправить поставщику
                   </button>
 
@@ -275,10 +274,11 @@ export default {
   data() {
     return {
       sortOptions: [
-        {value: 'processing', label: 'По статусу обработки'},
-        {value: 'id', label: 'По номеру заявки'}
+        {value: 'id', label: 'По номеру заявки'},
+        {value: 'processing', label: 'По статусу обработки'}
+
       ],
-      selectedSort: 'processing',
+      selectedSort: 'id',
       isSpecificOrderSearch: false,
       searchOrderId: null,
       orders: [],
@@ -320,10 +320,8 @@ export default {
       }
     },
     sortOrders() {
-      if (this.selectedSort === 'id') {
-        // Сортировка по ID (новые сверху)
-        this.orders.sort((a, b) => b.id - a.id);
-      } else {
+      if (this.selectedSort === 'processing') {
+        // Сортировка по статусу обработки
         this.orders.sort((a, b) => {
           // Сначала необработанные (confirmed=false)
           if (a.confirmed !== b.confirmed) return a.confirmed - b.confirmed;
@@ -332,6 +330,9 @@ export default {
           // Новые сверху среди одинаковых статусов
           return new Date(b.ts) - new Date(a.ts);
         });
+      } else {
+        // По умолчанию сортировка по ID (новые сверху)
+        this.orders.sort((a, b) => b.id - a.id);
       }
     },
     searchProducts: debounce(function () {
@@ -418,14 +419,14 @@ export default {
 
         const response = await axios.get('/api/supplier-orders/', {params});
         this.orders = response.data;
-        this.sortOrders();
+        this.sortOrders(); // Добавлен вызов сортировки после загрузки
       } catch (error) {
         console.error('Error loading orders:', error);
         this.$awn.alert('Ошибка при загрузке заявок');
       } finally {
         NProgress.done();
         this.loading = false;
-        if (cb && typeof cb === 'function') {  // Добавляем проверку
+        if (cb && typeof cb === 'function') {
           cb();
         }
       }
