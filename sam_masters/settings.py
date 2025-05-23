@@ -192,12 +192,14 @@ WEBPACK_LOADER = {
 
 DATA_UPLOAD_MAX_NUMBER_FIELDS = 100000
 
-DEFAULT_FROM_EMAIL = 'info@usadba.by'
+
 EMAIL_HOST = 'smtp.yandex.ru'
 EMAIL_HOST_PASSWORD = 'Jdg648Hgsfh6GDfk74'
 EMAIL_HOST_USER = 'info@usadba.by'
 EMAIL_PORT = 465
 EMAIL_USE_SSL = True
+DEFAULT_FROM_EMAIL = EMAIL_HOST_USER
+
 
 MAILS = ['6715562@gmail.com', 'dmitriykozhuh@gmail.com',]
 
