@@ -89,7 +89,14 @@
             </div>
             <div class="form-group col-12 col-md-1">
               {% csrf_token %}
-              <button type="submit" class="btn btn-primary btn-block">Показать</button>
+                  <div class="d-flex">
+    <button type="submit" class="btn btn-primary mr-2 flex-grow-1">
+      Показать
+    </button>
+    <button id="order" class="btn btn-primary flex-grow-1" data-target="#orderModal" data-toggle="modal">
+      Оформить
+    </button>
+  </div>
             </div>
           </div>
         </form>
@@ -97,10 +104,7 @@
           <div class="col-5 form-group">
 
           </div>
-          <div class="col-1 form-group">
-            <button id="order" class="btn btn-primary btn-block" data-target="#orderModal" data-toggle="modal">Оформить
-      </button>
-          </div>
+
         </div>
       </div>
     </div>
