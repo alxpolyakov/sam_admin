@@ -83,11 +83,11 @@
                 ({{ formatDate(order.ts) }})
 
                 <span v-if="order.is_received" class="status-badge badge-accepted ml-2">
-                  <i class="fas fa-check-circle"></i> Приходована
+                  <i class="fas fa-check-circle"></i> Оприходована
                 </span>
 
                 <span v-if="order.confirmed && !order.is_received" class="status-badge badge-danger ml-2">
-                  <i class="fas fa-lock"></i> Утверждена
+                  <i class="fas fa-lock"></i> Отправлена
                 </span>
 
                 <span v-if="!order.confirmed && !order.is_received" class="status-badge badge-new ml-2">
@@ -127,7 +127,7 @@
 
                   <button class="btn btn-danger btn-sm ml-3" @click="confirmOrder(order)"
                           v-if="!order.confirmed && hasValidItems(order)">
-                    <i class="fas fa-check-circle"></i> Подтвердить
+                    <i class="fas fa-check-circle"></i> Отгрузить
                   </button>
 
 
@@ -138,7 +138,7 @@
 
                   <button class="btn btn-danger btn-sm ml-3" @click="receiveOrder(order)"
                           v-if="order.confirmed && !order.is_received">
-                    <i class="fas fa-check-circle"></i> Приходовать
+                    <i class="fas fa-check-circle"></i> Оприходовать
                   </button>
 
                   <div v-if="order.accept && order.accept.accepted_by"
@@ -482,11 +482,11 @@ export default {
     async confirmOrder(order) {
       let self = this
       axios.post(`/api/supplier-orders/${order.id}/confirm/`).then(function () {
-        self.$awn.success(`Заказ №${order.id} подтвержден`)
+        self.$awn.success(`Заказ №${order.id} отгружен`)
         self.initData(NProgress.done)
 
       }).catch(function (err) {
-        self.$awn.alert('Ошибка при приходовании: ' +
+        self.$awn.alert('Ошибка при оприходовании: ' +
             (err.response?.data?.message || err.message))
         self.initData()
       })
@@ -496,11 +496,11 @@ export default {
       NProgress.start();
       axios.get(`/api/supplier-orders/${order.id}/send-mail/`)
           .then(function (resp) {
-            self.initData();  // Убираем колбэк
+            self.initData();
             self.$awn.success(resp.data.message);
           })
           .catch(function (err) {
-            self.initData();  // Убираем колбэк
+            self.initData();
             self.$awn.alert(err.response.data.message);
             console.log(err);
           })
@@ -512,12 +512,12 @@ export default {
       axios.post(`/api/supplier-orders/${order.id}/receive/`)
           .then(function (resp) {
             self.$awn.success(resp.data.message);
-            self.initData();  // Убираем колбэк
+            self.initData();
           })
           .catch(function (err) {
-            self.$awn.alert('Ошибка приходования заявки');
+            self.$awn.alert('Ошибка оприходования заявки');
             console.log(err);
-            self.initData();  // Убираем колбэк
+            self.initData();
           })
           .finally(() => NProgress.done());
     },
