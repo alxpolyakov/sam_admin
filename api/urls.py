@@ -3,7 +3,7 @@ from .views import (
     OrgClientSearchView, ProductSearchView, ProductListEditView, ProductsRequestView,
     ProductRequestsListAPIView, ProductAcceptAPIView, LoginControlView, ShopListAPIView,
     UserListAPIView, UserSortView, ReportCardsView, ReportWorkersView, ReportShopsView,
-    ReportShopView, GroupView, ProductsBalanceReport, ProductView, CityView, PositionView, StorageAdminView,
+    ReportShopView, GroupViewSet, ProductsBalanceReport, ProductView, CityView, PositionView, StorageAdminView,
     AddItemToDocView, SendDoxToSuppliers, ProductRequestItemView, SupplierOrderViewSet,
     SaveStockView,
 )
@@ -12,7 +12,8 @@ from django.urls import path, include
 from rest_framework.routers import DefaultRouter
 
 router = DefaultRouter()
-router.register(r'supplier-orders', SupplierOrderViewSet, basename='supplier-order')
+router.register(r'supplier-orders', SupplierOrderViewSet, basename='supplier-order')  # ордера-поставщик
+router.register(r'group', GroupViewSet, basename='group')  # группы товаров
 
 urlpatterns = [
     path('', include(router.urls)),
@@ -43,9 +44,6 @@ urlpatterns = [
     path('reports/workers/', ReportWorkersView.as_view(), name='report-workers'),
     path('reports/shops/', ReportShopsView.as_view(), name='report-shops'),
     path('reports/shop/<pk>/', ReportShopView.as_view(), name='report-shop'),
-    path('group/', GroupView.as_view(), name='group-list'),
-    path('group/add/', GroupView.as_view(), name='group-add'),
-    path('group/<pk>/edit/', GroupView.as_view(), name='group-edit'),
     path('reports/products-balance/', ProductsBalanceReport.as_view(), name='api-products-balance'),
     path('city/', CityView.as_view()),
     path('city/<pk>/', CityView.as_view()),

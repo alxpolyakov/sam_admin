@@ -19,7 +19,7 @@ from django.http.response import FileResponse
 import os
 from django.conf import settings
 from pyexpat.errors import messages
-from rest_framework import viewsets
+from rest_framework import viewsets, mixins
 from rest_framework.decorators import permission_classes, action
 from rest_framework.exceptions import ValidationError
 from rest_framework.generics import ListAPIView
@@ -970,15 +970,16 @@ class ProductsRequestView(APIView):
         # Удаляем элементы, которых нет в отправленном запросе (только если документ не новый)
         deleted_count = 0
         deleted_products = []
-        for current_item in current_items:
-            if current_item.id not in sent_item_record_ids:
-                deleted_products.append({
-                    'id': current_item.id,
-                    'sku': current_item.item.sku,
-                    'qty': current_item.qty
-                })
-                current_item.delete()
-                deleted_count += 1
+        if not created:
+            for current_item in current_items:
+                if current_item.id not in sent_item_record_ids:
+                    deleted_products.append({
+                        'id': current_item.id,
+                        'sku': current_item.item.sku,
+                        'qty': current_item.qty
+                    })
+                    current_item.delete()
+                    deleted_count += 1
 
         # Обрабатываем товары из запроса
         if data and isinstance(data.get('items'), list):
@@ -1030,7 +1031,8 @@ class ProductsRequestView(APIView):
             'id': product_req.id,
             'data': serializer.data,
             'deleted_count': deleted_count,
-            'deleted_products': deleted_products
+            'deleted_products': deleted_products,
+            'document_created': created  # Добавил информацию о создании документа
         })
 
 
@@ -1842,60 +1844,71 @@ class ReportShopView(APIView):
         return Response({'data': qs, 'total': total})
 
 
-class GroupView(APIView):
-    def get(self, request, *args, **kwargs):
-        qs = KeyType.objects.order_by('name')
-        ser = KeyTypeEditSerializer(qs, many=True)
-        return Response(ser.data)
+class GroupViewSet(viewsets.ModelViewSet):
+    queryset = KeyType.objects.order_by('name')
+    serializer_class = KeyTypeEditSerializer
 
-    def put(self, request, *args, **kwargs):
-        ser = KeyTypeEditSerializer(data=request.data)
-        if ser.is_valid():
-            item = ser.save()
-            ser = KeyTypeEditSerializer(instance=item)
-            return Response(ser.data)
-        return Response({'errors': ser.errors}, status=400)
+    @action(detail=False, methods=['post'])
+    def save_all(self, request, *args, **kwargs):
+        try:
+            with transaction.atomic():
+                updated_count = 0
+                for group_data in request.data:
+                    group = self.get_queryset().get(id=group_data['id'])
+                    serializer = self.get_serializer(instance=group, data=group_data)
+                    serializer.is_valid(raise_exception=True)
+                    serializer.save()
+                    updated_count += 1
 
-    def post(self, request, pk, *args, **kwargs):
-        item = KeyType.objects.get(id=pk)
+                return Response({
+                    'message': f'Успешно сохранено {updated_count} групп',
+                    'updated_count': updated_count
+                }, status=status.HTTP_200_OK)
+
+        except Exception as e:
+            return Response(
+                {'error': f'Ошибка при массовом сохранении: {str(e)}'},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )
+
+    def update(self, request, *args, **kwargs):
+        instance = self.get_object()
         update_products = False
-        if request.data.get('product_type', None) != item.product_type:
-            update_products = True
-        ser = KeyTypeEditSerializer(data=request.data, instance=item)
-        if ser.is_valid():
-            item = ser.save()
-            ser = KeyTypeEditSerializer(instance=item)
-            # TODO: переделать на один апдейт
-            if update_products:
-                for p in Product.objects.filter(group=item):
-                    p.type = request.data.get('product_type', None)
-                    p1 = p.price1
-                    p1_d = p.price1_d
-                    p1_d2 = p.price1_d2
-                    p2 = p.price2
-                    p2_d = p.price2_d
-                    p2_d2 = p.price2_d2
-                    p.price1 = p2
-                    p.price2 = p1
-                    p.price1_d = p2_d
-                    p.price2_d = p1_d
-                    p.price1_d2 = p2_d2
-                    p.price2_d2 = p1_d2
-                    p.save()
-            return Response(ser.data)
-        return Response({'errors': ser.errors}, status=400)
 
-    def delete(self, request, pk, *args, **kwargs):
-        grp = KeyType.objects.get(id=pk)
-        qs = Product.objects.filter(group=grp)
-        if qs.exists():
-            return Response({'error': 'Невозможно удалить группу. Группа содержит %s товаров(услуг)' % (qs.count(),)},
-                            status=400)
-        elif not qs.exists():
-            grp.delete()
-            return Response({'message': 'Группа  %s удалена' % (grp.name,)},
-                            status=200)
-        return Response({'success': True})
+        # Проверяем, изменился ли тип продукта
+        if request.data.get('product_type') != instance.product_type:
+            update_products = True
+
+        serializer = self.get_serializer(instance, data=request.data)
+        serializer.is_valid(raise_exception=True)
+        self.perform_update(serializer)
+
+        # Обновляем связанные продукты при изменении типа
+        if update_products:
+            self._update_products_type(instance)
+
+        return Response(serializer.data)
+
+    def _update_products_type(self, group):
+        """Обновляет тип и цены для всех продуктов группы"""
+        products = group.products.all()
+        for product in products:
+            product.type = group.product_type
+            # Меняем цены местами
+            p1 = product.price1
+            p1_d = product.price1_d
+            p1_d2 = product.price1_d2
+            p2 = product.price2
+            p2_d = product.price2_d
+            p2_d2 = product.price2_d2
+
+            product.price1 = p2
+            product.price2 = p1
+            product.price1_d = p2_d
+            product.price2_d = p1_d
+            product.price1_d2 = p2_d2
+            product.price2_d2 = p1_d2
+            product.save()
 
 
 class ProductsBalanceReport(APIView):

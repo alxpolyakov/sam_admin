@@ -603,7 +603,7 @@ export default {
       let self = this;
       this.$awn.confirm('Вы действительно хотите удалить группу?', async () => {
         try {
-          await axios.delete(`/api/group/${grp.id}/edit/`);
+          await axios.delete(`/api/group/${grp.id}/`);
 
           // Обновляем список групп
           const response = await axios.get('/api/group/');
@@ -693,7 +693,7 @@ export default {
 
     addGroup() {
       let self = this;
-      axios.put('/api/group/add/', self.newGroup).then(function () {
+      axios.post('/api/group/', self.newGroup).then(function () {
         self.$awn.success('Группа сохранена');
 
         // Закрываем модальное окно
@@ -742,7 +742,7 @@ export default {
 
     saveGroup(grp) {
       let self = this
-      axios.post(`/api/group/${grp.id}/edit/`, grp).then(function () {
+      axios.put(`/api/group/${grp.id}/`, grp).then(function () {
         axios.get('/api/group/').then(function (resp) {
           self.categories = resp.data
           self.$awn.success('Группа сохранена')
