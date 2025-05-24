@@ -509,7 +509,7 @@ class StockOnDateView(ListView):
             xls = XLS(values, type="balance")
             title = f"Остатки на {date_from}, мастерская {ws.sort}-{ws.name}"
             return HttpResponse(
-                xls.get_balance(title),
+                xls.get_balance(f'Остатки на {date_from}, {ws.sort}-{ws.name}'),
                 content_type='application/vnd.ms-excel',
                 headers={
                     'Content-Disposition': f'attachment; filename=%s' % (
