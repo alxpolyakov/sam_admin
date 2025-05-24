@@ -343,6 +343,7 @@
     $(document).on('click', '#change-supplier-btn', function (evt) {
       evt.preventDefault();
       if(jQuery('.product__qty').val().length === 0) {
+        $('#change-supplier-form').submit();
         return
       }
       if(confirm('При смене поставщика все данные будут потеряны')) {
