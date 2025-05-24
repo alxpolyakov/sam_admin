@@ -490,6 +490,9 @@ class StockOnDateView(ListView):
     context_object_name = 'products'
     template_name = 'app/stock_on_date.html'
     model = Product
+    workshop = None
+    workshops = None
+    from_date = None
 
     def dispatch(self, request, *args, **kwargs):
         self.from_date = datetime.now()
@@ -498,20 +501,21 @@ class StockOnDateView(ListView):
 
     def post(self, request, *args, **kwargs):
         date_from = request.POST.get('date_from', None)
-        workshops = request.POST.getlist('workshops', None)
+        workshop = request.POST.get('workshops', None)
         download = request.POST.get('download', None)
+        ws = Shop.objects.get(id=workshop)
         if download is not None:
             values = [tuple(item.values()) for item in self.get_queryset()]
             xls = XLS(values, type="balance")
-            title = f"Остатки на дату {date_from}"
+            title = f"Остатки на {date_from}, мастерская {ws.sort}-{ws.name}"
             return HttpResponse(
                 xls.get_balance(title),
                 content_type='application/vnd.ms-excel',
                 headers={
-                    'Content-Disposition': f'attachment;filename=balance-{date_from}.xlsx'}
+                    'Content-Disposition': f'attachment;filename=balance-{date_from}-{ws.sort}-{ws.name}.xlsx'}
             )
-        if workshops is not None:
-            self.workshops = Shop.objects.filter(id__in=workshops).order_by('sort')
+        if workshop is not None:
+            self.workshops = [Shop.objects.get(id=workshop)]
         if date_from is not None:
             self.from_date = datetime.strptime(date_from, "%d.%m.%Y")
         return self.get(request, *args, **kwargs)
@@ -521,6 +525,7 @@ class StockOnDateView(ListView):
         context['date_from'] = self.from_date.strftime("%d.%m.%Y")
         context["selected_workshops"] = self.workshops
         context['workshops'] = Shop.objects.exclude(firm__isnull=True).order_by('sort', "-firm__name", "name")
+        print(context['selected_workshops'])
         return context
 
     def get_queryset(self):
