@@ -513,7 +513,8 @@ class StockOnDateView(ListView):
                 content_type='application/vnd.ms-excel',
                 headers={
                     'Content-Disposition': f'attachment; filename=%s' % (
-                        quote(f'Остатки на дату {date_from}, мастерская {ws.sort}-{ws.name}.xlsx')),
+                        quote(f'Остатки_по_группам_на_{date_from.replace(".", "_")}_№_{ws.sort}_'
+                              f'{ws.name.replace(" ", "_")}.xlsx')),
                     }
             )
         if workshop is not None:
