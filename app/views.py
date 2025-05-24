@@ -678,64 +678,64 @@ class RequestFromStockView(RequestStatisticsView):
     template_name = 'app/request_from_stock.html'
     model = ShopStock
     suppliers = None
-    selected_suppliers = None
+    selected_supplier = None
     orders = None
 
     def dispatch(self, request, *args, **kwargs):
         self.orders = []
         self.suppliers = Supplier.objects.order_by('name')
-        self.selected_suppliers = Supplier.objects.filter(id=1).values_list('id', flat=True)
+        self.selected_supplier = 1
         return super().dispatch(request, *args, **kwargs)
 
     def post(self, request, *args, **kwargs):
-        selected_suppliers = request.POST.getlist('suppliers', None)
-        if selected_suppliers is not None:
-            self.selected_suppliers = Supplier.objects.filter(pk__in=selected_suppliers).values_list('id', flat=True)
+        selected_supplier = request.POST.get('suppliers', None)
+        if selected_supplier is not None:
+            self.selected_supplier = Supplier.objects.get(pk=selected_supplier).id
         else:
-            self.selected_suppliers = Supplier.objects.filter(id=1).values_list('id', flat=True)
+            self.selected_supplier = 1
 
-        suppliers_ = request.POST.getlist('supplier', None)
-        if suppliers_ is not None:
+        supplier_ = request.POST.get('supplier', None)
+        if supplier_ is not None:
             self.orders = []
-            for supplier_id in suppliers_:
-                supplier = Supplier.objects.get(id=supplier_id)
-                items = request.POST.getlist(
-                    f'supplier[{supplier_id}][items]',
-                    None
+            supplier_id = supplier_
+            supplier = Supplier.objects.get(id=supplier_id)
+            items = request.POST.getlist(
+                f'supplier[{supplier_id}][items]',
+                None
+            )
+            totals = request.POST.getlist(
+                f'supplier[{supplier_id}][qty]',
+                None
+            )
+            notes = request.POST.getlist(
+                f'supplier[{supplier_id}][note]',
+                None
+            )
+            if items and totals and len(items) == len(totals):
+                order = SupplierOrder.objects.create(
+                    supplier=supplier,
+                    ts=datetime.now()
                 )
-                totals = request.POST.getlist(
-                    f'supplier[{supplier_id}][qty]',
-                    None
-                )
-                notes = request.POST.getlist(
-                    f'supplier[{supplier_id}][note]',
-                    None
-                )
-                if items and totals and len(items) == len(totals):
-                    order = SupplierOrder.objects.create(
-                        supplier=supplier,
-                        ts=datetime.now()
+                for i, sku in enumerate(items):
+                    SupplierOrderItem.objects.create(
+                        order=order,
+                        item=Product.objects.get(sku=sku),
+                        qty=totals[i],
+                        note=notes[i]
                     )
-                    for i, sku in enumerate(items):
-                        SupplierOrderItem.objects.create(
-                            order=order,
-                            item=Product.objects.get(sku=sku),
-                            qty=totals[i],
-                            note=notes[i]
-                        )
-                self.orders.append({
-                    "order": order,
-                    "supplier": supplier
-                })
+            self.orders.append({
+                "order": order,
+                "supplier": supplier
+            })
         return super().post(request, *args, **kwargs)
 
     def get_context_data(self, *args, **kwargs):
         context = super().get_context_data(*args, **kwargs)
         context['suppliers'] = Supplier.objects.filter(is_active=True)
-        context['selected_suppliers'] = list(self.selected_suppliers.values_list('id', flat=True))
+        context['selected_supplier'] = self.selected_supplier
         context['orders'] = self.orders
         products = []
-        qs = context['products'].filter(suppliers__id__in=context['selected_suppliers'])
+        qs = context['products'].filter(suppliers__id__in=[self.selected_supplier])
         for p in qs:
             data = {
                 'id': p.id,
@@ -753,9 +753,10 @@ class RequestFromStockView(RequestStatisticsView):
         return context
 
     def get_queryset(self):
-        qs = Product.objects.filter(stock_only=True, suppliers__id__in=self.selected_suppliers).annotate(
+        qs = Product.objects.filter(stock_only=True, suppliers__id__in=[self.selected_supplier]).annotate(
             group_name=F('group__name')
         ).select_related('group').prefetch_related('suppliers').order_by('group__name', 'sku')
+        print(qs.query)
         return qs
 
 
