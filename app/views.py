@@ -512,7 +512,9 @@ class StockOnDateView(ListView):
                 xls.get_balance(title),
                 content_type='application/vnd.ms-excel',
                 headers={
-                    'Content-Disposition': f'attachment;filename=balance-{date_from}-{ws.sort}-{ws.name}.xlsx'}
+                    'Content-Disposition': f'attachment; filename=%s' % (
+                        quote(f'Остатки на дату {date_from}, мастерская {ws.sort}-{ws.name}.xlsx')),
+                    }
             )
         if workshop is not None:
             self.workshops = [Shop.objects.get(id=workshop)]
